@@ -1,0 +1,8 @@
+{
+  "config.structure_layout_optimizer.title": "结构布局优化器",
+  "config.structure_layout_optimizer.desc": "对拼图生成的优化尝试",
+  "config.structure_layout_optimizer.link.bug_report": "报告漏洞",
+  "config.structure_layout_optimizer.link.license": "许可证",
+  "config.structure_layout_optimizer.deduplicate_shuffled_template_pool_element_list": "去重已打乱的模板池元素列表",
+  "config.structure_layout_optimizer.deduplicate_shuffled_template_pool_element_list.desc": "是否使用另一种策略，使结构布局的生成速度略快于本 Mod 对模板池权重提供的默认优化。该替代策略通过更改结构从模板池收集的片段列表，使其不包含重复条目来工作。\n这不会破坏结构生成，但会导致结构布局与关闭此配置时不同（破坏原版种子一致性）。在许多结构 Mod 在其模板池中使用极高权重值的庞大 Modpak 中，速度的提升可能是值得的。\n\n优点：从高权重模板池结构中获得更多性能。\n缺点：失去与原版种子在结构布局上的一致性。（结构布局未被破坏，只是不同）"
+}

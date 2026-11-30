@@ -1,0 +1,19 @@
+{
+  "loader": "neoforge:obj",
+  "model": "prismwing:models/item/radiant_shoulder.obj",
+  "automatic_culling": false,
+  "emissive_ambient": false,
+  "textures": {
+    "particle": "prismwing:item/radiant_shoulder",
+    "skin": "prismwing:item/radiant_shoulder"
+  },
+  "display": {
+    "fixed": {
+      "rotation": [
+        0,
+        180,
+        0
+      ]
+    }
+  }
+}

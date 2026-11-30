@@ -1,0 +1,20 @@
+{
+  "saturation_plus.configuration.title": "Saturation Plus 配置",
+  "saturation_plus.configuration.section.saturation_plus.common.toml": "Saturation Plus 配置",
+  "saturation_plus.configuration.section.saturation_plus.common.toml.title": "Saturation Plus 配置",
+  "message.saturation.changed": "饱和度已更改 (%s)",
+  "message.saturation.unchanged": "饱和度未变",
+  "message.saturation": "当前饱和度：%s (%s %s)",
+  "message.hungerbar.singular": "饥饿栏",
+  "message.hungerbar.plural": "饥饿栏",
+  "gamerule.saturation_plus.hunger_limits_saturation": "饥饿限制饱和度",
+  "gamerule.saturation_plus.hunger_limits_saturation.description": "如果为是，则限制玩家的饱和度等级，使其永不超过当前的饥饿等级。",
+  "gamerule.saturation_plus.max_saturation": "最大饱和度限制",
+  "gamerule.saturation_plus.max_saturation.description": "玩家的最大饱和度等级（设置为 0 以下以关闭此限制）。将“饥饿限制饱和度”设置为否以允许饱和度等级高于 20。",
+  "gamerule.saturation_plus.always_hungry": "总是可以进食",
+  "gamerule.saturation_plus.always_hungry.description": "决定在生存模式或冒险模式下，无论饥饿等级如何，是否可以食用任何食物。",
+  "gamerule.saturation_plus.max_exhaustion": "最大消耗度等级",
+  "gamerule.saturation_plus.max_exhaustion.description": "在失去饥饿或饱和度之前的最大消耗度等级（数值越大，损失前的持续时间越长）。设置为 0 或以下以关闭消耗度。",
+  "gamerule.saturation_plus.saturation_effect_decay_rate": "饱和度效果衰减速率",
+  "gamerule.saturation_plus.saturation_effect_decay_rate.description": "如果玩家拥有饱和度效果，饱和度获取的速率将随着已有饱和度的增加而降低。使用较大的值来放大这种递减速率，或设置为 0 以关闭此机制（不推荐）。"
+}

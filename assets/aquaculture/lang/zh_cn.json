@@ -1,0 +1,17 @@
+{
+  "item.aquaculture.largemouth_bass": "大口黑鲈",
+  "item.aquaculture.largemouth_bass_bucket": "大口黑鲈桶",
+  "entity.aquaculture.largemouth_bass": "大口黑鲈",
+  "tag.item.aquaculture.bobber": "浮标",
+  "tag.item.aquaculture.fish_mount": "鱼类挂架",
+  "tag.item.aquaculture.fishing_line": "鱼线",
+  "tag.item.aquaculture.hook": "鱼钩",
+  "tag.item.aquaculture.tackle_box": "钓具箱",
+  "tag.item.aquaculture.tackle_box_green": "绿色染料钓具箱",
+  "tag.item.aquaculture.turtle": "海龟",
+  "tag.item.aquaculture.turtle_edible": "可食用海龟",
+  "tag.item.c.ingots.neptunium": "镎锭",
+  "tag.item.c.nuggets.neptunium": "镎块",
+  "tag.item.c.storage_blocks.neptunium": "镎储物块",
+  "tag.item.c.tools.knife": "小刀"
+}

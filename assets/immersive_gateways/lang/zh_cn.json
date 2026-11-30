@@ -1,0 +1,15 @@
+{
+  "item.immersive_gateways.gateway": "传送门",
+  "block.immersive_gateways.gateway": "传送门",
+  "immersive_gateways.not_loaded_yet": "仍在加载...",
+  "immersive_gateways.command.look_at_gateway": "请先看向一个传送门块。",
+  "immersive_gateways.command.start": "传送门起始点已设置为%s。",
+  "immersive_gateways.command.start_required": "请先运行 /gateway start。",
+  "immersive_gateways.command.dimension_mismatch": "传送门起始点位于另一个维度。请先在此处运行 /gateway start。",
+  "immersive_gateways.command.finish": "已添加传送门连接。",
+  "immersive_gateways.command.detect_missing": "未发现%s的已保存传送门连接。",
+  "immersive_gateways.command.detect": "位于%s的传送门指向%s。",
+  "immersive_gateways.command.automatic_generation": "自动传送门生成：%s。",
+  "immersive_gateways.automatic_generation_disabled": "自动传送门生成已禁用。",
+  "immersive_gateways.outside_world_border": "目的地在世界边界之外。"
+}

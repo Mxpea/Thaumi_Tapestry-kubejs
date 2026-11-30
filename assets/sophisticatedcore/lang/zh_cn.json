@@ -1,0 +1,7 @@
+{
+  "item.sophisticatedcore.storage.tooltip.energy": "%s FE",
+  "item.sophisticatedcore.storage.tooltip.fluid": "%s mB %s",
+  "item.sophisticatedcore.storage.tooltip.fluid_xp": "%s xp levels %s",
+  "item.sophisticatedcore.storage.tooltip.fluid_with_capacity": "%s / %s mB %s",
+  "item.sophisticatedcore.storage.tooltip.fluid_xp_with_capacity": "%s / %s xp levels %s"
+}

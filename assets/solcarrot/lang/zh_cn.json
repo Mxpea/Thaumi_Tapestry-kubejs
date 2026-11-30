@@ -1,0 +1,8 @@
+{
+  "message.solcarrot.chat_wrapper": "[SoL: Carrot] %s",
+  "solcarrot.configuration.milestone_celebration": "里程碑庆典",
+  "solcarrot.configuration.milestones": "里程碑",
+  "solcarrot.configuration.filtering": "过滤",
+  "solcarrot.configuration.miscellaneous": "杂项",
+  "solcarrot.networking.food_list_message.failed": "同步食物列表失败！ %s"
+}

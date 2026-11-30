@@ -1,0 +1,23 @@
+{
+  "particle_core.particle_core_config": "粒子核心",
+  "particle_core.particle_core_config.OTHER_PLAYER": "其他玩家粒子",
+  "particle_core.particle_core_config.MOBS": "生物粒子",
+  "particle_core.particle_core_config.NO_CULLING": "无剔除",
+  "particle_core.particle_core_config.AGGRESSIVE": "激进剔除",
+  "particle_core.particle_core_config.BOUNDING_BOX": "包围盒",
+  "particle_core.particle_core_config.maxParticlesPerSheet": "最大粒子数量",
+  "particle_core.particle_core_config.particleRenderDistanceMultiplier": "粒子渲染距离",
+  "particle_core.particle_core_config.asynchronousTicking": "异步粒子刻",
+  "particle_core.particle_core_config.cullingBlacklist": "粒子剔除黑名单",
+  "particle_core.particle_core_config.cullingBehavior": "剔除行为",
+  "particle_core.particle_core_config.OTHER_PLAYER.desc": "将由其他玩家（非你本人）产生的药水粒子关闭",
+  "particle_core.particle_core_config.MOBS.desc": "将由非玩家生物产生的药水粒子关闭",
+  "particle_core.particle_core_config.NO_CULLING.desc": "完全关闭粒子剔除。除非必要，否则不推荐。",
+  "particle_core.particle_core_config.AGGRESSIVE.desc": "使用粒子的中心点进行剔除。性能最佳，但从技术上讲会剔除恰好在画面内（但不足一半）的粒子。这通常难以察觉，但如果你察觉到了，请使用包围盒。",
+  "particle_core.particle_core_config.BOUNDING_BOX.desc": "使用粒子包围盒的边缘进行剔除。具有良好的性能提升，并能缓解粒子从屏幕边缘溢出的问题。",
+  "particle_core.particle_core_config.maxParticlesPerSheet.desc": "§6影响：中等§r\n\n[0 到约 20 亿之间的数值] 设置可以同时生成的粒子数量。默认值为 16,384。",
+  "particle_core.particle_core_config.particleRenderDistanceMultiplier.desc": "§6影响：中等§r\n\n[0.1 到 1.0 之间的数值] 基于块渲染距离的粒子渲染距离倍率。默认值为 1（全渲染距离）。\n\n示例：在 0.5 时，若渲染距离为 12，粒子将仅在 6 个区块范围内渲染。",
+  "particle_core.particle_core_config.asynchronousTicking.desc": "§6影响：中等§r\n\n[true 或 false] 当为 true（默认）时，粒子将异步刻（不在客户端主循环中）。这可能会导致不稳定。\n\n如果出现不稳定情况，粒子核心将尝试自动关闭此项。如果无法自动关闭，请手动关闭\n\n当粒子数量较低时，无论此设置如何，粒子核心都将同步刻，以避免浪费异步开销的时间。",
+  "particle_core.particle_core_config.cullingBlacklist.desc": "§3影响：非性能相关§r\n\n应被剔除忽略的粒子。这将防止那些在剔除（尤其是激进剔除）下可能表现异常的粒子出现问题。\n\n特别是，如果你正在使用激进剔除，非常大的粒子从黑名单中受益。",
+  "particle_core.particle_core_config.cullingBehavior.desc": "§c影响：高§r\n\n粒子核心如何剔除粒子。关闭此项将对性能产生巨大影响。"
+}

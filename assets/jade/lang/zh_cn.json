@@ -1,0 +1,11 @@
+{
+  "modmenu.nameTranslation.jade": "翡翠",
+  "gui.jade.configuration.desc2": "§f显示关于§r你正在查看的§f的信息§r。",
+  "key.category.jade.main": "翡翠",
+  "narration.jade.blockpos": "X {0} Y {1} Z {2} ",
+  "config.jade.plugin_jade.registry_name.special.poi": "POI: %s",
+  "config.jade.plugin_jade.loot_table": "战利品表",
+  "config.jade.plugin_jade.loot_table_desc": "需要 OP 权限。",
+  "jade.lootTable": "战利品表: %s",
+  "jade.lootTableSeed": "种子: %s"
+}

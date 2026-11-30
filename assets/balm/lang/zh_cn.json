@@ -1,0 +1,7 @@
+{
+  "config.jade.plugin_balm.jade": "Balm",
+  "gui.balm.configuration.edit": "编辑",
+  "gui.balm.configuration.validation.range": "范围：%s 到 %s",
+  "gui.balm.configuration.validation.negative_infinity": "-inf",
+  "gui.balm.configuration.validation.positive_infinity": "+inf"
+}

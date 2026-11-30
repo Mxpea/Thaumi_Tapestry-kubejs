@@ -1,0 +1,19 @@
+{
+  "model": {
+    "type": "minecraft:select",
+    "property": "minecraft:display_context",
+    "cases": [
+      {
+        "when": "fixed",
+        "model": {
+          "type": "minecraft:model",
+          "model": "prismwing:item/radiant_shoulder"
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "prismwing:item/radiant_inventory"
+    }
+  }
+}

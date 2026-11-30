@@ -1,0 +1,18 @@
+{
+  "tag.block.dynamiccrosshair.always_interactable": "总是可交互",
+  "tag.block.dynamiccrosshair.always_interactable_in_creative_mode": "在创造模式下总是可交互",
+  "tag.block.dynamiccrosshair.interactable": "可交互",
+  "tag.entity_type.dynamiccrosshair.always_interactable": "总是可交互",
+  "tag.entity_type.dynamiccrosshair.interactable": "可交互",
+  "tag.item.dynamiccrosshair.always_usable": "总是可用",
+  "tag.item.dynamiccrosshair.always_usable_on_block": "在块上总是可用",
+  "tag.item.dynamiccrosshair.always_usable_on_entity": "在实体上总是可用",
+  "tag.item.dynamiccrosshair.always_usable_on_miss": "未命中时总是可用",
+  "tag.item.dynamiccrosshair.blocks": "块",
+  "tag.item.dynamiccrosshair.melee_weapons": "近战武器",
+  "tag.item.dynamiccrosshair.ranged_weapons": "远程武器",
+  "tag.item.dynamiccrosshair.shields": "盾牌",
+  "tag.item.dynamiccrosshair.throwables": "投掷物",
+  "tag.item.dynamiccrosshair.tools": "工具",
+  "tag.item.dynamiccrosshair.usable": "可用"
+}

@@ -1,0 +1,19 @@
+{
+  "advancement.minecraft.installed_datapacks": "已安装的数据包",
+  "dataPack.minecraft.build_number": "构建版本 v%s",
+  "dataPack.minecraft.missing_dependency": "警告：%s v%s 未安装。\n若没有它，%s中的某些功能可能无法正常工作",
+  "dataPack.minecraft.reload": "%s 已重新加载",
+  "dataPack.minecraft.uninstall": "%s 已卸载。你现在可以移除该锉刀",
+  "item.craftable_on": "用于：%s",
+  "item.credit": "致谢",
+  "item.minecraft.writable_book.sign_failed": "此书无法签名",
+  "itemGroup.minecraft.flowers": "花卉",
+  "itemGroup.minecraft.foliage": "植被",
+  "score.timer_fail": "用户耗时过长！",
+  "title.minecraft.datapack": "数据包",
+  "title.minecraft.legacy": "旧版本",
+  "painting.minecraft.burning_skull.title": "Aure",
+  "painting.minecraft.burning_skull.author": "Aurelith",
+  "painting.minecraft.pigscene.author": "Aurelith&GPT",
+  "painting.minecraft.pigscene.title": "龙娘"
+}

@@ -1,0 +1,19 @@
+{
+  "entity_model_features.config.parrot_shoulder_animate": "鹦鹉肩膀跟随玩家动画",
+  "entity_model_features.config.parrot_shoulder_animate.tooltip": "默认会自动使鹦鹉的肩膀位置跟随动画中的玩家位置，这与`parrot_left`和`parrot_right`挂载点不等效，因为它们不会旋转。",
+  "entity_model_features.config.sulfur_cube_block": "硫方怪块默认动画",
+  "entity_model_features.config.sulfur_cube_block.tooltip": "默认会自动使硫方怪内部块产生动画，这相当于在模型的“cube”部分中添加了一个偏移量为 0,0,0 的“sulfur_cube_block”挂载点。",
+  "entity_model_features.config.logASM": "原木编译数学状态",
+  "entity_model_features.config.asmmaths.logASM": "会导致日志刷屏，除非开发者要求你提供包含此内容的日志，否则你可能不需要此项。",
+  "entity_model_features.config.asmmaths": "编译动画数学",
+  "entity_model_features.config.asmmaths.tooltip": "你几乎总是需要开启此项。\n禁用时，动画系统将转而使用计算成本更高的表达式树，这在调试时可能更有用。",
+  "entity_model_features.config.allowed_cem": "允许的模型",
+  "entity_model_features.config.allowed_cem.tooltip": "决定 EMF 将尝试与哪些模型进行交互。注意：这并非完美，有些模组仅使用原版命名空间 ID，EMF对此几乎无能为力。",
+  "entity_model_features.config.allowed_cem.all": "全部",
+  "entity_model_features.config.allowed_cem.known_only": "仅已知（主要是原版 / OptiFine）",
+  "entity_model_features.config.allowed_cem.unknown_only": "仅未知（主要是模组）",
+  "entity_model_features.config.armor_hack": "盔甲复制自定义动画",
+  "entity_model_features.config.armor_hack.tooltip": "在 1.21.9+ 版本中，盔甲不再自然地复制基底模型的自定义动画，此选项可还原旧版本行为。",
+  "entity_model_features.config.export_rotations": "导出旋转",
+  "entity_model_features.config.export_rotations.tooltip": "导出的 jem 模型不应包含旋转值，因为它们将从原版部分继承这些值\n然而，某些模型编辑器可能希望包含这些值\n此选项将在导出的 jem 文件中包含它们。"
+}

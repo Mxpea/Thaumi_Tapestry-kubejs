@@ -1,0 +1,6 @@
+{
+  "commands.shogi.cooldown.reset.all.success": "重置所有%s玩家的全部冷却时间。",
+  "commands.shogi.cooldown.reset.success": "已重置%s中匹配的冷却时间，涉及%s名玩家。",
+  "commands.shogi.cooldown.add.success": "已添加 %s 秒到冷却时间 %s 到 %s 玩家。",
+  "commands.shogi.cooldown.set.success": "已将冷却时间 %s 设置为 %s 秒，应用于 %s 玩家。"
+}

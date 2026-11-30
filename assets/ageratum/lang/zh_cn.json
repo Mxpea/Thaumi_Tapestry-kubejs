@@ -1,0 +1,7 @@
+{
+  "ageratum.configuration.config_spec": "配置规范",
+  "ageratum.configuration.dark_mode_value": "暗色模式值",
+  "ageratum.configuration.item_binding_hold_duration_ms": "物品绑定按住时间（毫秒）",
+  "ageratum.configuration.item_binding_hold_duration_ms.tooltip": "W键物品绑定导航的按住时间（毫秒），默认750毫秒",
+  "ageratum.configuration.scale_value": "缩放值"
+}

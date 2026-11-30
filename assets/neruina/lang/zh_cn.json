@@ -1,0 +1,3 @@
+{
+  "neruina.ticking.player_killed": "捕获到正在运行的玩家，%s 已被击杀。（若要改为踢出而非击杀，请在配置中关闭 'kill_players_instead'）"
+}

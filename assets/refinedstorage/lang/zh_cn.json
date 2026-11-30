@@ -1,0 +1,18 @@
+{
+  "gui.refinedstorage.grid.sorting.type.id": "ID",
+  "gui.refinedstorage.grid.resource_type.item": "物品",
+  "gui.refinedstorage.grid.resource_type.fluid": "流体",
+  "gui.refinedstorage.grid.pin_help": "拖放以固定。拖出固定区域以取消固定。",
+  "gui.refinedstorage.grid.drag_and_drop_to_pin": "拖放以固定",
+  "gui.refinedstorage.priority.storage_help": "存储网络输入或输出资源的顺序，优先级大者优先。点击以配置输出/输出优先级。按住CTRL点击以配置输入优先级；按住ALT点击以配置输出优先级。",
+  "gui.refinedstorage.priority.storage_help.click_to_modify_insert_extract_priority": "点击以修改插入/提取优先级。",
+  "gui.refinedstorage.priority.storage_help.ctrl_click_to_modify_insert_priority": "按住 CTRL + 点击以修改插入优先级。",
+  "gui.refinedstorage.priority.storage_help.cmd_click_to_modify_insert_priority": "按住 CMD + 点击以修改插入优先级。",
+  "gui.refinedstorage.priority.storage_help.alt_click_to_modify_extract_priority": "按住 ALT + 点击以修改提取优先级。",
+  "gui.refinedstorage.autocrafting_preview.request_cancelled.too_many_subcomponents": "所需的子组件过多。",
+  "gui.refinedstorage.autocrafting_preview.style.tree": "树状图",
+  "gui.refinedstorage.autocrafting_monitor.state.extracting_initial_resources": "正在提取初始资源",
+  "gui.refinedstorage.autocrafting_monitor.state.returning_internal_storage": "正在归还内部存储",
+  "item.refinedstorage.interface.help": "输入器和输出器的融合体。",
+  "item.refinedstorage.regulator_upgrade.cleared_configuration": "已清除配置。"
+}

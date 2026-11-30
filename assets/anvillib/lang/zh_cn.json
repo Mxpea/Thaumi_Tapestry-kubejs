@@ -1,0 +1,7 @@
+{
+  "anvillib.configuration.in_world_recipe_max_efficiency": "世界配方最大效率",
+  "anvillib.configuration.in_world_recipe_max_efficiency.tooltip": "世界配方的最大效率",
+  "anvillib.configuration.section.anvillib.common.toml": "Anvillib 常见配置",
+  "anvillib.configuration.section.anvillib.common.toml.title": "Anvillib 常见配置",
+  "anvillib.configuration.title": "Anvillib 配置"
+}

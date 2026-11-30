@@ -1,0 +1,8 @@
+{
+  "pack.recipes_plus": "Recipes Plus",
+  "pack.recipes_plus.description": "常见的配方补充",
+  "block.minecraft.shelf.aligned_to_bottom": "+ 对齐底部",
+  "item.minecraft.armor_stand.small": "+ 小型",
+  "item.minecraft.armor_stand.with_arms": "+ 带手臂",
+  "item.minecraft.armor_stand.without_base_plate": "+ 无基底镶板"
+}

@@ -1,0 +1,11 @@
+{
+  "modmenu.description.rspolymorph": "Refined Storage 合成与样板网格的独立配方选择。",
+  "rspolymorph.gui.recipe_selection": "配方选择",
+  "rspolymorph.gui.click_to_select": "点击以选择配方",
+  "rspolymorph.gui.multiple_recipes_warning": "匹配到多个配方 — 请选择一个以避免合成错误",
+  "rspolymorph.tutorial.title": "RS Polymorph — 配方选择",
+  "rspolymorph.tutorial.line1": "某些物品共享相同的合成原材料。",
+  "rspolymorph.tutorial.line2": "使用网格旁的配方按钮来选择要合成的物品。",
+  "rspolymorph.tutorial.line3": "你的选择将按网格分别记忆。",
+  "rspolymorph.tutorial.dismiss": "点击任意位置 — 或按空格键 — 以关闭"
+}

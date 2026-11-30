@@ -1,0 +1,7 @@
+{
+  "kreno.config.category.mixin": "Mixin",
+  "kreno.config.category.netty": "Netty",
+  "kreno.config.category.gui": "GUI",
+  "kreno.config.entry.netty.happyEyeballs": "Happy Eyeballs (RFC 8305)",
+  "kreno.config.entry.gui.oreui": "OreUI"
+}
