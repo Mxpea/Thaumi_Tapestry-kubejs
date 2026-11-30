@@ -13,10 +13,23 @@
 const $NebRegistries = Java.loadClass('net.minecraft.core.registries.BuiltInRegistries')
 const $NebItemStack = Java.loadClass('net.minecraft.world.item.ItemStack')
 const $NebInventory = Java.loadClass('net.minecraft.world.entity.player.Inventory')
+const $NebResultSlot = Java.loadClass('net.minecraft.world.inventory.ResultSlot')
 
 const NEB_BLOCKED = ['naic:jujian', 'naic:shouqi', 'naic:yunjuxian']
-const NEB_MENU_KEYWORDS = ['anvil', 'grindstone', 'enchant', 'smithing', 'disenchant']
-const NEB_SCAN_INTERVAL = 10   // 每 10 tick 扫一次打开的菜单
+// 只认审计过的菜单：关键词匹配会把凝武从任何带 anvil / enchant 字样的 GUI 里拽出来（铁砧工艺整个命名空间都带 anvil），
+// 和别的机器的交互容易打架，所以改成显式白名单 + 只认菜单路径本身。
+const NEB_MENUS = [
+  'minecraft:anvil',
+  'minecraft:grindstone',
+  'minecraft:enchantment',
+  'minecraft:smithing',
+  'thaumaturge:arcane_grindstone',
+  'anvilcraft:royal_grindstone',
+  'anvilcraft:ember_grindstone',
+  'anvilcraft:frost_grindstone',
+  'anvilcraft:transcendence_grindstone'
+]
+const NEB_SCAN_INTERVAL = 5    // 每 5 tick 扫一次打开的菜单（自定义砂轮不是原版 GrindstoneMenu，只能靠这个兜底）
 
 function nebId(stack) {
   if (stack === null || stack.isEmpty()) return ''
@@ -44,6 +57,13 @@ NativeEvents.onEvent('net.neoforged.neoforge.event.AnvilUpdateEvent', event => {
 NativeEvents.onEvent('net.neoforged.neoforge.event.GrindstoneEvent$OnPlaceItem', event => {
   if (nebBlocked(event.topItem) || nebBlocked(event.bottomItem)) {
     event.setOutput($NebItemStack.EMPTY)
+    event.setCanceled(true)
+  }
+})
+
+// 砂轮取走会按附魔数量给经验，凝武是免费召出来的，不拦就是刷经验机
+NativeEvents.onEvent('net.neoforged.neoforge.event.GrindstoneEvent$OnTakeItem', event => {
+  if (nebBlocked(event.topItem) || nebBlocked(event.bottomItem)) {
     event.setCanceled(true)
   }
 })
@@ -80,10 +100,10 @@ function nebMenuKey(menu) {
 
 function nebWanted(key) {
   const lower = key.toLowerCase()
-  for (let i = 0; i < NEB_MENU_KEYWORDS.length; i++) {
-    if (lower.indexOf(NEB_MENU_KEYWORDS[i]) >= 0) return true
-  }
-  return false
+  if (NEB_MENUS.indexOf(lower) >= 0) return true
+  // 兜底：只看菜单路径后缀，不看命名空间（不再因为 mod 叫 anvilcraft 就把所有界面都算上）
+  const tail = lower.substring(lower.indexOf(':') + 1)
+  return tail === 'grindstone' || tail === 'anvil' || tail === 'enchantment' || tail === 'smithing'
 }
 
 ServerEvents.tick(event => {
@@ -109,10 +129,21 @@ ServerEvents.tick(event => {
       } catch (e) {}
       nebStack = nebSlot.getItem()
       if (!nebBlocked(nebStack)) continue
+      // 结果格不碰：那是合法产物，清掉等于吞物品
+      try { if (nebSlot instanceof $NebResultSlot) continue } catch (e) {}
       nebCopy = nebStack.copy()
-      nebSlot.setByPlayer($NebItemStack.EMPTY)
-      if (!player.addItem(nebCopy)) {
-        try { player.drop(nebCopy, false) } catch (e) {}
+      try {
+        nebSlot.setByPlayer($NebItemStack.EMPTY)
+      } catch (e) {
+        // 没清掉就不要另发一份，否则就是复制
+        continue
+      }
+      try {
+        if (!player.addItem(nebCopy)) {
+          player.drop(nebCopy, false)
+        }
+      } catch (e) {
+        try { player.drop(nebCopy, false) } catch (e2) {}
       }
       nebKicked = true
     }
