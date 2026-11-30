@@ -1,0 +1,124 @@
+{
+  "rules": [
+    {
+      "namespaces": ["twilightforest"],
+      "pattern": "^(?:block_and_chain|crumble_horn|fortification_scepter|lifedrain_scepter|twilight_scepter|zombie_scepter|lamp_of_cinders|moonworm_queen|ore_magnet|ore_meter|peacock_feather_fan|pocket_watch|mystic_crown|travellers_(?:belt|gloves|goggles|vest|wings)|(?:alpha_yeti|arctic|fiery|ironwood|knightmetal|naga|steeleaf|yeti)_(?:boots|chestplate|helmet|leggings|axe|hoe|pickaxe|shovel|sword|shield)|(?:magic|maze|ore)_map(?:_focus)?|filled_(?:magic|maze|ore)_map|.*_(?:boat|chest_boat)|(?:aurora|castle|dark|final|fire|ice|mangrove|maze|thorn|tower|twilight|underbrick|yetis)_.*(?:block|brick|pillar|slab|stairs|wall|fence|door|trapdoor|banister|shelf|rack|table|chair|bed|sign|lamp|lantern|chandelier))$",
+      "category": "排除",
+      "rarity": "待核实",
+      "traits": "成品装备、武器、工具、功能性探索器具、交通工具或装饰建材，不作为原料候选。",
+      "uses": "不建议作为饰品配方原料；若需装备回收玩法应另行核查配方与平衡。",
+      "basis": "命名空间候选索引将对应成品列为物品；例如 twilightforest:equipment/fiery_sword、twilightforest:equipment/knightmetal_helmet、twilightforest:magic_map，以及 wood/ 和 equipment/ 下的成品配方。",
+      "confidence": "中"
+    },
+    {
+      "namespaces": ["twilightforest"],
+      "pattern": "^(?:alpha_yeti_fur|naga_scale|fiery_blood|fiery_tears|crown_splinter|exanimate_essence|borer_essence|armor_shard|hydra_chop|carminite|knightmetal_ingot|raw_ironwood|ironwood_ingot|fiery_ingot|steeleaf_ingot|emperors_cloth|magic_map_focus|maze_map_focus|tannin|treated_leather|tanned_leather)$",
+      "category": "高级材料",
+      "rarity": "稀有",
+      "traits": "暮色森林进度专属掉落或加工材料；部分材料具首领来源，部分可用于多件专属装备或功能方块。",
+      "uses": "适合作为首领战利品饰品、探索装备或高阶能力配方的核心材料，按具体掉落门槛分档。",
+      "basis": "本地索引：twilightforest:entities/alpha_yeti→alpha_yeti_fur；entities/naga→naga_scale；entities/hydra→fiery_blood、hydra_chop；chests/darktower_boss 与 entities/ur_ghast→fiery_tears；chests/stronghold_cache→knightmetal_ingot；carminite 来自 chests/darktower_boss、entities/ur_ghast。配方包括 twilightforest:equipment/fiery_ingot_crafting、equipment/knightmetal_sword、material/raw_ironwood。",
+      "confidence": "高"
+    },
+    {
+      "namespaces": ["twilightforest"],
+      "pattern": "^(?:arctic_fur|armor_shard_cluster|copper_berry|gold_berry|iron_berry|blackberry|blueberry|blightberry|duskberry|maloberry|raspberry|skyberry|stingberry|torchberries|raven_feather|liveroot|root_strand|maze_slime_ball|gelatinous_(?:maze_)?slime_drop|raw_meef|raw_venison|(?:beef|chicken|cod|fugu|meef|monster|mutton|pork|rabbit|salmon|tropical_fish|venison)_jerky|cooked_(?:meef|venison)|meef_stroganoff|experiment_115)$",
+      "category": "合成材料",
+      "rarity": "较常见",
+      "traits": "可从暮色森林生态采集、普通生物掉落或常见结构箱获得的毛皮、碎片、浆果、食材与加工副产物。",
+      "uses": "适合作为生命恢复、采集辅助、动物/森林主题饰品的常规副料；稀有生物来源者可提升配方档次。",
+      "basis": "本地索引：blackberry/blueberry 等来自 twilightforest:blocks/*_bush_berries；raven_feather 来自 entities/raven 并用于 twilightforest:magic_map_focus；liveroot 用于 material/raw_ironwood；arctic_fur 来自 chests/aurora_cache、chests/aurora_room、entities/winter_wolf、entities/yeti；raw_meef/raw_venison 与对应 jerky 加工配方均有索引记录。",
+      "confidence": "中"
+    },
+    {
+      "namespaces": ["twilightforest"],
+      "pattern": "^(?:canopy|dark|mangrove|mining|sorting|time|transformation|twilight_oak)_(?:log|wood|stripped_log|stripped_wood)$|^(?:towerwood|giant_log|root_strand|firefly|moss_patch)$",
+      "category": "原材料",
+      "rarity": "较常见",
+      "traits": "暮色森林木材、植物或可采集环境资源，具可持续采集或常规加工用途。",
+      "uses": "适合作为自然、攀爬、潜行或环境适应类饰品的基础材料。",
+      "basis": "本地配方线索含 twilightforest:wood/*_planks、*_wood 和 stonecutting/*_log；towerwood 用于多模组木制工作台配方；firefly 有 twilightforest:firefly_jar、firefly_particle_spawner 用途。",
+      "confidence": "中"
+    },
+    {
+      "namespaces": ["enderscape"],
+      "pattern": "^(?:dagger|magnia_attractor|mirror|end_city_key|crescent_banner_pattern|stasis_armor_trim_smithing_template|(?:shadoline|drift)_(?:boots|chestplate|helmet|leggings|chain)|rubble_shield_.*|.*_(?:planks|wood|hyphae|shelf|hanging_sign|stairs|slab|wall|bricks|pillar|bars|lantern|block))$",
+      "category": "排除",
+      "rarity": "待核实",
+      "traits": "成品装备、钥匙/地图类功能物或装饰建材；其本身通常已是终端物品。",
+      "uses": "不作为普通材料；末地城钥匙、盔甲纹饰等仅适合在明确玩法需求下单独评估。",
+      "basis": "本地候选与配方索引列有 enderscape:dagger、magnia_attractor、stasis_armor_trim_smithing_template 及木材/建筑配方；静滞盔甲纹饰来自 enderscape:end_city/elytra_vault、end_city/vault、supplements/end_city_treasure。",
+      "confidence": "中"
+    },
+    {
+      "namespaces": ["enderscape"],
+      "pattern": "^(?:nebulite|nebulite_shards|rubble_chitin|rustle_silk|shadoline_ingot|shadoline_nugget|raw_shadoline|(?:nebulite|shadoline)_ore|mirestone_(?:nebulite|shadoline)_ore|end_city_key)$",
+      "category": "高级材料",
+      "rarity": "稀有",
+      "traits": "末地专属矿物、怪物甲壳/纤维或结构战利品；影玉、星云宝石参与装备与专用工具制作。",
+      "uses": "适合作为末地探索、抗虚空、空间位移或护盾类饰品的高阶核心材料。",
+      "basis": "本地索引：nebulite_shards 来自 enderscape:blocks/nebulite_ore、blocks/mirestone_nebulite_ore 与 end_city/vault、elytra_vault、supplements/end_city_treasure；rubble_chitin 来自 entities/rubblemite；raw_shadoline 来自 blocks/shadoline_ore、blocks/mirestone_shadoline_ore；shadoline_ingot 用于 dagger、magnia_attractor、polarized_magnia 与全套 shadoline 装备。",
+      "confidence": "高"
+    },
+    {
+      "namespaces": ["enderscape"],
+      "pattern": "^(?:blinklight|bulb_flower|celestial_stem|stripped_celestial_stem|murublight_stem|stripped_murublight_stem|veiled_log|stripped_veiled_log|veiled_wood|stripped_veiled_wood|puruberry|puruberry_flower|wisp_flower)$",
+      "category": "原材料",
+      "rarity": "较常见",
+      "traits": "末地植物、浆果与真菌木材资源，可采集并进入基础加工或染料/照明配方。",
+      "uses": "适合作为虚空环境适应、照明、植物恢复或传送主题配方的基础副料。",
+      "basis": "本地索引：blinklight 来自 enderscape:blocks/blinklight_vines_head/body；bulb_flower 用于 bulb_lantern、cyan_dye_from_bulb_flower；celestial_stem/murublight_stem/veiled_log 进入相应 planks 与 graveyard:scorched_log；puruberry 与 wisp_flower 有采集/染料用途。",
+      "confidence": "中"
+    },
+    {
+      "namespaces": ["enderscape"],
+      "pattern": "^(?:kurodite|mirestone|veradite)$",
+      "category": "合成材料",
+      "rarity": "常见",
+      "traits": "末地石质资源，适合采掘并经切石加工为砖、台阶和墙体；本身也可作为盾牌配方底材。",
+      "uses": "可用于耐久、防护或地质主题饰品的基础矿物副料。",
+      "basis": "本地配方索引含 enderscape:*_stonecutting 系列；kurodite、mirestone、veradite 分别进入 rubble_shield_kurodite、rubble_shield_mirestone、rubble_shield_veradite。",
+      "confidence": "中"
+    },
+    {
+      "namespaces": ["graveyard"],
+      "pattern": "^(?:bone_dagger|(?:bamboo|acacia|birch|cherry|crimson|dark_oak|jungle|mangrove|oak|pale_oak|spruce|warped)_coffin(?:_(?:base|lid))?|candle_holder|dark_iron_(?:bars|door|trapdoor|block)|fire_brazier|soul_fire_brazier|ossuary|sarcophagus|vase_block|(?:bone_remains|creeper_skeleton|leaning_skeleton|lying_skeleton|skeleton_hand|skull_pile|skull_with_rib_cage|wither_bone_remains)|(?:charred|scorched)_wood|(?:stripped_)?(?:charred|scorched)_log|tg_(?:grass|moss)_block)$",
+      "category": "排除",
+      "rarity": "待核实",
+      "traits": "墓园装饰、家具、骨骼陈设或建筑方块；不宜将可摆放的成品陈设误判为原材料。",
+      "uses": "默认排除；仅在明确设计陈设互动型饰品时再单独选用。",
+      "basis": "本地索引显示棺材、火盆、骨骼陈设及 charred/scorched 木料为方块战利品或建材配方，例如 graveyard:blocks/skull_pile、graveyard:blocks/soul_fire_brazier、graveyard:scorched_log。",
+      "confidence": "中"
+    },
+    {
+      "namespaces": ["graveyard"],
+      "pattern": "^(?:corruption|dark_iron_ingot|dark_iron_block|diary_page)$",
+      "category": "高级材料",
+      "rarity": "较常见",
+      "traits": "墓园主题战利品与加工金属；堕落精华由墓穴生物/箱子提供，暗铁用于墓园功能方块与结构件。",
+      "uses": "适合作为亡灵、诅咒、灵魂操控或墓穴探索饰品的核心/副核心材料。",
+      "basis": "本地索引：corruption 来自 graveyard:chests/crypt_loot、crypt_urn_loot 及 entities/acolyte、corrupted_evoker、ghoul、reaper 等，并用于 graveyard:dark_iron_ingot、graveyard:ossuary；dark_iron_ingot 来自 chests/crypt_loot、great_crypt_loot、large_graveyard_loot，且用于 coffin、brazier、ossuary 与暗铁建筑件；diary_page 来自 chronicle/pages_world、entities/acolyte。",
+      "confidence": "高"
+    },
+    {
+      "namespaces": ["graveyard"],
+      "pattern": "^(?:bamboo_coffin_base|bamboo_coffin_lid|bone_dagger)$",
+      "category": "排除",
+      "rarity": "待核实",
+      "traits": "候选索引中的独立成品部件或武器；缺少可证实的材料用途。",
+      "uses": "不建议作为配方输入。",
+      "basis": "graveyard 命名空间候选索引未记录这些 ID 的配方用途或可靠材料链；bone_dagger 有成品武器配方。",
+      "confidence": "中"
+    },
+    {
+      "namespaces": ["twilightforest", "enderscape", "graveyard"],
+      "pattern": ".*",
+      "category": "待核实",
+      "rarity": "待核实",
+      "traits": "索引能确认物品存在，但已知模式尚未明确其材料身份、作用或可靠来源。",
+      "uses": "在核对其配方、掉落表或游戏内生存获取途径后再决定是否纳入饰品配方。",
+      "basis": "按索引记录逐项补充证据；缺少可定位的 recipe ID、loot ID 或可靠文档来源时保留待核实。",
+      "confidence": "低"
+    }
+  ]
+}

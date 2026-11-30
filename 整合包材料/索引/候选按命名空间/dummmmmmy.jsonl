@@ -1,0 +1,1 @@
+{"id":"dummmmmmy:target_dummy","zh":"试验假人","en":"Target Dummy","descriptions":{},"kind":"item","candidate":true,"signals":[],"declared_by":["[试验假人] dummmmmmy-26.1.2-3.0.1-neoforge"],"evidence":["items","lang:item","models/item","recipe_output"],"tags":[],"recipes_make":["dummmmmmy:dummy_crafting"],"recipe_types":["minecraft:crafting_shaped"],"recipes_use":[],"loot":[]}

@@ -1,0 +1,12 @@
+{
+  "rules": [
+    {"namespaces":["botania"],"pattern":"^(terrasteel|elementium|dragonstone)_(block|nugget)$","category":"高级材料","rarity":"稀有","traits":"高阶魔力或精灵材料的储存块与拆分粒。适用项取决于该材料实际存在的形态。","uses":"为魔力与精灵路线的饰品设置进度门槛。储存块也适合提高同种材料的用量。","basis":"泰拉钢锭来自 botania:terra_plate/terrasteel_ingot。块与锭、锭与粒的换算保留基础材料的进度成本。","confidence":"高"},
+    {"namespaces":["thaumaturge"],"pattern":"^salis_mundus$","category":"合成材料","rarity":"较常见","traits":"世界盐。用途包括注魔输入和尘末触发转换。","uses":"适合作为神秘研究、环境转换和魔法仪式类饰品的基础催化剂。","basis":"专用配方 thaumaturge:salis_mundus 由代码处理。还出现在 thaumaturge:chests/treasure_common 和多种罐、箱战利品中。","confidence":"中"},
+    {"namespaces":["thaumaturge"],"pattern":"^primordial_pearl$","category":"高级材料","rarity":"极稀有","traits":"元始珍珠。多个高阶注魔配方以它为投入。","uses":"适合作为迷宫终局、护命或强力主动技能饰品的核心。","basis":"thaumaturge:labyrinth/primordial_pearl 专用战利品表有确定条目，宝箱和战利品袋也可能产出。实际刷取效率取决于迷宫和战利品配置。","confidence":"中"},
+    {"namespaces":["thaumaturge"],"pattern":"^(?:(?:ingot|nugget|plate|metal)_(?:thaumium|void)|(?:ingot|nugget|plate|metal)_void_metal)$","category":"高级材料","rarity":"稀有","traits":"神秘锭或虚空金属的锭、粒、板和压缩形态。","uses":"适合作为奥术装备、充能或虚空主题饰品的金属主体。","basis":"thaumaturge:crucible/ingot_thaumium 与相应锭粒转换、plate_thaumium 和 plate_void 配方提供冶炼与加工线索。","confidence":"高"},
+    {"namespaces":["natures_spirit"],"pattern":"^chert_(diamond|emerald)_ore$","category":"原材料","rarity":"稀有","traits":"替换岩石基底的钻石或绿宝石矿。对应矿石掉落原版钻石或绿宝石。","uses":"适合特定岩性和矿脉主题的原矿材料。若希望普遍可得，配方可接受同种矿物的其他来源。","basis":"natures_spirit:ores/ore_diamond_small 与 natures_spirit:ores/ore_emerald 的配置包含该基底变体。对应方块掉落表指向原版宝石。","confidence":"中"},
+    {"namespaces":["aquaculture"],"pattern":"^(driftwood|fish_bones|tin_can)$","category":"原材料","rarity":"较常见","traits":"钓鱼杂物。浮木可制木板，鱼骨可转骨粉，锡罐可回收为铁粒。","uses":"适合可重复获取的渔业、漂流物或废品回收配方。","basis":"aquaculture:gameplay/fishing/junk 含对应项目。获取速度取决于钓鱼条件。","confidence":"高"},
+    {"namespaces":["aquaculture"],"pattern":"^fish_fillet_raw$","category":"合成材料","rarity":"较常见","traits":"处理鱼类得到的生鱼排，用于烹调和犬类主题饰品。","uses":"适合作为渔获加工、宠物和料理配方的中间材料。","basis":"aquaculture:cooked_fish_fillet 和 anvilcraft:jewel_crafting/dog_amulet 都使用该物品。鱼类处理的产量可在游戏内核对。","confidence":"中"},
+    {"namespaces":["twilightforest"],"pattern":"^(carminite|fiery|ironwood|knightmetal)_block$","category":"高级材料","rarity":"稀有","traits":"砷铅铁、炽铁、铁木或骑士金属的压缩形态。","uses":"适合增加暮色森林进度配方的材料用量。","basis":"twilightforest:compressed_blocks 下有对应转换配方。获取成本按来源材料的副本和加工进度估计。","confidence":"高"}
+  ]
+}

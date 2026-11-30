@@ -1,0 +1,204 @@
+{
+  "rules": [
+    {
+      "namespaces": ["botania"],
+      "pattern": "^(mana_pearl|mana_powder|manasteel_ingot)$",
+      "category": "合成材料",
+      "rarity": "较常见",
+      "traits": "由末影珍珠/常见粉末/铁锭经魔力注入转化的基础魔力材料；持续供给通常可通过对应原版资源农场维持。",
+      "uses": "用于魔力设备、花朵与中阶配方。",
+      "basis": "Botania-Revived 26.1.2-2.0.4 配方索引：botania:mana_infusion/mana_pearl、mana_powder_dust、manasteel；虽需要魔力生产链，原料可再生或常规获取。",
+      "confidence": "高"
+    },
+    {
+      "namespaces": ["botania"],
+      "pattern": "^(gaia_ingot|life_essence|black_lotus|blacker_lotus|pixie_dust|dragonstone|mana_diamond|mana_pearl|terrasteel_ingot|elementium_ingot)$",
+      "category": "高级材料",
+      "rarity": "稀有",
+      "traits": "魔力转化、精灵贸易或盖亚战利品相关的进阶魔法材料；泰拉钢与盖亚材料连接高阶进度。",
+      "uses": "用于盖亚装备、泰拉凝聚、精灵贸易及高阶饰品/设备配方。",
+      "basis": "Botania-Revived 26.1.2-2.0.4：配方索引含 botania:terra_plate/terrasteel_ingot、botania:gaia_ingot、botania:elven_trade/dragonstone、botania:elven_trade/pixie_dust；黑莲花/暗黑莲花与精灵尘有战利品或精灵贸易来源，非普通稳定采集。",
+      "confidence": "高"
+    },
+    {
+      "namespaces": ["botania"],
+      "pattern": "^(terrasteel_nugget|elementium_nugget|manasteel_ingot|manasteel_nugget|mana_powder|mana_string|manaweave_cloth|rune_(air|earth|fire|water|spring|summer|autumn|winter|mana|lust|gluttony|greed|envy|pride|sloth|wrath|deception))$",
+      "category": "合成材料",
+      "rarity": "较常见",
+      "traits": "基础至进阶的魔力金属、符文及工艺中间产物；需要魔力池、符文祭坛或纺织工序。",
+      "uses": "制作魔力工具、花朵、饰品、泰拉钢及符文祭坛配方。",
+      "basis": "Botania-Revived 26.1.2-2.0.4：botania:mana_infusion/manasteel、botania:terra_plate/terrasteel_ingot、botania:elven_trade/elementium；符文由符文祭坛链制作。",
+      "confidence": "高"
+    },
+    {
+      "namespaces": ["botania"],
+      "pattern": "^(mana_diamond_block|terrasteel_block|elementium_block|manasteel_block|dragonstone_block|black_petal_block|blue_petal_block|brown_petal_block|cyan_petal_block|gray_petal_block|green_petal_block|light_blue_petal_block|light_gray_petal_block|lime_petal_block|magenta_petal_block|orange_petal_block|pink_petal_block|purple_petal_block|red_petal_block|white_petal_block|yellow_petal_block)$",
+      "category": "合成材料",
+      "rarity": "较常见",
+      "traits": "可拆回对应锭、宝石或花瓣的压缩储存块；花瓣块是低成本压缩形态。",
+      "uses": "储存或拆解为对应材料；不作为独立高阶原料计价。",
+      "basis": "Botania 转换配方索引含 botania:conversions/manasteel_block_deconstruct、terrasteel_block_deconstruct、manadiamond_block_deconstruct、dragonstone_block_deconstruct 及各色 *_petal_block_deconstruct。",
+      "confidence": "高"
+    },
+    {
+      "namespaces": ["botania"],
+      "pattern": "^(livingrock|livingwood|living_root|root|livingwood_twig|dreamwood_twig|thunderous_twig|infernal_twig|bifrost_seeds|[a-z_]+_seeds)$",
+      "category": "原材料",
+      "rarity": "常见",
+      "traits": "可采集或可再生的植物、木材与基础转化材料；Livingrock 由石头经纯洁之 daisy 转化。",
+      "uses": "用于花朵、魔力装置、木制部件及植物学配方。",
+      "basis": "Botania 配方索引含 botania:pure_daisy/livingrock（minecraft:stone 转化）与 botania:livingwood（livingwood_log 加工）；种子包含魔力注入配方。具体变体采集条件随世界与配方而异。",
+      "confidence": "中"
+    },
+    {
+      "namespaces": ["botania"],
+      "pattern": "^([a-z_]+_mystical_flower|[a-z_]+_double_flower|[a-z_]+_petal|mystical_bifrost_petal|floral_bifrost_powder|redstone_root|[a-z_]+_mushroom)$",
+      "category": "原材料",
+      "rarity": "常见",
+      "traits": "花色或花瓣变体是花药台配方材料；普通神秘花可采集，花瓣可由花朵加工取得。",
+      "uses": "制作花药台花朵、符文及魔力装置；粉末和根须供对应转化配方使用。",
+      "basis": "候选索引中各色 *_petal 用于 botania:apothecary_default 等配方；花朵对应 blocks/* loot。注意埋藏花瓣方块不等同于花瓣物品。",
+      "confidence": "高"
+    },
+    {
+      "namespaces": ["botania"],
+      "pattern": "^(mana_infusion|terra_plate|elven_trade|runic_altar|alchemy_catalyst|conjuration_catalyst|pure_daisy|apothecary|.*_pool|.*_spreader|.*_altar|.*_catalyst)$",
+      "category": "排除",
+      "rarity": "待核实",
+      "traits": "魔力生产/处理设备或功能方块，不是消耗性原料。",
+      "uses": "作为机器、仪式设施或建筑功能块使用。",
+      "basis": "按 Botania 候选 ID 与配方用途识别为功能设备；例如 alchemy_catalyst 被大量 mana_infusion 配方引用。分类面向材料而排除此类成品方块。",
+      "confidence": "高"
+    },
+    {
+      "namespaces": ["botania"],
+      "pattern": "^(black|blue|brown|cyan|gray|green|light_blue|light_gray|lime|magenta|orange|pink|purple|red|white|yellow)_petal$",
+      "category": "原材料",
+      "rarity": "常见",
+      "traits": "可由对应神秘花采集加工的颜色花瓣。",
+      "uses": "花药台配方的基础颜色输入。",
+      "basis": "botania:petal_{color} 与 botania:apothecary_default 等花药台配方；颜色族在候选配方索引中逐色出现。",
+      "confidence": "高"
+    },
+    {
+      "namespaces": ["botania"],
+      "pattern": "^(livingwood_log|stripped_livingwood_log|dreamwood_log|stripped_dreamwood_log|glimmering_(livingwood|stripped_livingwood|dreamwood|stripped_dreamwood)_log|[a-z_]+_log)$",
+      "category": "原材料",
+      "rarity": "较常见",
+      "traits": "Botania 木材及其发光/剥皮变体；通常由树木采集并可持续种植，梦境木需精灵领域进度。",
+      "uses": "制作木材方块、魔力设备及相关木工配方。",
+      "basis": "Botania 候选及 recipe 索引包含 livingwood/dreamwood 树干与加工配方；一般彩色扩展木材的具体来源依模组配方，概括按可种植木材估价。",
+      "confidence": "中"
+    },
+    {
+      "namespaces": ["botania"],
+      "pattern": "^(manasteel|terrasteel|elementium)_(pick|axe|shovel|hoe|sword|shears|helmet|chestplate|leggings|boots|shield|bow|spear|hammer|weapon)$|^(terra_pick|terra_axe|terra_sword|terra_shovel|terra_hoe|.*_rod|.*_belt|.*_pendant|.*_cloak|.*_charm|.*_lens|.*_chakram)$",
+      "category": "排除",
+      "rarity": "待核实",
+      "traits": "已制成工具、武器、护具或饰品装备。",
+      "uses": "玩家装备或主动使用，不作为通用原材料。",
+      "basis": "按候选名称与用途识别为装备/饰品成品；若其他配方明确把某一装备消耗为原料，需再加精确例外规则。",
+      "confidence": "中"
+    },
+    {
+      "namespaces": ["botania"],
+      "pattern": "^(cosmetic_.*|coat_of_arms_.*|.*_floating_flower|.*_shiny_flower|potted_.*|.*_stairs|.*_slab|.*_wall|.*_fence|.*_button|.*_pressure_plate|.*_door|.*_trapdoor|.*_boat|.*_sign|.*_banner)$",
+      "category": "排除",
+      "rarity": "待核实",
+      "traits": "装饰、建筑变体或纯外观饰品。",
+      "uses": "装饰建筑或改变外观。",
+      "basis": "候选 ID 命名及对应 block/item 类型；属于成品装饰或建筑件，不作为材料归类。",
+      "confidence": "高"
+    },
+    {
+      "namespaces": ["botania"],
+      "pattern": "^(black|blue|brown|cyan|gray|green|light_blue|light_gray|lime|magenta|orange|pink|purple|red|white|yellow)_(buried_petals|iridescent_grass|iridescent_tall_grass|iridescent_log|iridescent_seeds|mystical_flower|double_flower)$",
+      "category": "原材料",
+      "rarity": "较常见",
+      "traits": "颜色化植物材料或生物群系相关资源；普通神秘花较易补种，虹彩植物来源/转化门槛更高。",
+      "uses": "花瓣采集、种植扩繁及 Botania 扩展配方。",
+      "basis": "候选物品线索显示颜色族花朵有 block loot、iridescent_seeds 有 mana_infusion 配方；虹彩资源在无明确世界生成/掉落证据时按较常见且中等置信处理。",
+      "confidence": "中"
+    },
+    {
+      "namespaces": ["botania"],
+      "pattern": "^(mana_tablet|mana_mirror|mana_inkwell|flower_bag|fertilizer|red_string_fertilizer|vial|clip|composite_lens|lens_.*|.*_block)$",
+      "category": "排除",
+      "rarity": "待核实",
+      "traits": "功能容器、道具、透镜或方块成品；部分可能参与专用配方，但通常承担直接使用功能。",
+      "uses": "储存/运输魔力、工具交互或功能建筑；仅在明确被消耗时视作材料。",
+      "basis": "基于 Botania 候选线索与命名；若精确 ID 在其他配方中作为消耗输入，应建立高优先级例外。",
+      "confidence": "中"
+    },
+    {
+      "namespaces": ["botania"],
+      "pattern": ".*",
+      "category": "排除",
+      "rarity": "待核实",
+      "traits": "未被高价值材料规则命中的 Botania 物品；可能是装备、功能品或模组专有材料。",
+      "uses": "按精确配方和生存获取方式复核后再归类。",
+      "basis": "Botania-Revived 26.1.2-2.0.4 候选索引兜底；弱证据时不推断材料用途或稀有度。",
+      "confidence": "低"
+    },
+    {
+      "namespaces": ["refinedstorage"],
+      "pattern": "^(raw_advanced_processor|advanced_processor)$",
+      "category": "高级材料",
+      "rarity": "较常见",
+      "traits": "高阶存储逻辑处理器；由钻石、硅、红石粉与粘合物制成粗件，再烧炼完成。",
+      "uses": "制作高容量存储元件、自动合成设备与控制器。",
+      "basis": "Refined Storage 3.2.1：refinedstorage:raw_advanced_processor 输入含 diamond、silicon、redstone dust、processor_binding；refinedstorage:advanced_processor 为 smelting 成品。",
+      "confidence": "高"
+    },
+    {
+      "namespaces": ["refinedstorage"],
+      "pattern": "^(raw_improved_processor|improved_processor|raw_basic_processor|basic_processor|processor_binding|silicon|quartz_enriched_iron|quartz_enriched_copper|construction_core|destruction_core)$",
+      "category": "合成材料",
+      "rarity": "较常见",
+      "traits": "存储系统基础电子材料与核心；硅由石英烧炼，处理器粗件烧炼成型，富石英铁需石英和铁。",
+      "uses": "制作存储元件、网络设备、自动合成及建造/破坏器。",
+      "basis": "Refined Storage 3.2.1 配方索引：refinedstorage:silicon（quartz 烧炼）、quartz_enriched_iron（quartz+iron）、processor_binding（slime balls+strings）、raw_*_processor 与对应处理器 smelting 配方。",
+      "confidence": "高"
+    },
+    {
+      "namespaces": ["refinedstorage"],
+      "pattern": "^(1k|4k|16k|64k)_storage_part$|^(64b|256b|1024b|4096b)_fluid_storage_part$|^storage_housing$",
+      "category": "合成材料",
+      "rarity": "较常见",
+      "traits": "磁盘/流体存储元件与外壳，是容量升级链的可消耗中间部件。",
+      "uses": "制作对应容量磁盘、存储方块及升级配方。",
+      "basis": "Refined Storage 3.2.1 候选索引列出各 *_storage_part 被更高容量部件、磁盘与存储块配方引用；storage_housing 用于 *_disk_from_storage_housing。",
+      "confidence": "高"
+    },
+    {
+      "namespaces": ["refinedstorage"],
+      "pattern": "^(1k|4k|16k|64k)_storage_disk$|^(64b|256b|1024b|4096b)_fluid_storage_disk$",
+      "category": "排除",
+      "rarity": "待核实",
+      "traits": "可反复使用的成品存储介质，并可通过升级配方提升容量。",
+      "uses": "存放物品或流体，不是合成原料；升级时作为被改造设备。",
+      "basis": "Refined Storage 候选索引含 storage_disks/fluid_storage_disks 标签及 *_disk_upgrade 配方链；按设备排除。",
+      "confidence": "高"
+    },
+    {
+      "namespaces": ["refinedstorage"],
+      "pattern": "^(wireless_.*|.*_grid|.*_monitor|.*_card|wrench|pattern)$",
+      "category": "排除",
+      "rarity": "待核实",
+      "traits": "可操作的终端、权限/配置工具、扳手或可重复使用样板。",
+      "uses": "网络访问、配置、权限管理与自动合成操作。",
+      "basis": "候选索引及 refinedstorage:security_manager、pattern_grid 等使用关系表明这些是成品交互工具或可循环样板。",
+      "confidence": "高"
+    },
+    {
+      "namespaces": ["refinedstorage"],
+      "pattern": ".*",
+      "category": "排除",
+      "rarity": "待核实",
+      "traits": "未被明确材料规则命中的 Refined Storage 组件。",
+      "uses": "依据精确配方和用途复核后再归类。",
+      "basis": "Refined Storage 3.2.1 候选索引兜底；弱证据不推断材料等级。",
+      "confidence": "低"
+    }
+  ]
+}

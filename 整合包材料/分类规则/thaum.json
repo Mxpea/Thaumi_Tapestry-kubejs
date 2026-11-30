@@ -1,0 +1,144 @@
+{
+  "rules": [
+    {
+      "namespaces": ["thaumaturge"],
+      "pattern": "^(?:creative_|.*(?:_boots|_chest|_legs|_helm|_hood|_robe|_armor|_sword|_axe|_pickaxe|_shovel|_hoe|_spear|_shield|_blade|_tome|_ring|_amulet|_charm|_harness|_wand|_staff|_focus|_golem|_lamp|_door|_plate|_sconce|_candle|_table|_chair|_stairs|_slab|_wall|_bricks?|_brick|_paving|_glass|_pillar|_decor|_trim|_key|_checker|_mirror|_jar|_bell|_bore|_collector|_condenser|_alembic|_crucible|_workbench|_pedestal|_spawner|_trap|_trapdoor|_fence|_gate|_sign|_banner|_bed|_bookcase|_bookshelf|_book|_painting|_pot|_chain|_torch|_lantern|_furnace|_altar|_anchor|_stabilizer|_scrubber|_transporter|_tube|_pipe|_valve|_relay|_shelf|_shelves|_cabinet|_rack|_shelf|_chest|_barrel|_crate|_storage|_crust|_crust_glowing|_leaves|_log|_planks|_sapling|_flower|_plant|_crop|_seed|_seeds|_grass|_root|_fungus|_mushroom|_bush|_tree|_cloud|_effect|_field|_projectile|_entity|_spawn_egg|_curiosity|_band))$",
+      "category": "排除",
+      "rarity": "待核实",
+      "traits": "成品装备、工具、饰品、法杖核心、功能设备或装饰/建筑方块；作为本分类目标排除",
+      "uses": "不建议作为通用材料归类",
+      "basis": "候选按命名空间索引中对应物品的装备标签、成品配方或方块类型；此排除规则放在主要材料规则之后的精确例外中使用",
+      "confidence": "中"
+    },
+    {
+      "namespaces": ["thaumaturge"],
+      "pattern": "^(?:quicksilver|cinnabar|cluster_(?:cinnabar|copper|gold|iron|lead|quartz|silver|tin)|(?:deepslate_)?ore_(?:amber|cinnabar|quartz)|(?:deepslate_)?ore_(?:copper|gold|iron|lead|silver|tin)|(?:raw_)?(?:cinnabar|amber|quicksilver)|quartz|vis_crystal|essentia_crystal)$",
+      "category": "原材料",
+      "rarity": "较常见",
+      "traits": "可采掘或由矿石/原矿簇冶炼、坩埚处理得到的矿物与晶簇原料；琥珀另有树脂和储存块转化链。深层矿与朱砂/水银通常受矿层或稀有地质产出限制",
+      "uses": "用于矿物精炼、坩埚处理、琥珀砖/储存块，以及奥术工作台、注魔和炼金配方",
+      "basis": "本地候选索引：`thaumaturge:amber` 的 `recipes_make` 含 `amber_from_ore`、`amber_from_resin`，`loot` 含 `thaumaturge:blocks/ore_amber`、`deepslate_ore_amber`；`cluster_cinnabar` 经 `thaumaturge:crucible/cluster_cinnabar` 用于 `quicksilver_from_cluster`。其他同族可见 `thaumaturge:blocks/*ore*` 与 `thaumaturge:crucible/cluster_*`",
+      "confidence": "高"
+    },
+    {
+      "namespaces": ["thaumaturge"],
+      "pattern": "^(?:crystal_(?:aer|aqua|ignis|ordo|perditio|terra|vitium)|(?:vis|essentia)_crystal|focus_[0-9]+|(?:primal_)?charm|(?:vis|essentia)_filter)$",
+      "category": "合成材料",
+      "rarity": "稀有",
+      "traits": "携带风、水、火、秩序、混沌、地或腐化相位的注魔晶体/魔力聚焦组件；需要研究解锁的仪式或坩埚工序",
+      "uses": "作为相位匹配的研究、法杖部件、注魔仪式及高阶模组交叉配方核心输入",
+      "basis": "本地候选索引：`thaumaturge:crystal_aer` 由 `thaumaturge:infusion/crystal_aer` 制作并用于 `thaumaturgetinker:focus_flight`、`madmans_dreams:arcane_workbench/vis_collector_core`；`thaumaturge:essentia_crystal` 的制作配方为多条 `thaumaturge:crucible/vis_crystal/*`",
+      "confidence": "高"
+    },
+    {
+      "namespaces": ["thaumaturge"],
+      "pattern": "^(?:eldritch_eye|curio_(?:ancient|arcane|knowledge|preserved|rites)|(?:eldritch|ancient|arcane)_(?:shard|fragment|eye|heart|core)|(?:thaumic|eldritch)_slime|taint_(?:seed|seed_prime|crystal|shard)|alumentum|bath_salts|brain|brain_jar|flesh_block|filter|fabric|arcane_ash|void_metal|void_seed)$",
+      "category": "高级材料",
+      "rarity": "稀有",
+      "traits": "来源于邪术区域、异界生物、邪教战利品或研究流程的魔法催化剂与知识媒介；部分可再加工或作为注魔核心",
+      "uses": "用于邪术/血腥仪式、研究组件、异界装备与饰品注魔，以及跨模组高阶配方",
+      "basis": "本地候选索引：`thaumaturge:eldritch_eye` 由 `thaumaturge:infusion/eldritch_eye` 制作并掉自 `thaumaturge:entities/eldritch_guardian`，用于 `forgottenrelics:infusion/eldritch_spell`；`thaumaturge:curio_knowledge` 来自 `thaumaturge:chests/treasure_library`、`thaumaturge:entities/pech` 并用于多条 `forgottenrelics:infusion/*`；`alumentum` 经 `thaumaturge:crucible/alumentum` 制作",
+      "confidence": "高"
+    },
+    {
+      "namespaces": ["thaumaturge"],
+      "pattern": "^(?:amber|amber_block)$",
+      "category": "合成材料",
+      "rarity": "较常见",
+      "traits": "可堆叠压制或烧制的琥珀中间制品；由琥珀进一步加工",
+      "uses": "作为建筑配方和奥术工作台部件的中间输入，也可在需要琥珀原料时回收转换",
+      "basis": "本地候选索引：`thaumaturge:amber_block` 由 `amber_block`、`amber_block_from_brick` 制作，用于 `thaumaturge:arcane_workbench/lamp_arcane`；`thaumaturge:amber` 有 `amber_from_block`",
+      "confidence": "高"
+    },
+    {
+      "namespaces": ["thaumaturgetinker"],
+      "pattern": "^(?!(?:mob_aspect_[a-z_]+_infused|ichorium|sky_pearl|protoclay|spell_cloth)$)(?:ichorium|ichor_nugget|ichor|ichor_cloth|ichorcloth|ichorcloth_rod|ichor_cap|spell_cloth|dark_quartz|ender_shard|nether_shard|sky_pearl|protoclay|mob_aspect_[a-z_]+|infused_(?:grain_[a-z]+|seeds))$",
+      "category": "高级材料",
+      "rarity": "稀有",
+      "traits": "灵宝/灵液及异界素材，或由生物汲取、压缩与注魔形成的相位要素；有清晰的材料加工链并通向高阶装备/法术配方",
+      "uses": "制作灵宝装备、法杖/权杖、注魔布料、传送装置与相位工具；原始、稠密和注魔要素作为逐级升级材料",
+      "basis": "本地候选索引：`thaumaturgetinker:ichorium` 由自身锭/粒配方制作并用于多件 `ichor_*` 装备；`thaumaturgetinker:mob_aspect_aer` 经 `mob_aspect_aer_condensed`、`mob_aspect_aer_infused` 逐级加工；`nether_shard` 用于 `ichor` 与 `warp_gate`",
+      "confidence": "高"
+    },
+    {
+      "namespaces": ["thaumaturgetinker"],
+      "pattern": "^(?:mob_aspect_[a-z_]+_infused|ichorium|sky_pearl|protoclay|spell_cloth)$",
+      "category": "高级材料",
+      "rarity": "极稀有",
+      "traits": "完成高阶炼成的灵宝或注魔材料，通常处于深层研究/异界采集后的工艺末端",
+      "uses": "用于顶级工具强化、法术核心和高阶注魔配方",
+      "basis": "本地候选索引：`thaumaturgetinker:ichorium` 进入灵宝装备全套配方；注魔灵魂要素由对应 `mob_aspect_*_infused` 配方制成；`sky_pearl` 来自专属合成并用于 `focus_recall`",
+      "confidence": "中"
+    },
+    {
+      "namespaces": ["thaumaturgetinker"],
+      "pattern": "^(?:ichor(?:ium)?_(?:axe|pick|shovel|sword|spear|shield|pick_gem|spear_gem)|ichorcloth_(?:chest|helm|legs)(?:_gem)?|focus_[a-z_]+|wand_ichorcloth|sceptre_ichorcloth|revealing_helm|xp_talisman|placement_mirror|block_talisman|cleansing_talisman|gas_remover|connector|bright_nitor)$",
+      "category": "排除",
+      "rarity": "待核实",
+      "traits": "成品装备、工具、法杖核心、护符或功能设备，不作为材料候选",
+      "uses": "不建议作为通用材料归类",
+      "basis": "本地候选按命名空间索引中对应条目的成品登记及配方输出记录；例如 `thaumaturgetinker:ichor_pick`、`ichorcloth_chest`、`focus_flight` 均有自身制作配方",
+      "confidence": "高"
+    },
+    {
+      "namespaces": ["madmans_dreams"],
+      "pattern": "^(?!(?:nightmare_steel|abyss_shard|dream_heart|awakened_core|last_dream)$)(?:abyss_shard|awakened_core|clarity_extract|clarity_pill|distorted_meat|cooked_distorted_meat|dream_heart|mask_shard|nightmare_steel|underside_scale|whisperer_eye|torn_page|torn_scroll|last_dream|seal_(?:alchemist|cartographer|knight))$",
+      "category": "高级材料",
+      "rarity": "稀有",
+      "traits": "梦境/深渊主题的生物掉落、封印凭证及炼金中间材料；部分只能在特定敌对生物、结构或注魔链中取得",
+      "uses": "作为梦境锻造、深渊装备、封印装置与高阶注魔配方输入",
+      "basis": "本地候选索引：`madmans_dreams:nightmare_steel` 由 `madmans_dreams:crucible/nightmare_steel` 制作并用于大量 `infusion/*`；`mask_shard` 掉自 `madmans_dreams:entities/faceless_sentinel` 并用于多件注魔装备；`underside_scale` 掉自 `madmans_dreams:entities/scaled_devourer`",
+      "confidence": "高"
+    },
+    {
+      "namespaces": ["madmans_dreams"],
+      "pattern": "^(?:nightmare_steel|abyss_shard|dream_heart|awakened_core|last_dream)$",
+      "category": "高级材料",
+      "rarity": "稀有",
+      "traits": "深层梦境研究与首领/特殊敌对遭遇链的关键材料，需求跨多个终局注魔配方",
+      "uses": "用于梦境核心、终局装备、遗物与大型仪式配方",
+      "basis": "本地候选索引：`madmans_dreams:nightmare_steel` 的 `recipes_use` 覆盖多项注魔配方；`abyss_shard` 用于 dream forge、dream key、fallen gear 与 last dream 配方；`dream_heart` 用于 dream forge 和终局装备。现有本地证据能确认其配方门槛与用途，但未确认掉落率/获取稀缺性，因此定为稀有而非极稀有",
+      "confidence": "中"
+    },
+    {
+      "namespaces": ["madmans_dreams"],
+      "pattern": "^(?:alchemist_journal|cartographer_journal|knight_journal|dream_note|diary|echo_blade|faceless_blade|devourer_scythe|whispering_blade|fallen_(?:cuirass|greaves|hood|tool|treads)|renegade_(?:cuirass|helm|sabatons|tassets)|abyss_shovel|architect_wand|depth_gauge|devourer_belt|dream_forge_core|dream_key|dream_mirror|dreamer_(?:hood|mantle|robes|boots)|heart_in_jar|legion_jar|maw_shovel|pump_crown|rift_pickaxe|root_axe|twin_mirror|vein_pickaxe|weightless_ring|bargain_altar_core|arc_coil|pump_core|vis_(?:collector|reservoir)_core)$",
+      "category": "排除",
+      "rarity": "待核实",
+      "traits": "成品装备、研究记录、功能核心或设备；虽有制作/注魔配方，但不属于原料分类目标",
+      "uses": "不建议作为通用材料归类",
+      "basis": "本地候选按命名空间索引标记为配方输出的装备、工具、结构核心或战利品手册；例如 `madmans_dreams:echo_blade`、`dream_forge_core`、`alchemist_journal`",
+      "confidence": "高"
+    },
+    {
+      "namespaces": ["forgottenrelics"],
+      "pattern": "^chaos_core$",
+      "category": "高级材料",
+      "rarity": "极稀有",
+      "traits": "混沌核心是注魔遗物链的中间核心，完成一次遗物注魔后仍用于悖论配方",
+      "uses": "作为 `forgottenrelics:infusion/paradox` 的关键核心输入",
+      "basis": "本地候选索引：`forgottenrelics:chaos_core` 由 `forgottenrelics:infusion/chaos_core` 制作，并用于 `forgottenrelics:infusion/paradox`",
+      "confidence": "高"
+    },
+    {
+      "namespaces": ["forgottenrelics"],
+      "pattern": "^(?:nebulous_core_dormant|omega_core)$",
+      "category": "高级材料",
+      "rarity": "极稀有",
+      "traits": "未激活或终局级核心，和遗物注魔链相关；具体获得方式索引未给出，稀有度按终局核心主题保守估计",
+      "uses": "预留为遗物核心进阶、觉醒或终局仪式的潜在输入",
+      "basis": "本地候选按命名空间索引确认 `forgottenrelics:nebulous_core_dormant` 与 `forgottenrelics:omega_core` 为该命名空间物品；配方/掉落证据为空，获取与具体用途仍待游戏文档或配方补证",
+      "confidence": "低"
+    },
+    {
+      "namespaces": ["forgottenrelics"],
+      "pattern": "^(?:ancient_aegis|apotheosis|chaos_core|chaos_tome|crimson_spell|dimensional_mirror|eldritch_spell|false_justice|fate_tome|lunar_flares|missile_tome|nebulous_core|obelisk_drainer|paradox|shiny_stone|soul_tome|telekinesis_tome|teleportation_tome|weather_stone|xp_tome)$",
+      "category": "排除",
+      "rarity": "待核实",
+      "traits": "完成注魔后形成的遗物、法术书或功能物品，属于配方输出而非原材料",
+      "uses": "作为可使用遗物或后续终局产物，不建议视作通用材料",
+      "basis": "本地候选按命名空间索引中每个 ID 对应的 `forgottenrelics:infusion/<path>` 输出配方；如 `chaos_core` 后续用于 `forgottenrelics:infusion/paradox`，视作特例时应按配方角色覆盖",
+      "confidence": "高"
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "materials": 892,
+  "reviewed_rules_matched": 875,
+  "automatic": 17,
+  "unreviewed_candidates": 221,
+  "excluded_by_rules": 4516,
+  "by_rarity": {
+    "常见": 228,
+    "较常见": 384,
+    "稀有": 168,
+    "极稀有": 53,
+    "待核实": 59
+  },
+  "rule_counts": {
+    "00-复核": 8,
+    "adventure": 12,
+    "industry": 26,
+    "mana-storage": 20,
+    "nature": 32,
+    "thaum": 14
+  },
+  "by_namespace": {
+    "additionaladditions": 16,
+    "botania": 270,
+    "anvilcraft": 157,
+    "enderscape": 25,
+    "usefulfood": 62,
+    "aquaculture": 20,
+    "natures_spirit": 21,
+    "thaumaturge": 68,
+    "twilightforest": 81,
+    "ecologics": 9,
+    "refinedstorage": 21,
+    "graveyard": 3,
+    "going_underground": 3,
+    "madmans_dreams": 17,
+    "thaumaturgetinker": 68,
+    "waystones": 6,
+    "forgottenrelics": 3,
+    "upfall": 42
+  },
+  "unreviewed_by_namespace": {
+    "enderscape": 3,
+    "graveyard": 2,
+    "madmans_dreams": 11,
+    "thaumaturge": 79,
+    "thaumaturgetinker": 3,
+    "twilightforest": 123
+  }
+}
