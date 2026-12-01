@@ -1,10 +1,11 @@
-// naic_tags.js — 死灵知识手册（naic 命名空间投稿）
+// naic_tags.js — naic 命名空间投稿（运之具现 · 双生 / 死灵知识手册）
 // 包一层 IIFE，避免和仓库里其他投稿的顶层变量撞名。
 (function () {
-// 运之具现 · 双生 —— 护符槽标签
-// Curios 内置 charm 槽用 curios:tag 验证器，物品必须进 curios:charm 标签才能放入。
+// Curios 内置槽用 curios:tag 验证器，物品必须进对应标签才能放入：
+// 运之具现走 charm，死灵知识手册走 back。
 
 ServerEvents.tags('item', event => {
+  event.add('curios:charm', 'naic:yunjuxian')
   event.add('curios:back', 'naic:dead_tome')
 
   // shears 类型会自动把巨剪塞进 c:tools/shear；但铁砧工艺的「八合一」多功能工具配方
