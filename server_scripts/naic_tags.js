@@ -5,7 +5,6 @@
 // Curios 内置 charm 槽用 curios:tag 验证器，物品必须进 curios:charm 标签才能放入。
 
 ServerEvents.tags('item', event => {
-  event.add('curios:charm', 'naic:yunjuxian')
   event.add('curios:back', 'naic:dead_tome')
 
   // shears 类型会自动把巨剪塞进 c:tools/shear；但铁砧工艺的「八合一」多功能工具配方

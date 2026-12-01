@@ -1,6 +1,1 @@
-{
-  "validators": [
-    "curios:tag",
-    "kubecurios:whitelist"
-  ]
-}
+{ "validators": ["curios:tag", "kubecurios:whitelist"] }
