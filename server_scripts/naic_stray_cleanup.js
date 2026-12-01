@@ -3,10 +3,10 @@
 (function () {
 // 清理残留凝武：没戴护符却还留着巨剪/镰刀时，按 1 秒一次的频率清掉
 (function () {
-  const $CuriosApi = Java.loadClass('top.theillusivec4.curios.api.CuriosApi')
-  const $Registries = Java.loadClass('net.minecraft.core.registries.BuiltInRegistries')
-  const $Identifier = Java.loadClass('net.minecraft.resources.Identifier')
-  const WEAPONS = ['naic:jujian', 'naic:shouqi']
+  var $CuriosApi = Java.loadClass('top.theillusivec4.curios.api.CuriosApi')
+  var $Registries = Java.loadClass('net.minecraft.core.registries.BuiltInRegistries')
+  var $Identifier = Java.loadClass('net.minecraft.resources.Identifier')
+  var WEAPONS = ['naic:jujian', 'naic:shouqi']
 
   function emptyStack() {
     return Item.getEmpty()
@@ -14,9 +14,9 @@
 
   function wearingCharm(p) {
     try {
-      const inv = $CuriosApi.getCuriosInventory(p)
+      var inv = $CuriosApi.getCuriosInventory(p)
       if (inv.isEmpty()) return false
-      const item = $Registries.ITEM.getValue($Identifier.parse('naic:yunjuxian'))
+      var item = $Registries.ITEM.getValue($Identifier.parse('naic:yunjuxian'))
       return item != null && inv.get().isEquipped(item)
     } catch (e) {
       return true
@@ -25,23 +25,23 @@
 
   ServerEvents.tick(event => {
     if (event.server.tickCount % 20 !== 0) return
-    const players = event.server.players
-    for (let i = 0; i < players.size(); i++) {
-      const p = players.get(i)
-      if (!p || wearingCharm(p)) continue
-      let wiped = false
+    var scPlayers = event.server.players
+    for (var i = 0; i < scPlayers.size(); i++) {
+      var scP = scPlayers.get(i)
+      if (!scP || wearingCharm(scP)) continue
+      var scWiped = false
       try {
-        const inv = p.inventory
-        for (let s = 0; s < inv.getSlots(); s++) {
-          const stack = inv.getStackInSlot(s)
-          if (!stack || stack.isEmpty()) continue
-          if (WEAPONS.indexOf(CuriosUtils.itemId(stack)) >= 0) {
-            inv.setStackInSlot(s, emptyStack())
-            wiped = true
+        var scInv = scP.inventory
+        for (var s = 0; s < scInv.getSlots(); s++) {
+          var scStack = scInv.getStackInSlot(s)
+          if (!scStack || scStack.isEmpty()) continue
+          if (WEAPONS.indexOf(CuriosUtils.itemId(scStack)) >= 0) {
+            scInv.setStackInSlot(s, emptyStack())
+            scWiped = true
           }
         }
       } catch (e) {}
-      if (wiped) console.info('[naic] 清掉残留凝武（未戴护符）')
+      if (scWiped) console.info('[naic] 清掉残留凝武（未戴护符）')
     }
   })
 })()
