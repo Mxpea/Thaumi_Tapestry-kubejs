@@ -126,7 +126,7 @@ StartupEvents.registry('item', event => {
       naicDetail(naicColors.synergy, '代价', '生物察觉 -75%，最大生命 -10%。'),
       naicDetail(naicColors.flight, '凝武', '按 V 凝出巨剪 / 镰刀，再按 V 收回；右键举盾、招架。'))
     .script('naic:yunjuxian')
-    .activeSkillCooldown(10)
+    .activeSkillCooldown(1)
 
   // —— 凝武：巨剪「缀」（明态）／镰刀「收讫」（暗态）——
   // 不另画图：剪刀借原版 shears 贴图，镰刀借下界合金锄贴图，父模型都用 handheld。
