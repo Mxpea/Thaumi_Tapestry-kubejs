@@ -40,7 +40,7 @@
   const W = {}
   const STATES = new Map()
 
-  const DEBUG = true
+  const DEBUG = false
   function dbg(msg) { if (DEBUG) console.info('[naic_tome] ' + msg) }
 
   function st(p) {
@@ -78,7 +78,7 @@
 
   StartupEvents.registry('item', event => {
     const lore = new $List()
-    lore.add($Comp.literal('【借阅】一册讲细胞与细菌的书，读它的人要先学会欠账。').withColor(0xb9b3ce))
+    lore.add($Comp.literal('你把它背在身上，会感觉那些东西也爬到你的身上。').withColor(0xb9b3ce))
     lore.add($Comp.literal('常态：每 2 秒回复 1 颗心，吃饱和与饱食度。').withColor(0xb9b3ce))
     lore.add($Comp.literal('濒死：锁 1 点生命 10 秒，免常规伤害；怕岩浆、爆炸、虚空。').withColor(0xb9b3ce))
     lore.add($Comp.literal('欠账按饱和、饱食、最大生命抵扣，只有重生才归还。').withColor(0xb9b3ce))
@@ -97,10 +97,6 @@
       W.p = ctx.entity()
       W.s = st(W.p)
       dbg('受击 dmg=' + ctx.damage() + ' hp=' + W.p.getHealth() + ' feign=' + W.s.feign + ' cd=' + W.s.cd)
-      try {
-        console.info('[probe] 死灵手册 检查 dmg=' + ctx.damage() + ' hp=' + W.p.getHealth() +
-          ' 上限=' + W.p.getMaxHealth() + ' 伤痕=' + W.s.scar + ' feign=' + W.s.feign + ' cd=' + W.s.cd)
-      } catch (e) {}
       if (W.s.feign > 0) {
         if (fatalSource(ctx.damageSource())) {
           dbg('假死中遇到岩浆/爆炸/虚空，放行致死')
@@ -175,9 +171,8 @@
       W.s.cd = COOLDOWN
       try {
         W.p.persistentData.putLong('naicFeignUntil', W.p.level.getGameTime() + FEIGN_TICKS)
-        console.info('[probe] 手册写窗口 until=' + W.p.persistentData.getLong('naicFeignUntil') + ' now=' + W.p.level.getGameTime())
       } catch (e) {
-        console.warn('[probe] 手册写窗口失败：' + e)
+        console.warn('[naic_tome] 写假死窗口失败：' + e)
       }
       W.p.setHealth(1)
       // 假死期间定住：移速 -100%（瞬时修饰符，重生时清零）
