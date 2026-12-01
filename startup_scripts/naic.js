@@ -18,6 +18,7 @@ const $RegToolMaterials = Java.loadClass('dev.latvian.mods.kubejs.item.ItemToolM
 const $RegShearsItem = Java.loadClass('net.minecraft.world.item.ShearsItem')
 const $RegTool = Java.loadClass('net.minecraft.world.item.component.Tool')
 const $RegWeapon = Java.loadClass('net.minecraft.world.item.component.Weapon')
+const $RegInteraction = Java.loadClass('net.minecraft.world.InteractionResult')
 const $RegIAM = Java.loadClass('net.minecraft.world.item.component.ItemAttributeModifiers')
 const $RegAttrModifier = Java.loadClass('net.minecraft.world.entity.ai.attributes.AttributeModifier')
 const $RegAttrOperation = Java.loadClass('net.minecraft.world.entity.ai.attributes.AttributeModifier$Operation')
@@ -80,16 +81,29 @@ StartupEvents.registry('item', event => {
   if (naicTier === null) {
     try { naicTier = new $RegMutableTier($RegToolMaterials.wrap('minecraft:wooden')) } catch (e) { console.warn('[naic] wrap wooden 失败：' + e) }
   }
-  var lore = new $RegArrayList()
-  loreLine(lore, '受伤 -25%，护甲 +5，韧性 +5', C_GOLD)
-  loreLine(lore, '明态（光 > 7）：移速 +10%，25% 免伤，回血 ×2', C_GRAY)
-  loreLine(lore, '　每 120 秒挡一次重击，锁暗态 60 秒', C_GRAY)
-  loreLine(lore, '暗态（暗 3 秒）：攻击 +5，攻速 +10%，增伤 5%', C_DARK_RED)
-  loreLine(lore, '　触及 +2，吸血 25%+1，处决 10%（boss 5%）', C_DARK_RED)
-  loreLine(lore, '　察觉 -75%，最大生命 -10%', C_DARK_RED)
-  loreLine(lore, '凝武 V：巨剪 / 镰刀；右键盘整、招架', null)
+  // 提示按 prismwing 的写法：调色板 + lore()/detail() 两个小工具，
+  // 常驻只放获取方式与剧情，数值全部收进按住 Shift 展开的「饰品效果」页。
+  var naicColors = {
+    lore: 0xb9b3ce,
+    detail: 0xe5e9f2,
+    defense: 0x8abaff,
+    attack: 0xff9c91,
+    flight: 0x80e3df,
+    revival: 0xffd678,
+    synergy: 0xd8a9ff
+  }
+  var naicTitle = $RegComponent.literal('饰品效果').withColor(naicColors.flight)
 
-  event.create('naic:yunjuxian', 'kubecurios:curio')
+  function naicLore(text) {
+    return $RegComponent.literal(text).withColor(naicColors.lore)
+  }
+
+  function naicDetail(color, label, text) {
+    return $RegComponent.literal('【' + label + '】').withColor(color)
+      .append($RegComponent.literal(text).withColor(naicColors.detail))
+  }
+
+  var charmBuilder = event.create('naic:yunjuxian', 'kubecurios:curio')
     .slot('charm')
     .armor(5)
     .armorToughness(5)
@@ -98,7 +112,19 @@ StartupEvents.registry('item', event => {
     .hideAttribute()
     .texture('naic:item/yunjuxian')
     .component($RegDataComponents.RARITY, $RegRarity.EPIC)
-    .component($RegDataComponents.LORE, new $RegItemLore(lore))
+    .tooltip('在注魔祭坛上，以生命与死亡源质铸成。')
+    .tooltip(naicLore('【运线残余】取自一只被洗白的黑猫，未经炼金固定。'))
+    .tooltip(naicLore('佩戴期间，佩戴者会真的经历她的一天：白昼缓慢，入夜翻面，日复一日。'))
+    .tooltip(naicLore('那段日子被剪了下来，循环播放。'))
+    .holdTooltip('shift', naicTitle,
+      naicDetail(naicColors.defense, '护体', '受伤 -25%，护甲 +5，韧性 +5。'),
+      naicDetail(naicColors.flight, '明态', '移速 +10%，25% 免疫伤害，自然回复 ×2。'),
+      naicDetail(naicColors.revival, '挡灾', '每 120 秒抵挡一次重击，并锁定暗态 60 秒。'),
+      naicDetail(naicColors.attack, '暗态', '攻击 +5，攻速 +10%，增伤 5%，触及 +2。'),
+      naicDetail(naicColors.attack, '噬取', '吸血 25%+1；处决生命低于 10% 的目标（boss 5%）。'),
+      naicDetail(naicColors.synergy, '运视', '50 格内生物描边，明态白、暗态紫。'),
+      naicDetail(naicColors.synergy, '代价', '生物察觉 -75%，最大生命 -10%。'),
+      naicDetail(naicColors.flight, '凝武', '按 V 凝出巨剪 / 镰刀，再按 V 收回；右键举盾、招架。'))
     .script('naic:yunjuxian')
     .activeSkillCooldown(10)
 

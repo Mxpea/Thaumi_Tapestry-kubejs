@@ -64,6 +64,10 @@ NativeEvents.onEvent('net.neoforged.neoforge.event.GrindstoneEvent$OnPlaceItem',
 // 砂轮取走会按附魔数量给经验，凝武是免费召出来的，不拦就是刷经验机
 NativeEvents.onEvent('net.neoforged.neoforge.event.GrindstoneEvent$OnTakeItem', event => {
   if (nebBlocked(event.topItem) || nebBlocked(event.bottomItem)) {
+    // 光 setCanceled 不一定能挡住经验结算，这里直接把经验清零、产物清空
+    event.setXp(0)
+    event.setNewTopItem($NebItemStack.EMPTY)
+    event.setNewBottomItem($NebItemStack.EMPTY)
     event.setCanceled(true)
   }
 })
@@ -78,6 +82,7 @@ NativeEvents.onEvent('net.neoforged.neoforge.event.enchanting.EnchantmentLevelSe
 
 let nebTick = 0
 let nebPlayers = null
+let nebP = null
 let nebMenu = null
 let nebSlots = null
 let nebSlot = null
@@ -112,10 +117,10 @@ ServerEvents.tick(event => {
 
   nebPlayers = event.server.players
   for (let p = 0; p < nebPlayers.size(); p++) {
-    const player = nebPlayers.get(p)
+    nebP = nebPlayers.get(p)
     if (player === null) continue
-    nebMenu = player.containerMenu
-    if (nebMenu === null || nebMenu === player.inventoryMenu) continue
+    nebMenu = nebP.containerMenu
+    if (nebMenu === null || nebMenu === nebP.inventoryMenu) continue
     if (!nebWanted(nebMenuKey(nebMenu))) continue
 
     nebKicked = false
@@ -139,11 +144,11 @@ ServerEvents.tick(event => {
         continue
       }
       try {
-        if (!player.addItem(nebCopy)) {
-          player.drop(nebCopy, false)
+        if (!nebP.addItem(nebCopy)) {
+          nebP.drop(nebCopy, false)
         }
       } catch (e) {
-        try { player.drop(nebCopy, false) } catch (e2) {}
+        try { nebP.drop(nebCopy, false) } catch (e2) {}
       }
       nebKicked = true
     }

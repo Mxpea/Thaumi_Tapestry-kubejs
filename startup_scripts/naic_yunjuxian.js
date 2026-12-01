@@ -370,6 +370,12 @@ CurioScripts.define('naic:yunjuxian', {
       if (W.s.light >= LIGHT_HOLD_TICKS) W.s.form = 'milk'
     }
 
+    // 暴露挡灾状态给别的手册脚本：cd<=0 表示挡灾可用
+    try {
+      if (!global.naicSaveCd) global.naicSaveCd = {}
+      global.naicSaveCd[W.p.uuid.toString()] = W.s.cd
+    } catch (e) {}
+
     W.f_form = currentForm(W.s)
     if (W.s.last !== W.f_form) {
       if (W.s.last !== null) {
@@ -405,6 +411,17 @@ CurioScripts.define('naic:yunjuxian', {
   modifyIncomingDamage(ctx) {
     W.d_p = ctx.entity()
     W.d_s = st(W.d_p)
+    // 假死期间别抢：读手册写在玩家身上的时间窗（Rhino 里回调内别用 const，走 W 暂存）
+    try {
+      W.fp_until = W.d_p.persistentData.getLong('naicFeignUntil')
+      W.fp_now = W.d_p.level.getGameTime()
+      if (W.fp_until > W.fp_now) {
+        return
+      }
+    } catch (e) {
+    }
+    try {
+    } catch (e) {}
     if (ctx.damageSource().is($FnDamageTypeTags.BYPASSES_INVULNERABILITY)) return
     W.d_amount = ctx.damage()
     // 举盾 / 招架的减伤在 naic_parry.js 的 EntityEvents.beforeHurt 里结算。
