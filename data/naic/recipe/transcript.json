@@ -1,0 +1,17 @@
+{
+  "type": "thaumaturge:arcane_workbench_shapeless",
+  "crystals": [],
+  "ingredients": [
+    "minecraft:book",
+    "thaumaturge:scribing_tools",
+    "thaumaturge:salis_mundus"
+  ],
+  "research": {
+    "entry": "naic:dead_tome",
+    "stage": 1
+  },
+  "result": {
+    "id": "naic:transcript"
+  },
+  "vis": 5
+}
