@@ -24,8 +24,11 @@
   const $CuriosApi = Java.loadClass('top.theillusivec4.curios.api.CuriosApi')
   const $PotionEffect = Java.loadClass('net.minecraft.world.effect.MobEffectInstance')
   const $MobEffects = Java.loadClass('net.minecraft.world.effect.MobEffects')
+  const $TagKey = Java.loadClass('net.minecraft.tags.TagKey')
 
   const ID = 'naic:dead_tome'
+  // 自动免死类饰品：谁要免死就让自己的物品进这个标签，手册挨到致死一击时无条件让路。
+  const DEATH_GUARD = $TagKey.create($Registries.ITEM, $Identifier.parse('naic:death_guard_curios'))
   const COOLDOWN = 90 * 20
   const FEIGN_TICKS = 10 * 20
   const REGEN_INTERVAL = 40
@@ -111,39 +114,34 @@
       dbg('非致死？dmg=' + W.dmg + ' hp=' + W.p.getHealth())
       if (W.dmg < W.p.getHealth()) return
 
-      // prismwing 的免死优先：身上有它的护符，手册整段让路
+      // 免死让路，两类分开判：
+      //   1) 自动免死类：身上有 #naic:death_guard_curios 里的饰品，无条件让路（由标签维护，不写死 id）
+      //   2) 自家挡灾（naic:yunjuxian）：只在挡灾冷却就绪时让路。
+      //      global.naicSaveCd 只在佩戴时更新，摘下后不会自己清，
+      //      所以必须先确认护符在身上，否则会读到过时的 cd=0 而一直让路。
+      W.t_auto = false
+      W.t_hasCharm = false
       try {
         W.t_inv = $CuriosApi.getCuriosInventory(W.p)
         if (W.t_inv.isPresent()) {
           W.t_eq = W.t_inv.get().getEquippedCurios()
           for (W.t_i = 0; W.t_i < W.t_eq.getSlots(); W.t_i++) {
-            W.t_id = CuriosUtils.itemId(W.t_eq.getStackInSlot(W.t_i))
-            if (W.t_id && W.t_id.indexOf('prismwing:') === 0) {
-              dbg('有 prismwing 护符，手册让路')
-              return
+            W.t_stack = W.t_eq.getStackInSlot(W.t_i)
+            if (W.t_stack === null || W.t_stack.isEmpty()) continue
+            if (W.t_stack.is(DEATH_GUARD)) {
+              W.t_auto = true
+              break
             }
+            if (CuriosUtils.itemId(W.t_stack) === 'naic:yunjuxian') W.t_hasCharm = true
           }
         }
       } catch (e) {
-        console.warn('[naic_tome] 检查 prismwing 护符失败：' + e)
+        console.warn('[naic_tome] 扫描免死饰品失败：' + e)
       }
-
-      // 挡灾优先：只有真的戴着运之具现、且它的挡灾可用，才让路。
-      // 注意 global.naicSaveCd 由运之具现脚本在佩戴时写入，摘下后不会自己清，
-      // 所以这里必须先确认护符在身上，否则会读到过时的 cd=0 而一直让路。
-      W.t_hasCharm = false
-      try {
-        W.t_inv2 = $CuriosApi.getCuriosInventory(W.p)
-        if (W.t_inv2.isPresent()) {
-          W.t_eq2 = W.t_inv2.get().getEquippedCurios()
-          for (W.t_i2 = 0; W.t_i2 < W.t_eq2.getSlots(); W.t_i2++) {
-            if (CuriosUtils.itemId(W.t_eq2.getStackInSlot(W.t_i2)) === 'naic:yunjuxian') {
-              W.t_hasCharm = true
-              break
-            }
-          }
-        }
-      } catch (e) {}
+      if (W.t_auto) {
+        dbg('有自动免死饰品，手册让路')
+        return
+      }
       if (W.t_hasCharm) {
         try {
           W.t_key = W.p.uuid.toString()
