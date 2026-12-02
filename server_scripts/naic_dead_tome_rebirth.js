@@ -12,6 +12,12 @@
   PlayerEvents.respawned(event => {
     const p = event.player
     if (!p) return
+    // 只有真正背过伤痕的玩家才处理，避免所有人重生都弹“账还清了”
+    try {
+      if (!p.getAttribute($Attr.MAX_HEALTH).getModifier(SCAR_ID)) return
+    } catch (e) {
+      return
+    }
     try {
       // 清伤痕（最大生命归还）
       p.getAttribute($Attr.MAX_HEALTH).addOrUpdateTransientModifier(
