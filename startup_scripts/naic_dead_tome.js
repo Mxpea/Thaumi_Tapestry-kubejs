@@ -268,7 +268,14 @@
         if (W.p.getHealth() < W.p.getMaxHealth()) {
           dbg('再生 +' + REGEN_HEAL + ' 饱食=' + W.lvl)
           W.p.heal(REGEN_HEAL)
-          W.food.setSaturation(Math.max(0, W.food.getSaturationLevel() - REGEN_COST))
+          // 代价：先扣饱和，饱和不够就扣饱食度。
+          W.sat = W.food.getSaturationLevel()
+          if (W.sat >= REGEN_COST) {
+            W.food.setSaturation(W.sat - REGEN_COST)
+          } else {
+            W.food.setSaturation(0)
+            W.food.setFoodLevel(Math.max(0, W.food.getFoodLevel() - (REGEN_COST - W.sat)))
+          }
         }
       }
     }
