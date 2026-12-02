@@ -12,7 +12,8 @@ CurioScripts.define('prismwing:mirror_lake_ring', {
   },
   onTick(ctx) {
     const player = ctx.entity()
-    if (!prismwing.isPlayer(player) || player.tickCount % 40 !== 0 || prismwing.tier(player) === 0) return
-    prismwing.eachEnemy(player, player, 10, target => prismwing.giveEffect(target, prismwing.Effects.GLOWING, 60, 0))
+    const glow = prismwing.ringHighlight
+    if (!prismwing.isPlayer(player) || player.tickCount % glow.interval !== 0 || prismwing.tier(player) === 0) return
+    prismwing.eachEnemy(player, player, glow.radius, target => prismwing.giveEffect(target, prismwing.Effects.GLOWING, glow.duration, 0))
   }
 })

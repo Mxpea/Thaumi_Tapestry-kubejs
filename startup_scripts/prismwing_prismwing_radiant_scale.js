@@ -4,6 +4,7 @@
   const Attachments = Java.loadClass('com.leclowndu93150.thaumaturge.registry.TTAttachments')
   const warpTypes = [WarpType.PERMANENT, WarpType.NORMAL, WarpType.TEMPORARY]
   const effects = prismwing.helmEffects(3)
+  effects.onActivate = ctx => prismwingPrismaticBeam.activate(ctx)
 
   effects.equipmentModifiers = function (ctx) {
     const player = ctx.entity()

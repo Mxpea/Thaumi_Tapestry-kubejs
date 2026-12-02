@@ -1,4 +1,11 @@
 {
   "death.attack.prismwing_frost_magic": "%1$s 被霜虹光环吞没",
-  "death.attack.prismwing_frost_magic.player": "%1$s 被 %2$s 的霜虹光环吞没"
+  "death.attack.prismwing_frost_magic.player": "%1$s 被 %2$s 的霜虹光环吞没",
+  "tooltip.prismwing.prismatic_beam.title": "万色折射·七曜光束",
+  "tooltip.prismwing.prismatic_beam.activation": "默认 V 键施法，展开 0.5 秒后发出七束光，法阵随后收拢。",
+  "tooltip.prismwing.prismatic_beam.damage": "每束首射后弹射 10 次，每隔 3 tick 前进 10 格。优先随机瞄准 10 格内的敌人，找不到则扩大至 20 格，无目标则直行。",
+  "tooltip.prismwing.prismatic_beam.hit": "穿过方块，每段对沿途每只敌人判定一次，命中造成 4 点魔法伤害。",
+  "tooltip.prismwing.prismatic_beam.effects": "赤：燃烧 3 秒 · 黄：发光 5 秒 · 绿：中毒 I 3 秒 · 青：缓慢 II 3 秒与冰冻 · 蓝：虚弱 I 3 秒 · 紫：凋零 I 3 秒",
+  "tooltip.prismwing.prismatic_beam.armor": "橙：轻微击退，护甲值降低 30%，持续 3 秒。再次命中刷新时长。",
+  "tooltip.prismwing.prismatic_beam.heal": "绿束每成功命中一次恢复 0.5 点生命，每次施法最多恢复 6 点。"
 }

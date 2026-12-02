@@ -1,4 +1,11 @@
 {
   "death.attack.prismwing_frost_magic": "%1$s was engulfed by a frost-prism aura",
-  "death.attack.prismwing_frost_magic.player": "%1$s was engulfed by %2$s's frost-prism aura"
+  "death.attack.prismwing_frost_magic.player": "%1$s was engulfed by %2$s's frost-prism aura",
+  "tooltip.prismwing.prismatic_beam.title": "Prismatic Refraction: Sevenfold Beam",
+  "tooltip.prismwing.prismatic_beam.activation": "Default key: V. Releases seven rays after a 0.5-second windup, then the circle shrinks.",
+  "tooltip.prismwing.prismatic_beam.damage": "Each ray bounces 10 times after launch, traveling 10 blocks every 3 ticks. It aims at a random enemy within 10 blocks, searches up to 20 blocks if needed, or continues straight.",
+  "tooltip.prismwing.prismatic_beam.hit": "Passes through blocks. Each segment checks every enemy along its path once for 4 magic damage.",
+  "tooltip.prismwing.prismatic_beam.effects": "Red: burn 3 s · Yellow: glow 5 s · Green: Poison I 3 s · Cyan: Slowness II 3 s and freeze · Blue: Weakness I 3 s · Violet: Wither I 3 s",
+  "tooltip.prismwing.prismatic_beam.armor": "Orange: light knockback and 30% less armor for 3 seconds. Repeated hits refresh the duration.",
+  "tooltip.prismwing.prismatic_beam.heal": "Each green ray hit heals 0.5 health, up to 6 health per cast."
 }

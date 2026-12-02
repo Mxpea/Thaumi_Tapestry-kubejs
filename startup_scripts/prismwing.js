@@ -16,6 +16,7 @@ const prismwing = (() => {
   const EntityHit = Java.loadClass('net.minecraft.world.phys.EntityHitResult')
   const EffectResult = Java.loadClass('net.neoforged.neoforge.event.entity.living.MobEffectEvent$Applicable$Result')
   const Priority = Java.loadClass('net.neoforged.bus.api.EventPriority')
+  const CompoundTag = Java.loadClass('net.minecraft.nbt.CompoundTag')
 
   const tiers = ['prismwing:first_shed_frost_scale', 'prismwing:frozenwing_aegis', 'prismwing:prismwing_radiant_scale']
   const ring = 'prismwing:mirror_lake_ring'
@@ -23,13 +24,30 @@ const prismwing = (() => {
   const ringImmunity = [Effects.NAUSEA, Effects.BLINDNESS, Effects.DARKNESS, Effects.MINING_FATIGUE]
   const frostMagic = ResourceKey.create(Registries.DAMAGE_TYPE, Identifier.parse('prismwing:frost_magic'))
   const cooldownKey = 'prismwing:radiant_rewrite_ready'
+  const cooldownChannel = 'prismwing:radiant_rewrite_tooltip'
+  const projectileShield = [0, 0, 0.40, 0.75]
+  const projectileMultiplier = 2
+  const experienceBonus = 0.30
+  const ringHighlight = { radius: 10, interval: 40, duration: 60 }
+  const aura = { radius: 5, interval: 40, damage: 4 }
+  const burst = { chance: 0.20, radius: 3, damage: 4, blindTicks: 40 }
+  const normalCooldown = 12000
+  const linkedCooldown = 9600
+  let clientDeadline = null
+
+  global.prismwingSetTooltipDeadline = deadline => { clientDeadline = deadline }
+
+  function remainingClientCooldown(player) {
+    if (clientDeadline == null) return null
+    return Math.max(0, clientDeadline - player.level.getLevelData().getGameTime())
+  }
 
   function isPlayer(entity) {
     return entity instanceof ServerPlayer && !entity.isSpectator() && !entity.isRemoved()
   }
 
   function equipped(player, slot, itemIds) {
-    if (!isPlayer(player)) return 0
+    if (player == null || player.isSpectator() || player.isRemoved()) return 0
     const curioInventory = player.getCapability(Curios.INVENTORY)
     if (curioInventory == null) return 0
     const handler = curioInventory.getCurios().get(slot)
@@ -47,6 +65,10 @@ const prismwing = (() => {
 
   function tier(player) {
     return equipped(player, 'charm', tiers)
+  }
+
+  function rewriteDuration(hasPendant) {
+    return hasPendant ? linkedCooldown : normalCooldown
   }
 
   function giveEffect(entity, effect, ticks, amplifier) {
@@ -104,7 +126,7 @@ const prismwing = (() => {
     return {
       modifyOutgoingDamage(ctx) {
         if (stage >= 2 && ranged(ctx) && tier(ctx.entity()) === stage) {
-          return CurioEffects.multiplyDamage(2)
+          return CurioEffects.multiplyDamage(projectileMultiplier)
         }
       },
       onHurt(ctx) {
@@ -122,14 +144,14 @@ const prismwing = (() => {
         if (stage < 2 || !wearer.isAlive() || !ranged(ctx) || tier(wearer) !== stage) return
         const target = ctx.target()
         if (target.isAlive()) giveEffect(target, Effects.SLOWNESS, 60, 1)
-        if (stage === 3 && wearer.getRandom().nextFloat() < 0.20) {
-          chillingBurst(wearer, target, 3, 4, 40)
+        if (stage === 3 && wearer.getRandom().nextFloat() < burst.chance) {
+          chillingBurst(wearer, target, burst.radius, burst.damage, burst.blindTicks)
         }
       },
       onTick(ctx) {
         const player = ctx.entity()
-        if (stage !== 3 || !player.isAlive() || player.tickCount % 40 !== 0 || tier(player) !== 3) return
-        pulse(player, player, 5, frostMagic, 4, target => {
+        if (stage !== 3 || !player.isAlive() || player.tickCount % aura.interval !== 0 || tier(player) !== 3) return
+        pulse(player, player, aura.radius, frostMagic, aura.damage, target => {
           giveEffect(target, Effects.SLOWNESS, 60, 0)
           giveEffect(target, Effects.GLOWING, 60, 0)
         })
@@ -170,7 +192,7 @@ const prismwing = (() => {
     const owner = projectile.getOwner()
     if (owner != null && owner.getId() === target.getId()) return
     const stage = tier(target)
-    if (stage < 2 || target.getRandom().nextFloat() >= (stage === 3 ? 0.75 : 0.40)) return
+    if (stage < 2 || target.getRandom().nextFloat() >= projectileShield[stage]) return
     event.setCanceled(true)
     projectile.discard()
     target.level.sendParticles(Particles.SNOWFLAKE, projectile.getX(), projectile.getY(), projectile.getZ(), 10, 0.15, 0.15, 0.15, 0.05)
@@ -194,12 +216,20 @@ const prismwing = (() => {
     return player.level.getServer().overworld().getLevelData().getGameTime()
   }
 
+  function syncTooltipCooldown(player, deadline) {
+    const data = new CompoundTag()
+    data.putLong('deadline', deadline)
+    player.sendData(cooldownChannel, data)
+  }
+
   function restoreCooldown(event) {
     const player = event.getEntity()
     if (!(player instanceof ServerPlayer)) return
     const saved = player.getPersistentData().getCompoundOrEmpty('PlayerPersisted')
-    const remaining = saved.getLongOr(cooldownKey, 0) - cooldownClock(player)
-    if (remaining > 0) player.addItemCooldown(tiers[2], Math.min(remaining, 12000))
+    const deadline = saved.getLongOr(cooldownKey, 0)
+    const remaining = deadline - cooldownClock(player)
+    if (remaining > 0) player.addItemCooldown(tiers[2], Math.min(remaining, normalCooldown))
+    syncTooltipCooldown(player, deadline)
   }
 
   onEvent('entity.player.PlayerEvent$PlayerLoggedInEvent', restoreCooldown)
@@ -214,7 +244,7 @@ const prismwing = (() => {
     const persisted = root.getCompoundOrEmpty('PlayerPersisted')
     if (now < persisted.getLongOr(cooldownKey, 0)) return
 
-    const duration = equipped(player, 'necklace', [pendant]) > 0 ? 9600 : 12000
+    const duration = rewriteDuration(equipped(player, 'necklace', [pendant]) > 0)
     persisted.putLong(cooldownKey, now + duration)
     root.put('PlayerPersisted', persisted)
     event.setCanceled(true)
@@ -250,19 +280,22 @@ const prismwing = (() => {
       level.sendParticles(new Dust(colors[index % colors.length], 1.2), player.getX() + Math.cos(angle) * radius,
         player.getY() + 0.8, player.getZ() + Math.sin(angle) * radius, 2, 0.2, 0.15, 0.2, 0)
     }
+    syncTooltipCooldown(player, now + duration)
   })
 
   onEvent('entity.living.LivingExperienceDropEvent', event => {
     const player = event.getAttackingPlayer()
     const currentXp = event.getDroppedExperience()
-    if (currentXp <= 0 || !equipped(player, 'necklace', [pendant])) return
-    const bonus = currentXp * 0.30
+    if (currentXp <= 0 || !isPlayer(player) || !equipped(player, 'necklace', [pendant])) return
+    const bonus = currentXp * experienceBonus
     const guaranteed = Math.floor(bonus)
     const fractional = player.getRandom().nextFloat() < bonus - guaranteed ? 1 : 0
     event.setDroppedExperience(Math.min(2147483647, currentXp + guaranteed + fractional))
   })
 
-  return { tiers, ring, pendant, helmEffects, tier, isPlayer, ringImmunity, eachEnemy, giveEffect, Effects }
+  return { tiers, ring, pendant, helmEffects, tier, isPlayer, ringImmunity, eachEnemy, giveEffect, Effects,
+    equipped, rewriteDuration, remainingClientCooldown, projectileShield, projectileMultiplier,
+    experienceBonus, ringHighlight, aura, burst }
 })()
 
 StartupEvents.registry('item', event => {
@@ -288,6 +321,84 @@ StartupEvents.registry('item', event => {
       .append(Component.literal(text).withColor(colors.detail))
   }
 
+  const tierNames = ['无', '初褪冰鳞', '霜翼寒雾护符', '万色之契']
+
+  function percent(value) {
+    return Math.round(value * 100) + '%'
+  }
+
+  function minutes(ticks) {
+    return ticks / 1200 + ' 分钟'
+  }
+
+  function wornStatus(ctx) {
+    const worn = ctx.equipped()
+    ctx.stat('佩戴状态', worn ? '已佩戴' : '未佩戴', worn ? 'aqua' : 'gray')
+  }
+
+  function showRewriteStatus(ctx) {
+    const player = ctx.player()
+    const remaining = prismwing.remainingClientCooldown(player)
+    if (remaining == null) {
+      ctx.stat('虹光改写', '等待同步', 'gray')
+    } else if (remaining > 0) {
+      const seconds = Math.ceil(remaining / 20)
+      const tail = seconds % 60
+      ctx.stat('虹光改写剩余', Math.floor(seconds / 60) + ':' + (tail < 10 ? '0' : '') + tail, 'gold')
+    } else {
+      const active = prismwing.tier(player) === 3
+      ctx.stat('虹光改写', active ? '就绪' : '未佩戴三阶', active ? 'aqua' : 'gray')
+    }
+  }
+
+  function showCharm(ctx, itemTier) {
+    const player = ctx.player()
+    const current = prismwing.tier(player)
+    const ringWorn = prismwing.equipped(player, 'ring', [prismwing.ring]) > 0
+    ctx.stat('当前主饰品', tierNames[current], current > 0 ? 'aqua' : 'gray')
+    if (ctx.equipped() && current > itemTier) ctx.stat('本件主系效果', '已由更高阶接管', 'gray')
+    if (itemTier >= 2 || current >= 2) {
+      ctx.stat('当前弹射物加成', '拦截 ' + percent(prismwing.projectileShield[current]) + ' · 伤害 +' +
+        percent(current >= 2 ? prismwing.projectileMultiplier - 1 : 0), current >= 2 ? 'aqua' : 'gray')
+    }
+    const linked = ringWorn && current > 0
+    ctx.stat('镜湖联动', linked ? '夜视 + 敌对高亮' :
+      ringWorn ? '需佩戴主饰品' : '未佩戴镜湖冰环', linked ? 'light_purple' : 'gray')
+    if (itemTier === 3) {
+      const pendantWorn = prismwing.equipped(player, 'necklace', [prismwing.pendant]) > 0
+      ctx.stat('下次触发冷却', minutes(prismwing.rewriteDuration(pendantWorn)) +
+        (pendantWorn ? '（挂坠 -20%）' : '（未佩戴挂坠）'), pendantWorn ? 'light_purple' : 'gold')
+    }
+  }
+
+  function showRing(ctx) {
+    const stage = prismwing.tier(ctx.player())
+    const active = ctx.equipped() && stage > 0
+    const glow = prismwing.ringHighlight
+    ctx.stat('镜湖联动', active ? '已生效 · ' + tierNames[stage] :
+      stage > 0 ? '未佩戴冰环' : '需要任一阶主饰品', active ? 'light_purple' : 'gray')
+    if (active) {
+      ctx.stat('敌对高亮', glow.radius + ' 格 · 每 ' + glow.interval / 20 + ' 秒 · 持续 ' + glow.duration / 20 + ' 秒', 'aqua')
+    }
+  }
+
+  function showPendant(ctx) {
+    const worn = ctx.equipped()
+    const stage = prismwing.tier(ctx.player())
+    const linked = worn && stage === 3
+    ctx.stat('当前击杀经验', '+' + percent(worn ? prismwing.experienceBonus : 0), worn ? 'green' : 'gray')
+    ctx.stat('挂坠联动', linked ? '已生效 · 下次冷却 ' + minutes(prismwing.rewriteDuration(true)) :
+      stage === 3 ? '未佩戴挂坠' : '需要三阶主饰品', linked ? 'light_purple' : 'gray')
+    if (stage === 3) showRewriteStatus(ctx)
+  }
+
+  function withStatus(show, lines) {
+    return ctx => {
+      for (let index = 0; index < lines.length; index++) ctx.line(lines[index].copy())
+      show(ctx)
+    }
+  }
+
   event.create('prismwing:unquenched_frost_scale')
     .displayName('未淬炼冰鳞胚')
     .texture('accessories:item/ice_scale')
@@ -297,22 +408,24 @@ StartupEvents.registry('item', event => {
     .slot('charm').rarity('uncommon').texture('accessories:item/ice_scale')
     .displayName('初褪冰鳞')
     .tooltip(lore('摸起来凉凉的，紧张的时候捏一捏好像会安心一点。'))
-    .holdTooltip('shift', title,
+    .dynamicTooltip(wornStatus)
+    .holdDynamicTooltip('shift', title, withStatus(ctx => showCharm(ctx, 1), [
       detail(colors.defense, '防护', '免疫冰冻和缓慢。'),
       detail(colors.attack, '反击', '受到近战攻击后，使攻击者缓慢 I 持续 3 秒。')
-    )
+    ]))
     .script(prismwing.tiers[0])
 
   event.create(prismwing.tiers[1], 'kubecurios:curio')
     .slot('charm').rarity('rare').texture('accessories:item/frost_wing_amulet')
     .displayName('霜翼寒雾护符')
     .tooltip(lore('刻意压制了虹彩流光的寒雾护盾，只为像普通冰龙一样滑过天际。'))
-    .holdTooltip('shift', title,
-      detail(colors.defense, '防护', '免疫冰冻、缓慢和摔落伤害。40% 概率拦截弹射物。'),
+    .dynamicTooltip(wornStatus)
+    .holdDynamicTooltip('shift', title, withStatus(ctx => showCharm(ctx, 2), [
+      detail(colors.defense, '防护', '免疫冰冻、缓慢和摔落伤害。' + percent(prismwing.projectileShield[2]) + ' 概率拦截弹射物。'),
       detail(colors.attack, '反击', '受到近战攻击后，使攻击者缓慢 II 持续 4 秒。'),
-      detail(colors.attack, '弹射物', '伤害 +100%，命中时施加 3 秒缓慢 II。'),
+      detail(colors.attack, '弹射物', '伤害 +' + percent(prismwing.projectileMultiplier - 1) + '，命中时施加 3 秒缓慢 II。'),
       detail(colors.flight, '滑翔', '下落时按住跳跃键缓降。')
-    )
+    ]))
     .script(prismwing.tiers[1])
 
   event.create(prismwing.tiers[2], 'kubecurios:curio')
@@ -320,19 +433,26 @@ StartupEvents.registry('item', event => {
     .displayName('霜虹蜕鳞 · 万色之契')
     .glow(true)
     .tooltip(lore('……才、才不是送给你的呢！只是褪下来的鳞片太占地方了而已。'))
-    .holdTooltip('shift', title,
+    .dynamicTooltip(ctx => {
+      wornStatus(ctx)
+      showRewriteStatus(ctx)
+    })
+    .holdDynamicTooltip('shift', title, withStatus(ctx => showCharm(ctx, 3), [
       lore('在强光下会隐约折射出七彩流光，握在手里带着微凉却舒适的温度。'),
-      detail(colors.defense, '防护', '免疫冰冻、缓慢和摔落伤害。75% 概率拦截弹射物。'),
+      detail(colors.defense, '防护', '免疫冰冻、缓慢和摔落伤害。' + percent(prismwing.projectileShield[3]) + ' 概率拦截弹射物。'),
       detail(colors.attack, '反击', '受到近战攻击后，使攻击者缓慢 II 持续 4 秒。'),
-      detail(colors.attack, '弹射物', '伤害 +100%，命中施加 3 秒缓慢 II。'),
-      detail(colors.attack, '冰霜冲击', '弹射物命中有 20% 概率引发冲击，使目标短暂失明。'),
-      detail(colors.attack, '霜虹光环', '每 2 秒伤害附近敌人，并施加缓慢与发光。'),
+      detail(colors.attack, '弹射物', '伤害 +' + percent(prismwing.projectileMultiplier - 1) + '，命中施加 3 秒缓慢 II。'),
+      detail(colors.attack, '冰霜冲击', percent(prismwing.burst.chance) + ' 概率触发：' + prismwing.burst.radius + ' 格 · ' + prismwing.burst.damage + ' 点冰冻伤害 · 失明 ' + prismwing.burst.blindTicks / 20 + ' 秒。'),
+      detail(colors.attack, '霜虹光环', '每 ' + prismwing.aura.interval / 20 + ' 秒 · ' + prismwing.aura.radius + ' 格 · ' + prismwing.aura.damage + ' 点伤害，附缓慢与发光。'),
       detail(colors.flight, '飞行', '双击跳跃键即可自由飞行。'),
       detail(colors.revival, '虹光改写', '抵消致死伤害并回满生命，击退附近敌人。'),
-      detail(colors.revival, '冷却与反噬', '冷却 10 分钟，触发后虚弱 I 持续 30 秒。'),
-      detail(colors.synergy, '挂坠联动', '搭配记忆水晶挂坠，触发时将本轮冷却缩至 8 分钟。'),
+      detail(colors.revival, '反噬', '触发后虚弱 I 持续 30 秒。'),
       detail(colors.purification, '扭曲净化', '佩戴时将永久、普通和临时扭曲值降至 0。')
-    )
+    ]))
+    .holdDynamicTooltip('alt', Component.literal('万色折射·七曜光束').withColor(colors.flight),
+      ctx => prismwingPrismaticBeam.tooltip(ctx))
+    .activeSkillCooldown(prismwingPrismaticBeam.cooldown)
+    .slotGlow(0xb84dff, 'ready')
     .attribute('neoforge:creative_flight', 1, 'add_value').hideAttribute()
     .itemAppearance('right_arm', -0.75, -4.5, 0, 0.56)
     .script(prismwing.tiers[2])
@@ -341,20 +461,22 @@ StartupEvents.registry('item', event => {
     .slot('ring').rarity('rare').texture('accessories:item/mirror_lake_ring')
     .displayName('镜湖冰环')
     .tooltip(lore('万色回廊的镜面湖映照本心，拒绝一切干涉心智的杂音。'))
-    .holdTooltip('shift', title,
+    .dynamicTooltip(wornStatus)
+    .holdDynamicTooltip('shift', title, withStatus(showRing, [
       detail(colors.defense, '防护', '免疫反胃、失明、黑暗和挖掘疲劳。'),
       detail(colors.synergy, '套装联动', '搭配任一阶主饰品可获得夜视，并高亮附近敌对生物。')
-    )
+    ]))
     .script(prismwing.ring)
 
   event.create(prismwing.pendant, 'kubecurios:curio')
     .slot('necklace').rarity('epic').texture('accessories:item/memory_crystal_pendant')
     .displayName('记忆水晶挂坠')
     .tooltip(lore('里面封存着六千年来的记忆片段，还有几页偷偷刻下的凡人观察日记。'))
-    .holdTooltip('shift', title,
-      detail(colors.purification, '经验', '击杀生物获得的经验 +30%。'),
-      detail(colors.synergy, '套装联动', '搭配三阶主饰品，虹光改写触发时将本轮冷却缩至 8 分钟。')
-    )
+    .dynamicTooltip(wornStatus)
+    .holdDynamicTooltip('shift', title, withStatus(showPendant, [
+      detail(colors.purification, '经验', '击杀生物获得的经验平均 +' + percent(prismwing.experienceBonus) + '。'),
+      detail(colors.synergy, '套装联动', '搭配三阶主饰品，新触发的虹光改写冷却缩短 20%。')
+    ]))
 })
 
 StartupEvents.registry('creative_mode_tab', event => {
