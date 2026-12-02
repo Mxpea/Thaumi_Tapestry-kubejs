@@ -118,7 +118,7 @@ ServerEvents.tick(event => {
   nebPlayers = event.server.players
   for (let p = 0; p < nebPlayers.size(); p++) {
     nebP = nebPlayers.get(p)
-    if (player === null) continue
+    if (nebP === null) continue
     nebMenu = nebP.containerMenu
     if (nebMenu === null || nebMenu === nebP.inventoryMenu) continue
     if (!nebWanted(nebMenuKey(nebMenu))) continue
