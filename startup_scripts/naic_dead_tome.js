@@ -128,15 +128,32 @@
         console.warn('[naic_tome] 检查 prismwing 护符失败：' + e)
       }
 
-      // 挡灾优先：运之具现戴着且挡灾可用，就让它接这一击
+      // 挡灾优先：只有真的戴着运之具现、且它的挡灾可用，才让路。
+      // 注意 global.naicSaveCd 由运之具现脚本在佩戴时写入，摘下后不会自己清，
+      // 所以这里必须先确认护符在身上，否则会读到过时的 cd=0 而一直让路。
+      W.t_hasCharm = false
       try {
-        W.t_key = W.p.uuid.toString()
-        W.t_saveCd = global.naicSaveCd ? global.naicSaveCd[W.t_key] : undefined
-        if (W.t_saveCd !== undefined && W.t_saveCd <= 0) {
-          dbg('挡灾可用，手册让路')
-          return
+        W.t_inv2 = $CuriosApi.getCuriosInventory(W.p)
+        if (W.t_inv2.isPresent()) {
+          W.t_eq2 = W.t_inv2.get().getEquippedCurios()
+          for (W.t_i2 = 0; W.t_i2 < W.t_eq2.getSlots(); W.t_i2++) {
+            if (CuriosUtils.itemId(W.t_eq2.getStackInSlot(W.t_i2)) === 'naic:yunjuxian') {
+              W.t_hasCharm = true
+              break
+            }
+          }
         }
       } catch (e) {}
+      if (W.t_hasCharm) {
+        try {
+          W.t_key = W.p.uuid.toString()
+          W.t_saveCd = global.naicSaveCd ? global.naicSaveCd[W.t_key] : undefined
+          if (W.t_saveCd !== undefined && W.t_saveCd <= 0) {
+            dbg('挡灾可用，手册让路')
+            return
+          }
+        } catch (e) {}
+      }
 
       if (fatalSource(W.src)) {
         W.s.died = true
