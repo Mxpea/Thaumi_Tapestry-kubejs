@@ -3,19 +3,21 @@
 (function () {
 // 运之具现 · 双生 —— 注魔配方
 // 依赖 Thaumaturge + KubeThaum。目标版本若无 Thaumaturge，请整个删除本文件。
-// 中央物：金锭；台座 6 件；源质 生命 333 + 死亡 333；不稳定度 30。
+// 中央物：金锭；台座 8 件（铁砧工艺白巧克力 + 猫护符、Botania 红线 + 蕴魔丝线）；源质 生命 333 + 死亡 333；不稳定度 30。
 
 ServerEvents.recipes(event => {
   event.recipes.thaumaturge.infusion(
     'naic:yunjuxian',
     'minecraft:gold_ingot',
     [
-      'minecraft:ender_pearl',
-      'minecraft:ink_sac',
-      'minecraft:sugar',
-      'minecraft:string',
-      'minecraft:ghast_tear',
-      'minecraft:wither_skeleton_skull'
+      'graveyard:vial_of_blood',
+      'anvilcraft:black_chocolate',
+      'anvilcraft:white_chocolate',
+      'minecraft:wither_skeleton_skull',
+      'anvilcraft:cat_amulet',
+      'botania:red_string',
+      'botania:mana_string',
+      'thaumaturge:salis_mundus'
     ],
     {
       'thaumaturge:victus': 333,
@@ -25,5 +27,4 @@ ServerEvents.recipes(event => {
     .instability(30)
     .id('naic:yunjuxian_infusion')
 })
-
 })()
