@@ -13,16 +13,16 @@ navigation:
 
 | 结构 | 生物群系 | 出现频率 | 主要奖励 |
 |---|---|---|---|
-| [漂流废墟](drifting_ruins.md) | 漂流群岛、镶金脊地、迷雾海 | 小型且常见：约 1 个在 32 区块中 | 一个包含食物、云石和树苗的 <ItemLink id="sky_cache" /> |
+| [漂流废墟](drifting_ruins.md) | 漂流群岛、鎏金山脊、迷雾海 | 小型且常见：约 1 个在 32 区块中 | 一个包含食物、云石和树苗的 <ItemLink id="sky_cache" /> |
 | [倒置天文台](inverted_observatory.md) | 垂根 | 关于 1 在 14 区块的顶部 | 浮空石升级模板、钻石、回响碎片 |
 | [时空尖塔](chronospire.md) | 漂流群岛、迷雾海 | 稀有，间距为 80 个区块 | <ItemLink id="rewinding_hourglass" /> 和一个丰富的宝库 |
-| [云端村落](cloud_hamlet.md) | 迷雾海、漂流群岛（更稀有） | 间距为 28 个区块 | <ItemLink id="zipline_handle" />、绳索、与高空灵交易 |
+| [云端村落](cloud_hamlet.md) | 迷雾海、漂流群岛（更稀有） | 间距为 28 个区块 | <ItemLink id="zipline_handle" />、绳索、与高空民交易 |
 | [水晶洞穴](crystal_grotto.md) | 所有生物群系，地下 | 良好，间距为 59 个区块 | 水晶簇、浮空石、回响碎片 |
 | [管道桥梁](pipe_bridge.md) | 锈蚀工坊 | 非常常见，间距为 4 个区块 | 穿越锈蚀工坊的路线 |
 | [停滞引擎](stalled_engine.md) | 锈蚀工坊 | 间距为 12 个区块 | 机器蓝图、凯里石 |
-| [变幻宝库](shifting_vault.md) | 漂流群岛、垂根、镶金脊地、锈蚀工坊，地下 | 间距在模组配置中设置 | 量子石、量子展示台蓝图 |
+| [变幻宝库](shifting_vault.md) | 漂流群岛、垂根、鎏金山脊、锈蚀工坊，地下 | 间距在模组配置中设置 | 量子石、量子展示台蓝图 |
 | [珍珠巢穴](pearl_aerie.md) | 漂流群岛 | 非常稀有，间距为 96 个区块 | <ItemLink id="gravity_sceptre" />、云珍珠 |
-| [倾斜圣物库](tilted_reliquary.md) | 漂流群岛、迷雾海、镶金脊地 | 非常稀有：大约每 2500x2500 个方块出现一个，独自存在于云海上方的一片开阔苍穹中 | <ItemLink id="fold_anchor" /> |
+| [倾斜圣物库](tilted_reliquary.md) | 漂流群岛、迷雾海、鎏金山脊 | 非常稀有：大约每 2500x2500 个方块出现一个，独自存在于云海上方的一片开阔苍穹中 | <ItemLink id="fold_anchor" /> |
 
 <SubPages icons={true} />
 

@@ -15,11 +15,12 @@
       // KubeJS 会自动生成 items/ 下的物品模型定义和 models/item/ 下的模型
       .texture('thiefbell:item/thief_bell_ring')
       // 手写提示，每条一行；改效果数值时记得同步这里的文案
-      .tooltip('潜行时：隐身、失明 III，周围 20 格生物发光')
+      .tooltip('潜行时：隐身、失明 III；仅自己可见周围 20 格内生物的发光描边')
       .tooltip('潜行时：移速 +5%')
       .tooltip('敌对生物察觉距离 -25%')
-      .tooltip('潜行攻击：10% 击落目标一件携带物')
-      .tooltip('潜行攻击：20% 掷一次目标战利品表')
+      .tooltip('潜行攻击：15% 击落目标一件携带物')
+      .tooltip('潜行攻击：30% 掷一次目标战利品表')
+      .tooltip('战利品偷取：每只生物最多成功 2 次；最大生命值 ≥200 时无效')
       .tooltip('背后潜行攻击：伤害 ×2，击杀掉落翻倍')
       // 敌对怪物察觉距离 -25%（常驻，KubeCurios 没有“随潜行开关”的接口）
       .hostileDetectionRangePercent(-25)

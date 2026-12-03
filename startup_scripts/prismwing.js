@@ -451,10 +451,11 @@ StartupEvents.registry('item', event => {
     ]))
     .holdDynamicTooltip('alt', Component.literal('万色折射·七曜光束').withColor(colors.flight),
       ctx => prismwingPrismaticBeam.tooltip(ctx))
-    .activeSkillCooldown(prismwingPrismaticBeam.cooldown)
+    .activeSkillCooldown(prismwingPrismaticBeam.linkedCooldown)
     .slotGlow(0xb84dff, 'ready')
     .attribute('neoforge:creative_flight', 1, 'add_value').hideAttribute()
     .itemAppearance('right_arm', -0.75, -4.5, 0, 0.56)
+    .itemAppearance('head', 'prismwing:prism_dragon_halo', 0, -12, 0, 0.65)
     .script(prismwing.tiers[2])
 
   event.create(prismwing.ring, 'kubecurios:curio')
@@ -464,7 +465,9 @@ StartupEvents.registry('item', event => {
     .dynamicTooltip(wornStatus)
     .holdDynamicTooltip('shift', title, withStatus(showRing, [
       detail(colors.defense, '防护', '免疫反胃、失明、黑暗和挖掘疲劳。'),
-      detail(colors.synergy, '套装联动', '搭配任一阶主饰品可获得夜视，并高亮附近敌对生物。')
+      detail(colors.synergy, '套装联动', '搭配任一阶主饰品可获得夜视，并高亮附近敌对生物。'),
+      detail(colors.synergy, '三阶联动', '搭配万色之契，七曜光束冷却从 ' + prismwingPrismaticBeam.normalCooldown / 20 +
+        ' 秒缩短至 ' + prismwingPrismaticBeam.linkedCooldown / 20 + ' 秒。')
     ]))
     .script(prismwing.ring)
 

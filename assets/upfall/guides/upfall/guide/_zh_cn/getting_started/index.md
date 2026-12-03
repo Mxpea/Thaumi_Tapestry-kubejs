@@ -28,7 +28,7 @@ navigation:
 - [生物](../creatures/index.md)：谁生活在上方，以及谁会咬人。
 - [结构](../structures/index.md)：遗迹、村落、塔楼与苍穹城市。
 - [材料与装备](../materials/index.md)：云端石、浮空石、工具、护甲与附魔。
-- [机器与量子](../machines/index.md)：凯里特机械与量子展示台。
+- [机器与量子](../machines/index.md)：凯莱特机械与量子展示台。
 - [方块与建筑](../blocks/index.md)：你可以用来建造的一切。
 
 > 提示：在任何物品的(?)提示文本上按住**G**即可直接跳转到本指南中的对应页面。

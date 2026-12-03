@@ -18,9 +18,9 @@ Upfall 拥有自己的金属、水晶和奇物。本章涵盖了需要挖掘什�
 
 ## 进度概览
 
-1. 找到 [云母石矿石](ores.md)并将其烧炼。你需要下界合金级的镐来挖掘它。
-2. 从结构中获取云母石升级锻造模板（或从高空灵处购买），并用下界合金装备锻造 [云母石装备](nimbusite.md)。
-3. 在镶金岭用云端石镐挖掘 [浮空矿石](ores.md)，并锻造 [浮空矿石装备](levitite.md)：双重跳跃、滑翔且无下落伤害。
-4. 沿途收集 [凯里特](kairite.md)、[量子材料](quantum_materials.md)、[食物](food.md) 和 [道具](gadgets.md)，并用 [Upfall 附魔](enchantments.md) 为你的装备附魔。
+1. 找到 [云端石矿石](ores.md)并将其烧炼。你需要下界合金级的镐来挖掘它。
+2. 从结构中获取云端石升级锻造模板（或从高空民处购买），并用下界合金装备锻造 [云端石装备](nimbusite.md)。
+3. 在镶金岭用云端石镐挖掘 [浮空石矿石](ores.md)，并锻造 [浮空石矿石装备](levitite.md)：双重跳跃、滑翔且无下落伤害。
+4. 沿途收集 [凯莱特](kairite.md)、[量子材料](quantum_materials.md)、[食物](food.md) 和 [道具](gadgets.md)，并用 [Upfall 附魔](enchantments.md) 为你的装备附魔。
 
 <SubPages icons={true} />

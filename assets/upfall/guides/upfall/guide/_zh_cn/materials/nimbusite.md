@@ -23,7 +23,7 @@ item_ids:
 
 # 云端石
 
-云端石是高空灵的云端金属：比下界合金更轻，但在每一个数值上都更出色。它是装备阶梯的第一步，也是[浮空石](levitite.md)的基底。
+云端石是 Upfall 的云端金属：比下界合金更轻，但在每一个数值上都更出色。它是装备阶梯的第一步，也是[浮空石](levitite.md)的基底。
 
 <Row gap="10">
   <ItemImage id="raw_nimbusite" scale="3" />
@@ -43,11 +43,11 @@ item_ids:
 
 <RecipeFor id="raw_nimbusite_block" />
 
-高空灵商人甚至会从你手中购买<ItemLink id="raw_nimbusite" />，并以[云莓挞](food.md)作为报酬。
+高空民商人甚至会从你手中购买<ItemLink id="raw_nimbusite" />，并以[云莓挞](food.md)作为报酬。
 
 ## 锻造模板
 
-云端石装备是由下界合金装备升级而来的。你需要一个<ItemLink id="nimbusite_upgrade_smithing_template" />，它无法从零开始合成：可以在珍珠巢穴（概率最高）、倒置天文台或漂流遗迹的战利品中找到一个，或者从任何[高空灵](../creatures/loftkin.md)处购买一个：每个高空灵都会提供一次机会，价格为10云端石锭和4镀金果实。参见[结构](../structures/index.md)。
+云端石装备是由下界合金装备升级而来的。你需要一个<ItemLink id="nimbusite_upgrade_smithing_template" />，它无法从零开始合成：可以在珍珠巢穴（概率最高）、倒置天文台或漂流遗迹的战利品中找到一个，或者从任何[高空民](../creatures/loftkin.md)处购买一个：每个高空民都会提供一次机会，价格为10云端石锭和4镀金果实。参见[结构](../structures/index.md)。
 
 一旦你拥有一个，你就可以在工作台中用7钻石和一块珍珠石（模板放入上方中间槽位）来复制它；你会获得两个。
 
@@ -71,7 +71,7 @@ item_ids:
 | 斧伤害 | 10 | 11 |
 | 附魔能力 | 15 | 16 |
 
-云端石镐还可以开采[浮空矿石](ores.md)，而下界合金镐不行。
+云端石镐还可以开采[浮空石矿石](ores.md)，而下界合金镐不行。
 
 ### 护甲与下界合金对比
 
@@ -93,4 +93,4 @@ item_ids:
 
 ## 下一步
 
-将你的云端石装备升级为[浮空石](levitite.md)，获得高空灵中最好的装备。
+将你的云端石装备升级为[浮空石](levitite.md)，获得高空民中最好的装备。

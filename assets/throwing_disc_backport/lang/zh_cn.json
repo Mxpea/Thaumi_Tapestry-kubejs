@@ -1,9 +1,9 @@
 {
-  "item.throwing_disc_backport.copper_throwing_disc": "铜投掷唱片",
-  "item.throwing_disc_backport.iron_throwing_disc": "铁投掷唱片",
-  "item.throwing_disc_backport.golden_throwing_disc": "金投掷唱片",
-  "item.throwing_disc_backport.diamond_throwing_disc": "钻石投掷唱片",
-  "item.throwing_disc_backport.netherite_throwing_disc": "下界合金投掷唱片",
+  "item.throwing_disc_backport.copper_throwing_disc": "铜飞盘",
+  "item.throwing_disc_backport.iron_throwing_disc": "铁飞盘",
+  "item.throwing_disc_backport.golden_throwing_disc": "金飞盘",
+  "item.throwing_disc_backport.diamond_throwing_disc": "钻石飞盘",
+  "item.throwing_disc_backport.netherite_throwing_disc": "下界合金飞盘",
   "item.throwing_disc_backport.captain_america_shield": "美国队长盾牌",
-  "entity.throwing_disc_backport.throwing_disc": "投掷唱片"
+  "entity.throwing_disc_backport.throwing_disc": "飞盘"
 }

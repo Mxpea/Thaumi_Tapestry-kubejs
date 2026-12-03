@@ -7,8 +7,15 @@
   const $ItemStack = Java.loadClass('net.minecraft.world.item.ItemStack')
   const $Vec3 = Java.loadClass('net.minecraft.world.phys.Vec3')
   const $Player = Java.loadClass('net.minecraft.world.entity.player.Player')
+  const $ServerPlayer = Java.loadClass('net.minecraft.server.level.ServerPlayer')
+  const $LivingEntity = Java.loadClass('net.minecraft.world.entity.LivingEntity')
   const $Container = Java.loadClass('net.minecraft.world.Container')
   const $BuiltInRegistries = Java.loadClass('net.minecraft.core.registries.BuiltInRegistries')
+  const $ItemEntity = Java.loadClass('net.minecraft.world.entity.item.ItemEntity')
+  const $LootParamsBuilder = Java.loadClass('net.minecraft.world.level.storage.loot.LootParams$Builder')
+  const $LootParams = Java.loadClass('net.minecraft.world.level.storage.loot.parameters.LootContextParams')
+  const $LootParamSets = Java.loadClass('net.minecraft.world.level.storage.loot.parameters.LootContextParamSets')
+  const lootCountKey = 'thiefbell:mob_loot_count'
 
   // “携带物”判定用的槽位：头、胸、腿、脚、主手、副手
   const carrySlots = [
@@ -119,6 +126,38 @@
     const stack = valid[Math.floor(Math.random() * valid.length)]
     target.spawnAtLocation(stack.copy(), $Vec3.ZERO)
     return true
+  }
+
+  function tryDropMobLoot(wearer, target) {
+    if (target.getMaxHealth() >= 200) return
+    const data = target.getPersistentData()
+    const used = data.getIntOr(lootCountKey, 0)
+    if (used >= 2 || Math.random() >= 0.3) return
+    const lootKey = target.getLootTable()
+    if (lootKey.isEmpty()) return
+
+    // Match /loot spawn ... kill, but count only rolls that actually add an item entity.
+    const level = target.level
+    const params = new $LootParamsBuilder(level)
+      .withParameter($LootParams.THIS_ENTITY, target)
+      .withParameter($LootParams.ORIGIN, target.position())
+      .withParameter($LootParams.DAMAGE_SOURCE, level.damageSources().magic())
+      .withParameter($LootParams.ATTACKING_ENTITY, wearer)
+      .withParameter($LootParams.DIRECT_ATTACKING_ENTITY, wearer)
+    if (wearer instanceof $Player) params.withParameter($LootParams.LAST_DAMAGE_PLAYER, wearer)
+    const table = level.getServer().reloadableRegistries().getLootTable(lootKey.get())
+    const loot = table.getRandomItems(params.create($LootParamSets.ENTITY))
+    let counted = false
+    for (let i = 0; i < loot.size(); i++) {
+      let stack = loot.get(i)
+      if (stack.isEmpty()) continue
+      let drop = new $ItemEntity(level, target.getX(), target.getY() + 1, target.getZ(), stack.copy())
+      drop.setDefaultPickUpDelay()
+      if (level.addFreshEntity(drop) && !counted) {
+        data.putInt(lootCountKey, used + 1)
+        counted = true
+      }
+    }
   }
 
   // 找出目标的“存储空间”：箱子矿车/船、带箱子的骡/驴/羊驼等。
@@ -272,10 +311,21 @@
       }
     },
 
-    // 每 20 个实体 tick 调用一次：潜行时让周围 20 格内的生物发光，持续 2 秒
+    // 每 20 tick 刷新一次。停止潜行、离开范围或摘下戒指后，旧描边自然到期。
     onTick(ctx) {
-      if (ctx.entity().isShiftKeyDown()) {
-        ctx.commandSucceeds('effect give @e[distance=0.1..20] minecraft:glowing 2 0 true')
+      const wearer = ctx.entity()
+      if (!(wearer instanceof $ServerPlayer) || !wearer.isShiftKeyDown()) return
+
+      const radius = 20
+      const targets = wearer.level.getEntitiesOfClass($LivingEntity, wearer.getBoundingBox().inflate(radius))
+      const x = wearer.getX(), y = wearer.getY(), z = wearer.getZ()
+      let target
+      for (let i = 0; i < targets.size(); i++) {
+        target = targets.get(i)
+        if (target.equals(wearer) || target.isRemoved() || !target.isAlive()) continue
+        if (target.distanceToSqr(x, y, z) <= radius * radius) {
+          CuriosUtils.setEntityGlow(wearer, target, 0xffffff, 25, 'thiefbell:thief_bell_ring')
+        }
       }
     },
 
@@ -293,16 +343,10 @@
         console.info('[thiefbell] onHit 已触发，目标类型: ' + entityTypeId(target))
       }
 
-      // 20%：让目标按自己的战利品表掷一次掉落。
-      // execute at 只把命令位置移到目标，执行者仍是佩戴者（保留命令权限）；
-      // 26.x 的实体参数支持直接写 UUID，所以这里用受害者 UUID 作为目标。
-      if (Math.random() < 0.2 && target.getLootTable().isPresent()) {
-        const victimId = target.getUuid().toString()
-        ctx.commandSucceeds('execute at ' + victimId + ' run loot spawn ~ ~1 ~ kill ' + victimId)
-      }
+      tryDropMobLoot(wearer, target)
 
-      // 10%：随机击落目标一件携带物（盔甲、主副手、村民/女巫手持物等）
-      if (Math.random() < 0.1) {
+      // 15%：随机击落目标一件携带物（盔甲、主副手、村民/女巫手持物等）
+      if (Math.random() < 0.15) {
         dropCarriedItem(target)
       }
 

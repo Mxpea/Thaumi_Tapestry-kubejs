@@ -21,7 +21,7 @@ item_ids:
 
 ![位于云海上方的云端村落](../assets/hamlet.png)
 
-一个由木制平台组成的村庄，悬挂在彩色气球下，漂浮在云海上方。这里是 [高空灵](../creatures/loftkin.md) 的家园，他们交易绳子、锚和灯笼，并建造了连接他们平台的滑索网络。
+一个由木制平台组成的村庄，悬挂在彩色气球下，漂浮在云海上方。这里是 [高空民](../creatures/loftkin.md) 的家园，他们交易绳子、锚和灯笼，并建造了连接他们平台的滑索网络。
 
 ## 获取位置
 
@@ -40,15 +40,15 @@ item_ids:
 ### 战利品
 
 - 房屋：食物（<ItemLink id="cloudberry" />、<ItemLink id="gildfruit" />、塔特），绳子，<ItemLink id="cloud_lantern" />，编织木板，顶篷方块，字符串，羽毛，一些<ItemLink id="raw_nimbusite" />，有15百分比的概率获得一个<ItemLink id="zipline_handle" />，以及有8百分比的概率获得一张珍珠巢穴地图。
-- 工作坊：包含一个保证的 <ItemLink id="zipline_handle" />，以及绳子、<ItemLink id="rope_anchor" /> 个方块、<ItemLink id="zipline_anchor" /> 个方块、<ItemLink id="rope_bridge" /> 个零件、<ItemLink id="woven_planks" />、生云石以及一个 <ItemLink id="rope_spool" />。
+- 工作坊：包含一个保证的 <ItemLink id="zipline_handle" />，以及绳子、<ItemLink id="rope_anchor" /> 个方块、<ItemLink id="zipline_anchor" /> 个方块、<ItemLink id="rope_bridge" /> 个零件、<ItemLink id="woven_planks" />、粗云端石以及一个 <ItemLink id="rope_spool" />。
 
-### 高空灵的交易
+### 高空民的交易
 
-高空灵以云莓和生云石出售整套绳索工具包。每个高空灵总是提供：
+高空民以云莓和粗云端石出售整套绳索工具包。每个高空民总是提供：
 
-- 一个 <ItemLink id="zipline_handle" />，换取 2 生云石。
+- 一个 <ItemLink id="zipline_handle" />，换取 2 粗云端石。
 - 6 <ItemLink id="rope" />，换取 4 云莓。
-- 一个 <ItemLink id="nimbusite_upgrade_smithing_template" />，换取 10 云石锭和 4 镀金果实（仅限一次）。
+- 一个 <ItemLink id="nimbusite_upgrade_smithing_template" />，换取 10 云端石锭和 4 镀金果实（仅限一次）。
 
 以及随机选择的其他商品（滑索和绳索锚点、云灯、编织木板、绳桥、线轴、顶篷方块、食物、雾光水晶）和 1 或 2 **探险地图**。地图交易还需支付一个指南针，并指向停滞引擎、珍珠巢穴、时空尖塔、偏移宝库、倾斜圣物库或镶金脊。价格见 [Loftkin](../creatures/loftkin.md) 页面。
 
@@ -148,6 +148,6 @@ item_ids:
 
 <RecipeFor id="rope_spool" />
 
-一个围绕在原木上的卷绕绳子装饰方块。它可以像原木一样向任何方向放置。高空灵在他们的甲板和工作坊中使用它。
+一个围绕在原木上的卷绕绳子装饰方块。它可以像原木一样向任何方向放置。高空民在他们的甲板和工作坊中使用它。
 
 <br clear="all" />

@@ -14,11 +14,14 @@ const prismwingPrismaticBeam = (() => {
   const Sounds = Java.loadClass('net.minecraft.sounds.SoundEvents')
   const SoundSource = Java.loadClass('net.minecraft.sounds.SoundSource')
   const Component = Java.loadClass('net.minecraft.network.chat.Component')
+  const ParticleTypes = Java.loadClass('net.minecraft.core.particles.ParticleTypes')
+  const Dust = Java.loadClass('net.minecraft.core.particles.DustParticleOptions')
 
   const outerItem = 'kubejs:vfx_prismatic_outer'
   const innerItem = 'kubejs:vfx_prismatic_inner'
   const displayMarker = 'prismwing.prismatic_beam_display'
-  const cooldown = 400
+  const normalCooldown = 400
+  const linkedCooldown = 200
   const windup = 10
   const shrinkTicks = 6
   const bounceCount = 10
@@ -36,6 +39,9 @@ const prismwingPrismaticBeam = (() => {
   const armorBreak = new Modifier(armorId, -armorReduction, Operation.ADD_MULTIPLIED_TOTAL)
   const casts = []
   const armorTimers = new Map()
+  const readyDust = colors.map(color => new Dust(color, 0.95))
+  const sendToWearer = 'sendParticles(net.minecraft.server.level.ServerPlayer,net.minecraft.core.particles.ParticleOptions,boolean,boolean,double,double,double,int,double,double,double,double)'
+  let lastReadyCheck = -1
 
   function play(level, at, sound, pitch) {
     level['playSound(net.minecraft.world.entity.Entity,double,double,double,net.minecraft.sounds.SoundEvent,net.minecraft.sounds.SoundSource,float,float)'](
@@ -203,9 +209,42 @@ const prismwingPrismaticBeam = (() => {
     }
   }
 
+  function cooldownFor(player) {
+    return prismwing.equipped(player, 'ring', [prismwing.ring]) > 0 ? linkedCooldown : normalCooldown
+  }
+
+  function showReadyParticles(player) {
+    const level = player.level
+    const x = player.getX(), y = player.getEyeY() - 0.25, z = player.getZ()
+    let angle
+    for (let point = 0; point < readyDust.length; point++) {
+      angle = point * Math.PI * 2 / readyDust.length
+      level[sendToWearer](player, readyDust[point], false, true,
+        x + Math.cos(angle) * 0.95, y, z + Math.sin(angle) * 0.95, 1, 0, 0, 0, 0)
+    }
+    level[sendToWearer](player, ParticleTypes.END_ROD, false, true, x, y + 0.1, z, 8, 0.6, 0.18, 0.6, 0.035)
+  }
+
+  function notifyCooldownReady(server) {
+    const now = server.overworld().getLevelData().getGameTime()
+    // The server can keep processing ticks while the cooldown clock is frozen.
+    if (now <= 0 || lastReadyCheck === now) return
+    lastReadyCheck = now
+    const players = server.getPlayerList().getPlayers()
+    let player
+    for (let index = 0; index < players.size(); index++) {
+      player = players.get(index)
+      if (!prismwing.isPlayer(player) || !player.isAlive() || player.hasDisconnected()) continue
+      if (CuriosUtils.activeSkillCooldownDeadline(player, prismwing.tiers[2]) === now && prismwing.tier(player) === 3) {
+        showReadyParticles(player)
+      }
+    }
+  }
+
   function activate(ctx) {
     const player = ctx.entity()
     if (!prismwing.isPlayer(player) || !player.isAlive() || player.hasDisconnected() || prismwing.tier(player) !== 3) return
+    ctx.setActiveSkillCooldown(cooldownFor(player))
     const level = player.level
     const server = level.getServer()
     const eye = player.getEyePosition()
@@ -278,7 +317,8 @@ const prismwingPrismaticBeam = (() => {
   }
 
   NativeEvents.onEvent(Java.loadClass('net.neoforged.neoforge.event.tick.ServerTickEvent$Post'), event => {
-    const tick = event.getServer().getTickCount()
+    const server = event.getServer()
+    const tick = server.getTickCount()
     armorTimers.forEach((entry, id) => {
       if (tick >= entry.until || entry.target.isRemoved() || !entry.target.isAlive()) {
         clearArmorBreak(entry, id)
@@ -294,8 +334,12 @@ const prismwingPrismaticBeam = (() => {
       clearDisplays(cast)
       casts.splice(i, 1)
     }
+    notifyCooldownReady(server)
   })
-  NativeEvents.onEvent(Java.loadClass('net.neoforged.neoforge.event.server.ServerStoppingEvent'), () => cleanup(null))
+  NativeEvents.onEvent(Java.loadClass('net.neoforged.neoforge.event.server.ServerStoppingEvent'), () => {
+    lastReadyCheck = -1
+    cleanup(null)
+  })
   NativeEvents.onEvent(Java.loadClass('net.neoforged.neoforge.event.level.LevelEvent$Unload'), event => {
     if (!event.getLevel().isClientSide()) cleanup(event.getLevel())
   })
@@ -322,10 +366,12 @@ const prismwingPrismaticBeam = (() => {
     } else {
       ctx.stat('七曜光束', ctx.equipped() ? '就绪' : '未佩戴', ctx.equipped() ? 'aqua' : 'gray')
     }
-    ctx.stat('主动冷却', cooldown / 20 + ' 秒', 'aqua')
+    const nextCooldown = cooldownFor(ctx.player())
+    const linked = nextCooldown === linkedCooldown
+    ctx.stat('下次主动冷却', nextCooldown / 20 + ' 秒' + (linked ? '（镜湖冰环）' : ''), linked ? 'light_purple' : 'aqua')
   }
 
-  return { activate, cooldown, outerItem, innerItem, tooltip }
+  return { activate, normalCooldown, linkedCooldown, outerItem, innerItem, tooltip }
 })()
 
 StartupEvents.registry('item', event => {

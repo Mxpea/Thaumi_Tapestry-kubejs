@@ -35,7 +35,7 @@ item_ids:
 ## 获取金属
 
 1. 制作或寻找一个[云端石镐](nimbusite.md)；任何更弱的工具都无法开采浮空石。
-2. 在镶金岭的暮色板岩中开采[浮空矿石](ores.md)以获得<ItemLink id="levitite_shard" />（或烧炼矿石以获得碎片）。
+2. 在镶金岭的暮色板岩中开采[浮空石矿石](ores.md)以获得<ItemLink id="levitite_shard" />（或烧炼矿石以获得碎片）。
 3. 在工作台中将四个碎片与四个<ItemLink id="nimbusite_ingot" />结合：
 
 <RecipeFor id="levitite_ingot" />

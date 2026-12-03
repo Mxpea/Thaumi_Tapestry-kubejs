@@ -1,6 +1,6 @@
 ---
 navigation:
-  title: "虚空系索"
+  title: "虚空系绳"
   icon: upfall:void_tether
   parent: machines/index.md
   position: 50
@@ -8,11 +8,11 @@ item_ids:
   - upfall:void_tether
 ---
 
-# 虚空系索
+# 虚空系绳
 
 <BlockImage id="void_tether" scale="4" float="right" />
 
-东西从世界边缘掉下去了？**虚空系索**可以捕捉掉入虚空的物品并将其带回。
+东西从世界边缘掉下去了？**虚空系绳**可以捕捉掉入虚空的物品并将其带回。
 
 ## 合成
 

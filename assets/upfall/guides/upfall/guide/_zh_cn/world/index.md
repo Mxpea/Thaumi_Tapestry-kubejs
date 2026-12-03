@@ -1,15 +1,15 @@
 ---
 navigation:
-  title: "上落世界"
+  title: "Upfall世界"
   icon: upfall:dense_cloud
   position: 20
 ---
 
-# 上落世界
+# Upfall世界
 
-![黄昏时的上落世界](../assets/vista.png)
+![黄昏时的Upfall世界](../assets/vista.png)
 
-上落世界是一个由苍穹构成的维度。这里没有地面：只有浮岛、云海，以及下方吞噬一切坠落物的深渊。
+Upfall世界是一个由苍穹构成的维度。这里没有地面：只有浮岛、云海，以及下方吞噬一切坠落物的深渊。
 
 ## 凝固的金黄时刻
 
@@ -32,4 +32,4 @@ navigation:
 
 ## 移动方式
 
-在没有飞行能力的情况下，你必须依靠苍穹自身的机制：[上升气流口与上落瀑布](updrafts_and_cascades.md)将你带向上方，[致密云层](cloud_sea.md)缓冲你的坠落，而[虚空救援](void_and_falling.md)则在你坠入虚空时拯救你。
+在没有飞行能力的情况下，你必须依靠苍穹自身的机制：[上升气流口与Upfall瀑布](updrafts_and_cascades.md)将你带向上方，[致密云层](cloud_sea.md)缓冲你的坠落，而[虚空救援](void_and_falling.md)则在你坠入虚空时拯救你。

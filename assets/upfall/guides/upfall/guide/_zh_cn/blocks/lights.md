@@ -31,17 +31,17 @@ Upfall 不缺荧光：洞穴中的水晶、由云层制成的灯具，以及自�
 你需要一个<ItemLink id="dense_cloud" />和四个<ItemLink id="cloud_pearl" />。
 <br clear="all" />
 
-## 薄雾光水晶
+## 雾光水晶
 
 <BlockImage id="mistglow_crystal" scale="3" float="right" />
 
-一种提供全亮度的苍蓝色水晶方块。天然的薄雾光水晶悬挂在 Upfall 每个生物群系的洞穴天花板和岛屿底部。用镐挖掘一个会掉落3到4个**迷雾光粉**；使用精准采集可以保留方块。
+一种提供全亮度的苍蓝色水晶方块。天然的雾光水晶悬挂在 Upfall 每个生物群系的洞穴天花板和岛屿底部。用镐挖掘一个会掉落3到4个**雾光粉**；使用精准采集可以保留方块。
 
 你可以用粉末重新制作它：
 
 <RecipeFor id="mistglow_crystal" />
 
-迷雾光粉也是下方薄雾光灯笼的材料。
+雾光粉也是下方雾光灯笼的材料。
 <br clear="all" />
 
 ## 灯笼
@@ -53,11 +53,11 @@ Upfall 不缺荧光：洞穴中的水晶、由云层制成的灯具，以及自�
 
 两个灯笼提供全亮度（光照等级 15），可以像原版灯笼一样放置在地面上或从上方悬挂。
 
-- <ItemLink id="cloud_lantern" />：薄雾光水晶周围的八个金块。
+- <ItemLink id="cloud_lantern" />：雾光水晶周围的八个金块。
 
 <RecipeFor id="cloud_lantern" />
 
-- <ItemLink id="mistglow_lantern" />：四个金块、两个云石锭和三个迷雾光粉。
+- <ItemLink id="mistglow_lantern" />：四个金块、两个云端石锭和三个雾光粉。
 
 <RecipeFor id="mistglow_lantern" />
 

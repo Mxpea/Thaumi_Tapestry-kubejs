@@ -16,9 +16,9 @@ Upfall 的默认生物群系：漂浮在金色光芒中的各种尺寸的草地�
 
 ## 发现的内容
 
-- **树木与植物**：天reach树、镶金簇、云蕨、暮色花和云茎。
+- **树木与植物**：天穹树、镶金簇、云蕨、暮色花和云茎。
 - **矿石**：<ItemLink id="nimbusite_ore" />和<ItemLink id="pearled_cloud" />。查看[材料](../materials/index.md)。
-- **水晶与藤蔓**：薄雾光水晶和发光藤蔓。
+- **水晶与藤蔓**：雾光水晶和发光藤蔓。
 - **水体特征**：[Upfall 瀑布](updrafts_and_cascades.md)、天水湖泊和池塘。
 - **结构**：漂浮遗迹。查看[结构](../structures/index.md)。
 

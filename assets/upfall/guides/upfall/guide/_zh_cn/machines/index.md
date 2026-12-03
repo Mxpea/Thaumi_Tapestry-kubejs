@@ -45,7 +45,7 @@ Upfall 有两种设备。**发条机器**是由回收的计划建造的，并运
 | 加速齿轮蓝图 | 红石块 | <ItemLink id="kairite_gear" /> | <ItemLink id="hastening_gear" /> |
 | 相位手表蓝图 | 时钟 | <ItemLink id="kairite_gear" /> | <ItemLink id="phase_watch" /> |
 | 气动管道蓝图 | 铜块 | <ItemLink id="kairite_gear" /> | 8 <ItemLink id="pneumatic_pipe" /> |
-| 回溯者蓝图 | 铁砧 | <ItemLink id="kairite_gear" /> | <ItemLink id="rewinder" /> |
+| 回溯器蓝图 | 铁砧 | <ItemLink id="kairite_gear" /> | <ItemLink id="rewinder" /> |
 | 虚空系绳蓝图 | 末影珍珠 | <ItemLink id="kairite_gear" /> | <ItemLink id="void_tether" /> |
 | 面纱面具蓝图 | 铁头盔 | <ItemLink id="kairite_gear" /> | <ItemLink id="veil_mask" /> |
 | 量子展示台蓝图 | <ItemLink id="pedestal" /> | <ItemLink id="quantum_stone" /> | <ItemLink id="quantum_pedestal" /> |
@@ -56,7 +56,7 @@ Upfall 有两种设备。**发条机器**是由回收的计划建造的，并运
 - Rustworks 中损毁的 **停滞自动机**可能携带一个发条蓝图，尽管大多数里面什么都没有。
 - **位移宝库**总是包含一个量子展示台蓝图。
 
-回溯器、虚空系索和加速齿轮的蓝图比相位手表、齿轮升降机和气动管道的蓝图更稀有。
+回溯器、虚空系绳和加速齿轮的蓝图比相位手表、齿轮升降机和气动管道的蓝图更稀有。
 
 ### 复制蓝图
 
@@ -68,4 +68,4 @@ Upfall 有两种设备。**发条机器**是由回收的计划建造的，并运
 
 ## 燃料
 
-加速齿轮和回溯器消耗凯莱石。一个<ItemLink id="kairite_dust" />价值9单位，一个<ItemLink id="kairite_gear" />价值81单位（九个粉可合成一个齿轮）。右击机器并使用其中任何一种物品即可为其补充燃料。
+加速齿轮和回溯器消耗凯莱特。一个<ItemLink id="kairite_dust" />价值9单位，一个<ItemLink id="kairite_gear" />价值81单位（九个粉可合成一个齿轮）。右击机器并使用其中任何一种物品即可为其补充燃料。

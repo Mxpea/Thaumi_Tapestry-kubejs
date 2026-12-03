@@ -1,6 +1,6 @@
 ---
 navigation:
-  title: "倾斜圣物箱"
+  title: "倾斜圣物库"
   icon: upfall:fold_anchor
   parent: structures/index.md
   position: 100
@@ -13,7 +13,7 @@ item_ids:
   - upfall:fold_heart
 ---
 
-# 倾斜圣物箱
+# 倾斜圣物库
 
 <ItemImage id="fold_anchor" scale="4" float="right" />
 
@@ -23,7 +23,7 @@ item_ids:
 
 ## 寻找它
 
-- 生物群系：漂流群岛、迷雾海和镶金山脊。
+- 生物群系：漂流群岛、迷雾海和鎏金山脊。
 - 非常稀有：每2500个2500方块大约有一个。
 - 它独自矗立在云海上方的一片开阔苍穹中。附近没有任何岛屿，仿佛折叠将陆地推开了一样，但云海依然在下方。
 
@@ -51,7 +51,7 @@ item_ids:
   <BlockImage id="fold_seal" scale="3" />
 </Row>
 
-核心方块的心脏被**折叠印记**方块封印，这些方块无法被破坏。在印记墙外矗立着四个**折叠插座**方块。用折叠碎片右击每一个插座：当四个插座都填满时，印记就会消散。
+核心方块的心脏被**折叠印记**方块封印，这些方块无法被破坏。在印记墙外矗立着四个**折叠插槽**方块。用折叠碎片右击每一个插座：当四个插座都填满时，印记就会消散。
 
 随着印记消失，**[折叠监守者](../creatures/fold_warden.md)**会在印记室中苏醒。这个两阶段首领守护着核心：击败它会掉落<ItemLink id="fold_anchor" />和<ItemLink id="fold_heart" />。核心箱子中仍保留着**监守者的笔记**以及其余宝藏。
 
