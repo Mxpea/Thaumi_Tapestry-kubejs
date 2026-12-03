@@ -12,9 +12,9 @@ ServerEvents.recipes(event => {
     [
       'graveyard:vial_of_blood',
       'anvilcraft:black_chocolate',
-      'anvilcraft:white_chocolate',
+      'anvilcraft:neoforge',
       'minecraft:wither_skeleton_skull',
-      'anvilcraft:cat_amulet',
+      'thaumaturgetinker:cat_amulet',
       'botania:red_string',
       'botania:mana_string',
       'thaumaturge:salis_mundus'
