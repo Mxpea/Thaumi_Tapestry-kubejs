@@ -26,7 +26,7 @@ const prismwing = (() => {
   const cooldownKey = 'prismwing:radiant_rewrite_ready'
   const cooldownChannel = 'prismwing:radiant_rewrite_tooltip'
   const projectileShield = [0, 0, 0.40, 0.75]
-  const projectileMultiplier = 2
+  const projectileMultiplier = [1, 1, 2, 3]
   const experienceBonus = 0.30
   const ringHighlight = { radius: 10, interval: 40, duration: 60 }
   const aura = { radius: 5, interval: 40, damage: 4 }
@@ -126,7 +126,7 @@ const prismwing = (() => {
     return {
       modifyOutgoingDamage(ctx) {
         if (stage >= 2 && ranged(ctx) && tier(ctx.entity()) === stage) {
-          return CurioEffects.multiplyDamage(projectileMultiplier)
+          return CurioEffects.multiplyDamage(projectileMultiplier[stage])
         }
       },
       onHurt(ctx) {
@@ -144,8 +144,11 @@ const prismwing = (() => {
         if (stage < 2 || !wearer.isAlive() || !ranged(ctx) || tier(wearer) !== stage) return
         const target = ctx.target()
         if (target.isAlive()) giveEffect(target, Effects.SLOWNESS, 60, 1)
-        if (stage === 3 && wearer.getRandom().nextFloat() < burst.chance) {
-          chillingBurst(wearer, target, burst.radius, burst.damage, burst.blindTicks)
+        if (stage === 3) {
+          prismwingPrismaticBeam.markProjectileHit(wearer, target)
+          if (wearer.getRandom().nextFloat() < burst.chance) {
+            chillingBurst(wearer, target, burst.radius, burst.damage, burst.blindTicks)
+          }
         }
       },
       onTick(ctx) {
@@ -359,7 +362,7 @@ StartupEvents.registry('item', event => {
     if (ctx.equipped() && current > itemTier) ctx.stat('本件主系效果', '已由更高阶接管', 'gray')
     if (itemTier >= 2 || current >= 2) {
       ctx.stat('当前弹射物加成', '拦截 ' + percent(prismwing.projectileShield[current]) + ' · 伤害 +' +
-        percent(current >= 2 ? prismwing.projectileMultiplier - 1 : 0), current >= 2 ? 'aqua' : 'gray')
+        percent(prismwing.projectileMultiplier[current] - 1), current >= 2 ? 'aqua' : 'gray')
     }
     const linked = ringWorn && current > 0
     ctx.stat('镜湖联动', linked ? '夜视 + 敌对高亮' :
@@ -423,7 +426,7 @@ StartupEvents.registry('item', event => {
     .holdDynamicTooltip('shift', title, withStatus(ctx => showCharm(ctx, 2), [
       detail(colors.defense, '防护', '免疫冰冻、缓慢和摔落伤害。' + percent(prismwing.projectileShield[2]) + ' 概率拦截弹射物。'),
       detail(colors.attack, '反击', '受到近战攻击后，使攻击者缓慢 II 持续 4 秒。'),
-      detail(colors.attack, '弹射物', '伤害 +' + percent(prismwing.projectileMultiplier - 1) + '，命中时施加 3 秒缓慢 II。'),
+      detail(colors.attack, '弹射物', '伤害 +' + percent(prismwing.projectileMultiplier[2] - 1) + '，命中时施加 3 秒缓慢 II。'),
       detail(colors.flight, '滑翔', '下落时按住跳跃键缓降。')
     ]))
     .script(prismwing.tiers[1])
@@ -441,8 +444,9 @@ StartupEvents.registry('item', event => {
       lore('在强光下会隐约折射出七彩流光，握在手里带着微凉却舒适的温度。'),
       detail(colors.defense, '防护', '免疫冰冻、缓慢和摔落伤害。' + percent(prismwing.projectileShield[3]) + ' 概率拦截弹射物。'),
       detail(colors.attack, '反击', '受到近战攻击后，使攻击者缓慢 II 持续 4 秒。'),
-      detail(colors.attack, '弹射物', '伤害 +' + percent(prismwing.projectileMultiplier - 1) + '，命中施加 3 秒缓慢 II。'),
+      detail(colors.attack, '弹射物', '伤害 +' + percent(prismwing.projectileMultiplier[3] - 1) + '，命中施加 3 秒缓慢 II。'),
       detail(colors.attack, '冰霜冲击', percent(prismwing.burst.chance) + ' 概率触发：' + prismwing.burst.radius + ' 格 · ' + prismwing.burst.damage + ' 点冰冻伤害 · 失明 ' + prismwing.burst.blindTicks / 20 + ' 秒。'),
+      prismwingPrismaticBeam.markTooltip(),
       detail(colors.attack, '霜虹光环', '每 ' + prismwing.aura.interval / 20 + ' 秒 · ' + prismwing.aura.radius + ' 格 · ' + prismwing.aura.damage + ' 点伤害，附缓慢与发光。'),
       detail(colors.flight, '飞行', '双击跳跃键即可自由飞行。'),
       detail(colors.revival, '虹光改写', '抵消致死伤害并回满生命，击退附近敌人。'),

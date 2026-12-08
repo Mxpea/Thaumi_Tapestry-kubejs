@@ -16,6 +16,7 @@ const prismwingPrismaticBeam = (() => {
   const Component = Java.loadClass('net.minecraft.network.chat.Component')
   const ParticleTypes = Java.loadClass('net.minecraft.core.particles.ParticleTypes')
   const Dust = Java.loadClass('net.minecraft.core.particles.DustParticleOptions')
+  const MobEffectInstance = Java.loadClass('net.minecraft.world.effect.MobEffectInstance')
 
   const outerItem = 'kubejs:vfx_prismatic_outer'
   const innerItem = 'kubejs:vfx_prismatic_inner'
@@ -34,11 +35,16 @@ const prismwingPrismaticBeam = (() => {
   const outerRotation = 120
   const armorReduction = 0.30
   const effectDuration = 60
+  const markStacks = 3
+  const markDuration = 200
+  const markDamage = 12
+  const markArmorDuration = 100
   const colors = [0xff4d4d, 0xffa64d, 0xffee55, 0x55ee88, 0x4de6ff, 0x4d79ff, 0xb84dff]
   const armorId = Identifier.parse('prismwing:prismatic_armor_break')
   const armorBreak = new Modifier(armorId, -armorReduction, Operation.ADD_MULTIPLIED_TOTAL)
   const casts = []
   const armorTimers = new Map()
+  const marks = new Map()
   const readyDust = colors.map(color => new Dust(color, 0.95))
   const sendToWearer = 'sendParticles(net.minecraft.server.level.ServerPlayer,net.minecraft.core.particles.ParticleOptions,boolean,boolean,double,double,double,int,double,double,double,double)'
   let lastReadyCheck = -1
@@ -93,9 +99,23 @@ const prismwingPrismaticBeam = (() => {
     return entity.position().add(0, entity.getBbHeight() * 0.5, 0)
   }
 
-  function canHit(cast, entity) {
+  function canTarget(player, level, entity) {
     return entity instanceof Enemy && entity.isAlive() && !entity.isRemoved() &&
-      cast.level === entity.level && !cast.player.isOnSameTeam(entity)
+      level === entity.level && !player.isOnSameTeam(entity)
+  }
+
+  function markKey(player, target) {
+    return String(player.getUuid()) + '/' + String(target.getUuid())
+  }
+
+  function markProjectileHit(player, target) {
+    if (!prismwing.isPlayer(player) || !canTarget(player, player.level, target)) return
+    const level = player.level
+    const tick = level.getServer().getTickCount()
+    const key = markKey(player, target)
+    const previous = marks.get(key)
+    const stacks = previous && previous.target === target && previous.until > tick ? previous.stacks : 0
+    marks.set(key, { target, level, stacks: Math.min(markStacks, stacks + 1), until: tick + markDuration })
   }
 
   function chooseDirection(cast, beam, start) {
@@ -104,7 +124,7 @@ const prismwingPrismaticBeam = (() => {
     const fartherTargets = []
     for (let i = 0; i < nearby.size(); i++) {
       let candidate = nearby.get(i)
-      if (!canHit(cast, candidate)) continue
+      if (!canTarget(cast.player, cast.level, candidate)) continue
       let offset = midpoint(candidate).subtract(start)
       let distance = offset.lengthSqr()
       if (distance <= 1e-8 || distance > maxTargetRange * maxTargetRange) continue
@@ -135,27 +155,68 @@ const prismwingPrismaticBeam = (() => {
       bounds[pointDistance](start.add(delta.scale((lo + hi) * 0.5)))) <= 0.25
   }
 
+  function extendEffect(target, effect, ticks, amplifier) {
+    const current = target.getEffect(effect)
+    if (current == null) {
+      prismwing.giveEffect(target, effect, ticks, amplifier)
+      return
+    }
+    if (current.isInfiniteDuration()) return
+    target.addEffect(new MobEffectInstance(effect, Math.min(2147483647, current.getDuration() + ticks),
+      Math.max(amplifier, current.getAmplifier()), current.isAmbient(), current.isVisible(), current.showIcon()))
+  }
+
+  function extendArmorBreak(cast, target, ticks) {
+    const armor = target.getAttribute(Attributes.ARMOR)
+    if (armor == null) return
+    const key = String(target.getUuid())
+    const now = cast.server.getTickCount()
+    const previous = armorTimers.get(key)
+    const until = previous && previous.target === target ? Math.max(now, previous.until) : now
+    armor.addOrUpdateTransientModifier(armorBreak)
+    armorTimers.set(key, { target, armor, level: cast.level, until: until + ticks })
+  }
+
+  function hurtWithoutFrames(level, target, source, damage) {
+    const oldImmunity = target.invulnerableTime
+    try {
+      target.invulnerableTime = 0
+      return target.hurtServer(level, source, damage)
+    } finally {
+      target.invulnerableTime = Math.max(target.invulnerableTime, oldImmunity)
+    }
+  }
+
+  function detonateMark(cast, target) {
+    const id = target.getId()
+    if (cast.detonated.has(id)) return
+    const key = markKey(cast.player, target)
+    const mark = marks.get(key)
+    if (!mark || mark.target !== target || mark.stacks < markStacks || mark.until <= cast.server.getTickCount()) return
+    cast.detonated.add(id)
+    marks.delete(key)
+    hurtWithoutFrames(cast.level, target, cast.level.damageSources().source(DamageTypes.FREEZE, cast.player), markDamage)
+    if (target.isAlive()) extendArmorBreak(cast, target, markArmorDuration)
+    const center = midpoint(target)
+    cast.level.sendParticles(ParticleTypes.SNOWFLAKE, center.x(), center.y(), center.z(), 14, 0.45, 0.4, 0.45, 0.08)
+  }
+
   function applyEffect(cast, beam, target, direction) {
     const effects = prismwing.Effects
     const ticks = effectDuration
-    if (beam.index === 2) prismwing.giveEffect(target, effects.GLOWING, 100, 0)
-    if (beam.index === 0) target.igniteForSeconds(3)
+    if (beam.index === 2) extendEffect(target, effects.GLOWING, 100, 0)
+    if (beam.index === 0) target.setRemainingFireTicks(Math.min(2147483647, Math.max(0, target.getRemainingFireTicks()) + ticks))
     if (beam.index === 1) {
       target.knockback(0.35, -direction.x(), -direction.z())
-      let armor = target.getAttribute(Attributes.ARMOR)
-      if (armor != null) {
-        let key = String(target.getUuid())
-        armor.addOrUpdateTransientModifier(armorBreak)
-        armorTimers.set(key, { target, armor, level: cast.level, until: cast.server.getTickCount() + ticks })
-      }
+      extendArmorBreak(cast, target, ticks)
     }
-    if (beam.index === 3) prismwing.giveEffect(target, effects.POISON, ticks, 0)
+    if (beam.index === 3) extendEffect(target, effects.POISON, ticks, 0)
     if (beam.index === 4) {
-      prismwing.giveEffect(target, effects.SLOWNESS, ticks, 1)
-      target.setTicksFrozen(Math.max(target.getTicksFrozen(), target.getTicksRequiredToFreeze() + 40))
+      extendEffect(target, effects.SLOWNESS, ticks, 1)
+      target.setTicksFrozen(Math.min(2147483647, Math.max(target.getTicksFrozen(), target.getTicksRequiredToFreeze()) + 40))
     }
-    if (beam.index === 5) prismwing.giveEffect(target, effects.WEAKNESS, ticks, 0)
-    if (beam.index === 6) prismwing.giveEffect(target, effects.WITHER, ticks, 0)
+    if (beam.index === 5) extendEffect(target, effects.WEAKNESS, ticks, 0)
+    if (beam.index === 6) extendEffect(target, effects.WITHER, ticks, 0)
   }
 
   function hitSegment(cast, beam, start, end, direction) {
@@ -163,20 +224,15 @@ const prismwingPrismaticBeam = (() => {
     const checked = new Set()
     for (let i = 0; i < monsters.size(); i++) {
       let target = monsters.get(i)
-      if (!canHit(cast, target)) continue
+      if (!canTarget(cast.player, cast.level, target)) continue
       let id = target.getId()
       if (checked.has(id) || !insideBeam(target, start, end)) continue
       checked.add(id)
-      let oldImmunity = target.invulnerableTime
-      let hurt
-      try {
-        target.invulnerableTime = 0
-        hurt = target.hurtServer(cast.level, cast.damage, 4)
-      } finally {
-        target.invulnerableTime = Math.max(target.invulnerableTime, oldImmunity)
+      if (!hurtWithoutFrames(cast.level, target, cast.damage, 4)) continue
+      if (target.isAlive()) {
+        detonateMark(cast, target)
+        if (target.isAlive()) applyEffect(cast, beam, target, direction)
       }
-      if (!hurt) continue
-      if (target.isAlive()) applyEffect(cast, beam, target, direction)
       if (beam.index === 3 && cast.healed < 6) {
         cast.player.heal(0.5)
         cast.healed += 0.5
@@ -258,7 +314,7 @@ const prismwingPrismaticBeam = (() => {
     const center = eye.add(look.scale(1.8))
     if (!loadedPath(level, eye, center)) return
     const cast = { player, server, level, look, right, center, up: right.cross(look), yaw, pitch,
-      started: server.getTickCount(), animated: false, segments: 0, healed: 0, displays: [], beams: [] }
+      started: server.getTickCount(), animated: false, segments: 0, healed: 0, displays: [], beams: [], detonated: new Set() }
     try {
       if (!spawnDisplay(cast, center, outerItem) || !spawnDisplay(cast, center.add(look.scale(0.04)), innerItem)) {
         clearDisplays(cast)
@@ -305,6 +361,9 @@ const prismwingPrismaticBeam = (() => {
   }
 
   function cleanup(level) {
+    marks.forEach((mark, key) => {
+      if (level == null || mark.level === level) marks.delete(key)
+    })
     for (let i = casts.length - 1; i >= 0; i--) {
       if (level != null && level !== casts[i].level) continue
       clearDisplays(casts[i])
@@ -319,6 +378,9 @@ const prismwingPrismaticBeam = (() => {
   NativeEvents.onEvent(Java.loadClass('net.neoforged.neoforge.event.tick.ServerTickEvent$Post'), event => {
     const server = event.getServer()
     const tick = server.getTickCount()
+    marks.forEach((mark, key) => {
+      if (tick >= mark.until || mark.target.isRemoved() || !mark.target.isAlive()) marks.delete(key)
+    })
     armorTimers.forEach((entry, id) => {
       if (tick >= entry.until || entry.target.isRemoved() || !entry.target.isAlive()) {
         clearArmorBreak(entry, id)
@@ -360,6 +422,7 @@ const prismwingPrismaticBeam = (() => {
     ctx.line(detail(0x80e3df, '七曜', 'tooltip.prismwing.prismatic_beam.effects'))
     ctx.line(detail(0xff9c91, '破防', 'tooltip.prismwing.prismatic_beam.armor'))
     ctx.line(detail(0xa2e7b0, '治疗', 'tooltip.prismwing.prismatic_beam.heal'))
+    ctx.line(markTooltip())
     if (ctx.onCooldown()) {
       ctx.stat('七曜光束剩余', ctx.cooldownSeconds().toFixed(1) + ' 秒', 'gold')
       ctx.bar('剩余冷却', ctx.cooldownProgress(), 1, 10)
@@ -371,7 +434,13 @@ const prismwingPrismaticBeam = (() => {
     ctx.stat('下次主动冷却', nextCooldown / 20 + ' 秒' + (linked ? '（镜湖冰环）' : ''), linked ? 'light_purple' : 'aqua')
   }
 
-  return { activate, normalCooldown, linkedCooldown, outerItem, innerItem, tooltip }
+  function markTooltip() {
+    return Component.translatable('tooltip.prismwing.prismatic_beam.mark_label').withColor(0xff9c91)
+      .append(Component.translatable('tooltip.prismwing.prismatic_beam.mark', markStacks, markDuration / 20,
+        markDamage, markArmorDuration / 20).withColor(tooltipTextColor))
+  }
+
+  return { activate, normalCooldown, linkedCooldown, outerItem, innerItem, tooltip, markProjectileHit, markTooltip }
 })()
 
 StartupEvents.registry('item', event => {

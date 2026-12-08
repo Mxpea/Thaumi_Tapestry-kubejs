@@ -6,6 +6,8 @@
   "tooltip.prismwing.prismatic_beam.damage": "Each ray bounces 10 times after launch, traveling 10 blocks every 3 ticks. It aims at a random enemy within 10 blocks, searches up to 20 blocks if needed, or continues straight.",
   "tooltip.prismwing.prismatic_beam.hit": "Passes through blocks. Each segment checks every enemy along its path once for 4 magic damage.",
   "tooltip.prismwing.prismatic_beam.effects": "Red: burn 3 s · Yellow: glow 5 s · Green: Poison I 3 s · Cyan: Slowness II 3 s and freeze · Blue: Weakness I 3 s · Violet: Wither I 3 s",
-  "tooltip.prismwing.prismatic_beam.armor": "Orange: light knockback and 30% less armor for 3 seconds. Repeated hits refresh the duration.",
+  "tooltip.prismwing.prismatic_beam.armor": "Orange: light knockback and 30% less armor for 3 seconds. Repeated ray hits add to each effect's remaining duration.",
+  "tooltip.prismwing.prismatic_beam.mark_label": "[Frostprism Mark] ",
+  "tooltip.prismwing.prismatic_beam.mark": "Projectile hits stack a mark on hostile mobs up to %1$s times. The mark fades after %2$s seconds without a new stack. A ray hit detonates a full mark for %3$s additional freezing damage and %4$s seconds of armor reduction. Once per target per cast.",
   "tooltip.prismwing.prismatic_beam.heal": "Each green ray hit heals 0.5 health, up to 6 health per cast."
 }
