@@ -1,6 +1,7 @@
 ### 协作投稿：向《秘术织锦》整合包提交饰品
 
 仓库地址：https://github.com/Mxpea/Thaumi_Tapestry-kubejs
+游戏版本 ：26.1.2 Neoforge
 
 #### 第一步：请AI Agent阅读并遵循下方指南
 
@@ -10,6 +11,7 @@
 1. **配方与研究语法**：饰品合成与研究可参考 KubeThaum 文档（https://github.com/BMProjects-Development/KubeThaum/blob/main/docs/recipes-en.md ）。
 2. **植物魔法相关配方撰写**：设计植物魔法相关配方时，可以查阅'guide/botania-revived-26.1.2-kubejs-guide'文件夹下教程，或是查阅官方接口（不推荐）"https://github.com/Velron-Devs/Botania-Revived/tree/Neo/26.1.2/src/main/java/velrondevs/botania/api"
 3. **整合包材料库**：设计合成配方时，请优先查阅本仓库中'guide/整合包材料'文件夹，结合整合包现有材料进行搭配。
+4. **战利品表相关**：使用LootJS自定义战利品表（箱子战利品，方块/生物掉落物等），查阅 https://docs.almostreliable.com/lootjs/
 
 **【投稿范围与规范】**
 - **物品范围**：每次投稿**仅允许添加单个饰品**；该饰品可设计为由基础小饰品逐步升级而来（**最多 3 阶**）。允许额外添加自定义的**前置原材料**作为该饰品的合成材料，并鼓励为原材料设计有创意的获取方式。
