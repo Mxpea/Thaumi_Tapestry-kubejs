@@ -99,6 +99,8 @@
     modifyIncomingDamage(ctx) {
       W.p = ctx.entity()
       W.s = st(W.p)
+      // naic:clock_stop 这类「必死」伤害不接受任何免死，直接放行
+      if (ctx.damageSource().is($DTags.BYPASSES_INVULNERABILITY)) return
       dbg('受击 dmg=' + ctx.damage() + ' hp=' + W.p.getHealth() + ' feign=' + W.s.feign + ' cd=' + W.s.cd)
       if (W.s.feign > 0) {
         if (fatalSource(ctx.damageSource())) {
@@ -128,7 +130,7 @@
           for (W.t_i = 0; W.t_i < W.t_eq.getSlots(); W.t_i++) {
             W.t_stack = W.t_eq.getStackInSlot(W.t_i)
             if (W.t_stack === null || W.t_stack.isEmpty()) continue
-            if (W.t_stack.is(DEATH_GUARD)) {
+            if (W.t_stack.hasTag('naic:death_guard_curios')) {
               W.t_auto = true
               break
             }
@@ -158,6 +160,9 @@
         return
       }
 
+      // 假死冷却：90 秒内不再接第二次致命伤（之前漏了这个判断）
+      if (W.s.cd > 0) return
+
       W.food = W.p.getFoodData()
       W.sat = W.food.getSaturationLevel()
       W.lvl = W.food.getFoodLevel()
@@ -185,7 +190,7 @@
       W.s.feign = FEIGN_TICKS
       W.s.cd = COOLDOWN
       try {
-        W.p.persistentData.putLong('naicFeignUntil', W.p.level.getGameTime() + FEIGN_TICKS)
+        W.p.persistentData.putLong('naicFeignUntil', Date.now() + FEIGN_TICKS * 50)
       } catch (e) {
         console.warn('[naic_tome] 写假死窗口失败：' + e)
       }
@@ -215,7 +220,11 @@
       W.p = ctx.entity()
       W.s = st(W.p)
       // 真死过（s.died）且已经活着，就清假死与冷却
-      if (W.s.died && W.p.isAlive()) {
+      // 死亡重置：内存标记 + 重生脚本写的持久标记，两个都认
+      var diedFlag = false
+      try { diedFlag = W.p.persistentData.getBoolean('naicTomeDied').orElse(false) } catch (e0) {}
+      if ((W.s.died || diedFlag) && W.p.isAlive()) {
+        try { W.p.persistentData.putBoolean('naicTomeDied', false) } catch (e1) {}
         W.s.died = false
         W.s.feign = 0
         W.s.cd = 0
@@ -224,7 +233,14 @@
         dbg('复活后清零：假死、冷却、伤痕计数')
       }
 
-      if (W.s.cd > 0) W.s.cd = W.s.cd - 20
+      if (W.s.cd > 0) {
+        W.s.cd = W.s.cd - 20
+      }
+      // 给别的免死件读：假死冷却（<=0 表示可接）
+      try {
+        if (!global.naicFeignCd) global.naicFeignCd = {}
+        global.naicFeignCd[String(W.p.uuid)] = W.s.cd
+      } catch (e) {}
 
       if (W.s.feign > 0) {
         W.s.feign = W.s.feign - 20

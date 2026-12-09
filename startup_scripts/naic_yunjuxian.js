@@ -313,7 +313,7 @@ function sweepAround(player, target, dealt) {
     W.sp_py = target.getY() + 1.0
     W.sp_pz = target.getZ()
     W.sp_level.sendParticles($FnParticleTypes.SWEEP_ATTACK, W.sp_px, W.sp_py, W.sp_pz, 1, 0, 0, 0, 0)
-    W.sp_level.playSound(null, W.sp_px, W.sp_py, W.sp_pz, $FnSoundEvents.PLAYER_ATTACK_SWEEP, $FnSoundSource.PLAYERS, 1.0, 1.0)
+    W.sp_level.playSound(null, W.sp_px, W.sp_py, W.sp_pz, $FnSoundEvents.PLAYER_ATTACK_SWEEP.value(), $FnSoundSource.PLAYERS, 1.0, 1.0)
   } catch (e) {}
 }
 
@@ -413,8 +413,8 @@ CurioScripts.define('naic:yunjuxian', {
     W.d_s = st(W.d_p)
     // 假死期间别抢：读手册写在玩家身上的时间窗（Rhino 里回调内别用 const，走 W 暂存）
     try {
-      W.fp_until = W.d_p.persistentData.getLong('naicFeignUntil')
-      W.fp_now = W.d_p.level.getGameTime()
+      W.fp_until = W.d_p.persistentData.getLong('naicFeignUntil').orElse(0)
+      W.fp_now = Date.now()
       if (W.fp_until > W.fp_now) {
         return
       }
