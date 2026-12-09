@@ -4,5 +4,7 @@
   "item.naic.shouqi": "镰刀「收讫」",
   "item.naic.dead_tome": "死灵知识手册 · 借阅",
   "item.naic.transcript": "借阅抄本",
-  "item.naic.strain": "菌株"
+  "item.naic.strain": "菌株",
+  "item.naic.stuck_watch": "卡住的表",
+  "death.attack.naic.clock_stop": "%1$s 的心脏停在了那一刻"
 }

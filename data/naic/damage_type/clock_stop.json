@@ -1,0 +1,6 @@
+{
+  "message_id": "naic.clock_stop",
+  "exhaustion": 0.0,
+  "scaling": "never",
+  "effects": "hurt"
+}
