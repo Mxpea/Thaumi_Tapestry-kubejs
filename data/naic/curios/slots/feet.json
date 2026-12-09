@@ -1,0 +1,6 @@
+{
+  "size": 1,
+  "icon": "curios:slot/empty_feet_slot",
+  "validators": ["curios:tag", "kubecurios:whitelist"],
+  "entities": ["minecraft:player"]
+}
