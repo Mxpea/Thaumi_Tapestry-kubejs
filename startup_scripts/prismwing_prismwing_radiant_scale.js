@@ -5,6 +5,7 @@
   const warpTypes = [WarpType.PERMANENT, WarpType.NORMAL, WarpType.TEMPORARY]
   const effects = prismwing.helmEffects(3)
   effects.onActivate = ctx => prismwingPrismaticBeam.activate(ctx)
+  effects.onFatalDamage = prismwing.onFatalDamage
 
   effects.equipmentModifiers = function (ctx) {
     const player = ctx.entity()

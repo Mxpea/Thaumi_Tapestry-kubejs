@@ -238,21 +238,42 @@ const prismwing = (() => {
   onEvent('entity.player.PlayerEvent$PlayerLoggedInEvent', restoreCooldown)
   onEvent('entity.player.PlayerEvent$PlayerRespawnEvent', restoreCooldown)
 
-  onEvent('entity.living.LivingDeathEvent', event => {
-    const player = event.getEntity()
-    if (!isPlayer(player) || tier(player) !== 3 || player.getHealth() > 0) return
+  function onFatalDamage(ctx) {
+    const player = ctx.entity()
+    if (!isPlayer(player) || tier(player) !== 3) return
     const level = player.level
     const now = cooldownClock(player)
     const root = player.getPersistentData()
     const persisted = root.getCompoundOrEmpty('PlayerPersisted')
+    // 1.3.6 has a fixed native cooldown. Keep the old deadline for the longer
+    // unlinked cooldown, already-running legacy cooldowns, and the tooltip.
     if (now < persisted.getLongOr(cooldownKey, 0)) return
 
     const duration = rewriteDuration(equipped(player, 'necklace', [pendant]) > 0)
-    persisted.putLong(cooldownKey, now + duration)
+    const deadline = now + duration
+    const protection = CurioEffects.preventDeath(player.getMaxHealth())
+    persisted.putLong(cooldownKey, deadline)
     root.put('PlayerPersisted', persisted)
-    event.setCanceled(true)
-    player.setHealth(player.getMaxHealth())
-    player.addItemCooldown(tiers[2], duration)
+    const server = level.getServer()
+    // KubeCurios restores health after this callback returns; play the effects after that.
+    try {
+      server.schedule(server.wrapRunnable(() => {
+        if (!player.isAlive() || player.hasDisconnected() || player.level !== level) return
+        try {
+          syncTooltipCooldown(player, deadline)
+          playRewriteEffects(player, level)
+          player.addItemCooldown(tiers[2], duration)
+        } catch (error) {
+          console.error('[PrismWing] 虹光改写演出失败: ' + error)
+        }
+      }))
+    } catch (error) {
+      console.error('[PrismWing] 虹光改写演出排程失败: ' + error)
+    }
+    return protection
+  }
+
+  function playRewriteEffects(player, level) {
     const colors = [0xff4168, 0xffa04a, 0xffed75, 0x76f2ad, 0x5ae3fc, 0x8179ff, 0xe26eff]
     const originX = player.getX()
     const originY = player.getY()
@@ -283,8 +304,7 @@ const prismwing = (() => {
       level.sendParticles(new Dust(colors[index % colors.length], 1.2), player.getX() + Math.cos(angle) * radius,
         player.getY() + 0.8, player.getZ() + Math.sin(angle) * radius, 2, 0.2, 0.15, 0.2, 0)
     }
-    syncTooltipCooldown(player, now + duration)
-  })
+  }
 
   onEvent('entity.living.LivingExperienceDropEvent', event => {
     const player = event.getAttackingPlayer()
@@ -298,7 +318,7 @@ const prismwing = (() => {
 
   return { tiers, ring, pendant, helmEffects, tier, isPlayer, ringImmunity, eachEnemy, giveEffect, Effects,
     equipped, rewriteDuration, remainingClientCooldown, projectileShield, projectileMultiplier,
-    experienceBonus, ringHighlight, aura, burst }
+    experienceBonus, ringHighlight, aura, burst, onFatalDamage }
 })()
 
 StartupEvents.registry('item', event => {
@@ -456,6 +476,8 @@ StartupEvents.registry('item', event => {
     .holdDynamicTooltip('alt', Component.literal('万色折射·七曜光束').withColor(colors.flight),
       ctx => prismwingPrismaticBeam.tooltip(ctx))
     .activeSkillCooldown(prismwingPrismaticBeam.linkedCooldown)
+    .fatalDamageCooldown(prismwing.rewriteDuration(true))
+    .fatalDamagePriority(10)
     .slotGlow(0xb84dff, 'ready')
     .attribute('neoforge:creative_flight', 1, 'add_value').hideAttribute()
     .itemAppearance('right_arm', -0.75, -4.5, 0, 0.56)
