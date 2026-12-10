@@ -14,9 +14,9 @@
 
   function wearingTome(p) {
     try {
-      const inv = $CuriosApi.getCuriosInventory(p)
+      var inv = $CuriosApi.getCuriosInventory(p)
       if (inv.isEmpty()) return false
-      const item = $Registries.ITEM.getValue(TOME_ID)
+      var item = $Registries.ITEM.getValue(TOME_ID)
       return item != null && inv.get().isEquipped(item)
     } catch (e) {
       return false
@@ -26,14 +26,19 @@
   PlayerEvents.respawned(event => {
     const p = event.player
     if (!p) return
-    // 只有真的还背着伤痕才处理；已经清零（amount>=0）的不再重复触发
+    // 死亡就要重置假死冷却——不管这次有没有扣最大生命。
+    // 之前只看「有没有伤痕」，导致只扣饱和/饱食度的假死之后真死，冷却不会清零。
+    var hadScar = false
     try {
-      const m = p.getAttribute($Attr.MAX_HEALTH).getModifier(SCAR_ID)
-      if (!m || m.amount() >= 0) return
-    } catch (e) {
+      var m0 = p.getAttribute($Attr.MAX_HEALTH).getModifier(SCAR_ID)
+      hadScar = !!m0 && m0.amount() < 0
+    } catch (e0) {}
+    p.persistentData.putBoolean('naicTomeDied', true)
+    if (!hadScar) {
+      console.info('[naic_tome] 死亡重置：无伤痕，仅清冷却标记')
       return
     }
-    const wearer = wearingTome(p)
+    var wearer = wearingTome(p)
     try {
       // 清伤痕（最大生命归还）
       p.getAttribute($Attr.MAX_HEALTH).addOrUpdateTransientModifier(
@@ -53,3 +58,4 @@
 })()
 
 })()
+
