@@ -21,12 +21,11 @@
   const $Registries = Java.loadClass('net.minecraft.core.registries.Registries')
   const $RK = Java.loadClass('net.minecraft.resources.ResourceKey')
   const $Identifier = Java.loadClass('net.minecraft.resources.Identifier')
-  const $CuriosApi = Java.loadClass('top.theillusivec4.curios.api.CuriosApi')
   const $PotionEffect = Java.loadClass('net.minecraft.world.effect.MobEffectInstance')
   const $MobEffects = Java.loadClass('net.minecraft.world.effect.MobEffects')
 
   const ID = 'naic:dead_tome'
-  // 自动免死类饰品：谁要免死就让自己的物品进这个标签，手册挨到致死一击时无条件让路。
+  // 免死走 KubeCurios 1.3.7 的统一优先级：手册 20，比双生低，比怀表高。
   const COOLDOWN = 90 * 20
   const FEIGN_TICKS = 10 * 20
   const REGEN_INTERVAL = 40
@@ -90,6 +89,9 @@
       .texture('minecraft:item/book')
       .component($Dc.RARITY, $Rarity.RARE)
       .component($Dc.LORE, new $Lore(lore))
+      // 统一免死：优先级 20（双生 30 > 手册 20 > 鳞片 10 > 怀表 5），冷却与假死冷却一致
+      .fatalDamagePriority(20)
+      .fatalDamageCooldown(COOLDOWN)
       .script(ID)
   })
 
@@ -111,114 +113,89 @@
       }
       W.src = ctx.damageSource()
       W.dmg = ctx.damage()
+      try { W.p.persistentData.putFloat('naicTomeLastDmg', W.dmg) } catch (e0b) {}
       dbg('非致死？dmg=' + W.dmg + ' hp=' + W.p.getHealth())
       if (W.dmg < W.p.getHealth()) return
 
-      // 免死让路，两类分开判：
-      //   1) 自动免死类：身上有 #naic:death_guard_curios 里的饰品，无条件让路（由标签维护，不写死 id）
-      //   2) 自家挡灾（naic:yunjuxian）：只在挡灾冷却就绪时让路。
-      //      global.naicSaveCd 只在佩戴时更新，摘下后不会自己清，
-      //      所以必须先确认护符在身上，否则会读到过时的 cd=0 而一直让路。
-      W.t_auto = false
-      W.t_hasCharm = false
-      try {
-        W.t_inv = $CuriosApi.getCuriosInventory(W.p)
-        if (W.t_inv.isPresent()) {
-          W.t_eq = W.t_inv.get().getEquippedCurios()
-          for (W.t_i = 0; W.t_i < W.t_eq.getSlots(); W.t_i++) {
-            W.t_stack = W.t_eq.getStackInSlot(W.t_i)
-            if (W.t_stack === null || W.t_stack.isEmpty()) continue
-            if (W.t_stack.hasTag('naic:death_guard_curios')) {
-              W.t_auto = true
-              break
-            }
-            if (CuriosUtils.itemId(W.t_stack) === 'naic:yunjuxian') W.t_hasCharm = true
-          }
-        }
-      } catch (e) {
-        console.warn('[naic_tome] 扫描免死饰品失败：' + e)
-      }
-      if (W.t_auto) {
-        dbg('有自动免死饰品，手册让路')
-        return
-      }
-      if (W.t_hasCharm) {
-        try {
-          W.t_key = W.p.uuid.toString()
-          W.t_saveCd = global.naicSaveCd ? global.naicSaveCd[W.t_key] : undefined
-          if (W.t_saveCd !== undefined && W.t_saveCd <= 0) {
-            dbg('挡灾可用，手册让路')
-            return
-          }
-        } catch (e) {}
-      }
+      // 致死这一下不在这里拦：交给 onFatalDamage，由框架按 fatalDamagePriority 决定谁接
+      return
+    },
 
-      if (fatalSource(W.src)) {
-        W.s.died = true
-        return
-      }
+  // 免死：框架按 fatalDamagePriority 从高到低问，返回要恢复的血量；null 表示让路
+  onFatalDamage(ctx) {
+    var p = ctx.entity()
+    if (!p) return null
+    W.p = p
+    W.s = st(p)
+    W.src = ctx.damageSource()
 
-      // 假死冷却：90 秒内不再接第二次致命伤（之前漏了这个判断）
-      if (W.s.cd > 0) return
+    if (fatalSource(W.src)) {
+      W.s.died = true
+      return null
+    }
+    // 假死冷却：90 秒内不再接第二次致命伤（框架侧也有冷却，这里是双保险）
+    if (W.s.cd > 0) return null
 
-      W.food = W.p.getFoodData()
-      W.sat = W.food.getSaturationLevel()
-      W.lvl = W.food.getFoodLevel()
-      W.max = W.p.getMaxHealth()
-      W.avail = W.sat + W.lvl + Math.max(0, W.max - 1)
-      dbg('结算 亏欠=' + W.dmg + ' 饱和=' + W.sat + ' 饱食=' + W.lvl + ' 最大生命=' + W.max + ' 可抵扣=' + W.avail)
-      if (W.avail < W.dmg) {
-        console.info('[naic_tome] 亏欠 ' + W.dmg + ' 超过可抵扣 ' + W.avail + '，直接死')
-        W.s.died = true
-        return
-      }
+    W.dmg = p.persistentData.getFloat('naicTomeLastDmg').orElse(0)
+    if (!(W.dmg > 0)) W.dmg = p.getMaxHealth()
 
-      W.debt = W.dmg
-      W.take = Math.min(W.sat, W.debt)
-      W.debt = W.debt - W.take
-      W.food.setSaturation(W.sat - W.take)
-      W.take2 = Math.min(W.lvl, W.debt)
-      W.debt = W.debt - W.take2
-      W.food.setFoodLevel(W.lvl - W.take2)
-      if (W.debt > 0) {
-        W.s.scar = W.s.scar + W.debt
-        scarApply(W.p, W.s.scar)
+    // 先判断扣不扣得起：扣不起就让路，不产生任何副作用
+    W.food = p.getFoodData()
+    W.sat = W.food.getSaturationLevel()
+    W.lvl = W.food.getFoodLevel()
+    W.max = p.getMaxHealth()
+    W.avail = W.sat + W.lvl + Math.max(0, W.max - 1)
+    if (W.avail < W.dmg) {
+      console.info('[naic_tome] 亏欠 ' + W.dmg + ' 超过可抵扣 ' + W.avail + '，直接死')
+      W.s.died = true
+      return null
+    }
+
+    // 1.3.7：副作用进成功回调，只有免死真正生效才扣债、挂伤痕、写冷却
+    return CurioEffects.preventDeath(1, after => {
+      var target = after.entity()
+      if (!target) return
+      var food = target.getFoodData()
+      var sat = food.getSaturationLevel()
+      var lvl = food.getFoodLevel()
+      var debt = W.dmg
+      var take = Math.min(sat, debt)
+      debt = debt - take
+      food.setSaturation(sat - take)
+      var take2 = Math.min(lvl, debt)
+      debt = debt - take2
+      food.setFoodLevel(lvl - take2)
+      if (debt > 0) {
+        W.s.scar = W.s.scar + debt
+        scarApply(target, W.s.scar)
       }
 
       W.s.feign = FEIGN_TICKS
       W.s.cd = COOLDOWN
-      // 立即同步给其它免死件（否则最多要等 1 秒的 onTick 才读到）
       try {
-        if (!global.naicFeignCd) global.naicFeignCd = {}
-        global.naicFeignCd[String(W.p.uuid)] = W.s.cd
-      } catch (e2) {}
-      try {
-        W.p.persistentData.putLong('naicFeignUntil', Date.now() + FEIGN_TICKS * 50)
+        target.persistentData.putLong('naicFeignUntil', Date.now() + FEIGN_TICKS * 50)
       } catch (e) {
         console.warn('[naic_tome] 写假死窗口失败：' + e)
       }
-      W.p.setHealth(1)
-      // 假死期间定住：移速 -100%（瞬时修饰符，重生时清零）
       try {
-        W.p.getAttribute($Attr.MOVEMENT_SPEED).addOrUpdateTransientModifier(
+        target.getAttribute($Attr.MOVEMENT_SPEED).addOrUpdateTransientModifier(
           new $Func(HOLD_ID, -1.0, $Op.ADD_MULTIPLIED_TOTAL))
-      } catch (e) {
-        console.warn('[naic_tome] 定身修饰符失败：' + e)
+      } catch (e3) {
+        console.warn('[naic_tome] 定身修饰符失败：' + e3)
       }
       try {
-        W.p.addEffect(new $PotionEffect($MobEffects.SLOWNESS, FEIGN_TICKS + 20, 6))
-        W.p.addEffect(new $PotionEffect($MobEffects.BLINDNESS, FEIGN_TICKS + 20, 0))
-        W.p.addEffect(new $PotionEffect($MobEffects.WEAKNESS, FEIGN_TICKS + 20, 0))
-      } catch (e) {
-        console.warn('[naic_tome] 假死效果施加失败：' + e)
+        target.addEffect(new $PotionEffect($MobEffects.SLOWNESS, FEIGN_TICKS + 20, 6))
+        target.addEffect(new $PotionEffect($MobEffects.BLINDNESS, FEIGN_TICKS + 20, 0))
+        target.addEffect(new $PotionEffect($MobEffects.WEAKNESS, FEIGN_TICKS + 20, 0))
+      } catch (e4) {
+        console.warn('[naic_tome] 假死效果施加失败：' + e4)
       }
       try {
-        W.p.sendOverlayMessage($Comp.literal('你倒下了，身体正在再生（10 秒）').withColor(0xAA0000))
-      } catch (e) {}
+        target.sendOverlayMessage($Comp.literal('你倒下了，身体正在再生（10 秒）').withColor(0xAA0000))
+      } catch (e5) {}
       dbg('进入假死 亏欠=' + W.dmg + ' 伤痕=' + W.s.scar)
-      return CurioEffects.multiplyDamage(0)
-    },
-
+    })
+  },
     onTick(ctx) {
       W.p = ctx.entity()
       W.s = st(W.p)
@@ -240,10 +217,6 @@
         W.s.cd = W.s.cd - 20
       }
       // 给别的免死件读：假死冷却（<=0 表示可接）
-      try {
-        if (!global.naicFeignCd) global.naicFeignCd = {}
-        global.naicFeignCd[String(W.p.uuid)] = W.s.cd
-      } catch (e) {}
 
       if (W.s.feign > 0) {
         W.s.feign = W.s.feign - 20

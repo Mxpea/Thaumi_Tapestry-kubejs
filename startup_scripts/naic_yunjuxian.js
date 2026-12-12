@@ -420,18 +420,21 @@ CurioScripts.define('naic:yunjuxian', {
       }
     } catch (e) {
     }
-    try {
-    } catch (e) {}
     if (ctx.damageSource().is($FnDamageTypeTags.BYPASSES_INVULNERABILITY)) return
     W.d_amount = ctx.damage()
     // 举盾 / 招架的减伤在 naic_parry.js 的 EntityEvents.beforeHurt 里结算。
     // 这里只管挡灾与明态的 25% 免伤。
+    try { W.d_p.persistentData.putFloat('naicYunHpBefore', W.d_p.getHealth()) } catch (e0) {}
     if (W.d_s.cd <= 0) {
       W.d_hp = W.d_p.getHealth() + W.d_p.getAbsorptionAmount()
       W.d_lethal = W.d_amount >= W.d_hp
       W.d_heavy = W.d_amount >= W.d_p.getMaxHealth() * 0.5
-      if (W.d_lethal || W.d_heavy) {
+      // 致死那一下交给 onFatalDamage（统一免死），这里只处理半血以上的重击
+      if (W.d_lethal) return
+      if (W.d_heavy) {
         W.d_s.cd = SAVE_COOLDOWN_TICKS
+        // 同步框架冷却，保证 Tooltip 与脚本一致（1.3.7 接口）
+        try { ctx.setFatalDamageCooldown(SAVE_COOLDOWN_TICKS) } catch (e9) {}
         W.d_s.lock = LOCK_TICKS
         W.d_s.dark = DARK_TICKS_TO_SWITCH
         say(W.d_p, '真是不小心啊，笨蛋', 0xAA0000)
@@ -444,6 +447,34 @@ CurioScripts.define('naic:yunjuxian', {
     }
   },
 
+  // 免死：框架按 fatalDamagePriority 从高到低问，返回要恢复的血量；null 表示让路
+  onFatalDamage(ctx) {
+    var p = ctx.entity()
+    if (!p) return null
+    W.d_p = p
+    W.d_s = st(p)
+    if (W.d_s.cd > 0) return null
+    // 假死窗口内不抢：交给手册，避免误读假死前残留的血量快照
+    try {
+      var feign = p.persistentData.getLong('naicFeignUntil').orElse(0)
+      if (feign > Date.now()) return null
+    } catch (e0) {}
+
+    var hpWant = p.persistentData.getFloat('naicYunHpBefore').orElse(0)
+    if (!(hpWant > 1)) hpWant = 1
+    hpWant = Math.min(hpWant, p.getMaxHealth())
+
+    // 1.3.7：副作用进成功回调
+    return CurioEffects.preventDeath(hpWant, after => {
+      var target = after.entity()
+      if (!target) return
+      W.d_s.cd = SAVE_COOLDOWN_TICKS
+      W.d_s.lock = LOCK_TICKS
+      W.d_s.dark = DARK_TICKS_TO_SWITCH
+      say(target, '真是不小心啊，笨蛋', 0xAA0000)
+      target.invulnerableTime = 30
+    })
+  },
   modifyOutgoingDamage(ctx) {
     W.o_s = st(ctx.entity())
     if (currentForm(W.o_s) === 'naic') return CurioEffects.multiplyDamage(1.05)

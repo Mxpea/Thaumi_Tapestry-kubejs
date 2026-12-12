@@ -119,12 +119,15 @@ StartupEvents.registry('item', event => {
     .holdTooltip('shift', naicTitle,
       naicDetail(naicColors.defense, '护体', '受伤 -25%，护甲 +5，韧性 +5。'),
       naicDetail(naicColors.flight, '明态', '移速 +10%，25% 免疫伤害，自然回复 ×2。'),
-      naicDetail(naicColors.revival, '挡灾', '每 120 秒抵挡一次重击，并锁定暗态 60 秒。'),
+      naicDetail(naicColors.revival, '挡灾', '每 120 秒抵挡一次致命伤害或半血以上的重击，并锁定暗态 60 秒。'),
       naicDetail(naicColors.attack, '暗态', '攻击 +5，攻速 +10%，增伤 5%，触及 +2。'),
       naicDetail(naicColors.attack, '噬取', '吸血 25%+1；处决生命低于 10% 的目标（boss 5%）。'),
       naicDetail(naicColors.synergy, '运视', '50 格内生物描边，明态白、暗态紫。'),
       naicDetail(naicColors.synergy, '代价', '生物察觉 -75%，最大生命 -10%。'),
       naicDetail(naicColors.flight, '凝武', '按 V 凝出巨剪 / 镰刀，再按 V 收回；右键举盾、招架。'))
+    // 统一免死：优先级 30（最高），冷却与挡灾一致（120 秒）
+    .fatalDamagePriority(30)
+    .fatalDamageCooldown(2400)
     .script('naic:yunjuxian')
     .activeSkillCooldown(1)
 
