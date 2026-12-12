@@ -4,5 +4,8 @@
   "item.naic.shouqi": "Scythe \"Shouqi\"",
   "item.naic.dead_tome": "Necromantic Codex",
   "item.naic.transcript": "Borrowed Transcript",
-  "item.naic.strain": "Necrotic Strain"
+  "item.naic.strain": "Necrotic Strain",
+  "item.naic.bound_time_bell": "The Bound-Time Bell",
+  "item.naic.stuck_watch": "The Stopped Watch",
+  "death.attack.naic.clock_stop": "%1$s's heart stopped at that moment"
 }
