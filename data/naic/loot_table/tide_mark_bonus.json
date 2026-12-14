@@ -1,0 +1,34 @@
+{
+  "type": "minecraft:fishing",
+  "pools": [
+    {
+      "rolls": 1.0,
+      "entries": [
+        {
+          "type": "minecraft:loot_table",
+          "value": "naic:tide_bonus_common",
+          "weight": 70,
+          "quality": -2
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "naic:tide_bonus_uncommon",
+          "weight": 25,
+          "quality": 0
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "naic:tide_bonus_rare",
+          "weight": 4,
+          "quality": 2
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "naic:tide_bonus_epic",
+          "weight": 1,
+          "quality": 1
+        }
+      ]
+    }
+  ]
+}

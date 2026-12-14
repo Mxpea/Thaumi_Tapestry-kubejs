@@ -8,5 +8,7 @@
   "item.naic.stuck_watch": "卡住的表",
   "death.attack.naic.clock_stop": "%1$s 的心脏停在了那一刻",
   "item.naic.bound_time_bell": "缚时之钟",
-  "item.naic.eternal_metal_ingot": "永恒金属锭"
+  "item.naic.eternal_metal_ingot": "永恒金属锭",
+  "item.naic.tide_mark": "潮信",
+  "item.naic.salvage_ingot": "拾遗锭"
 }
