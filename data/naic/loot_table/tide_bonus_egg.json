@@ -1,0 +1,32 @@
+{
+  "type": "minecraft:fishing",
+  "pools": [
+    {
+      "rolls": 1.0,
+      "entries": [
+        { "type": "minecraft:item", "name": "anvilcraft:plutonium_nugget", "weight": 10 },
+        { "type": "minecraft:item", "name": "anvilcraft:uranium_nugget", "weight": 10 },
+        { "type": "minecraft:item", "name": "anvilcraft:tungsten_nugget", "weight": 10 },
+        { "type": "minecraft:item", "name": "anvilcraft:enchanted_gold_ingot", "weight": 10 },
+        { "type": "minecraft:item", "name": "minecraft:netherite_scrap", "weight": 10 },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:book",
+          "weight": 5,
+          "functions": [
+            { "function": "minecraft:enchant_randomly", "options": "minecraft:binding_curse" }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:book",
+          "weight": 5,
+          "functions": [
+            { "function": "minecraft:enchant_randomly", "options": "minecraft:vanishing_curse" }
+          ]
+        },
+        { "type": "minecraft:item", "name": "botania:elementium_nugget", "weight": 10 }
+      ]
+    }
+  ]
+}
