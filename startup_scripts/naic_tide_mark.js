@@ -1,4 +1,4 @@
-// naic_tide_mark.js — 潮信（中期通用饰品槽（curio）饰品，naic 命名空间）
+// naic_tide_mark.js — 潮信（中期项链饰品，naic 命名空间）
 // 把整套海王甲压缩成一件；钓鱼战利品额外产出见 server_scripts/naic_tide_mark_loot.js 与 LootJS
 // 效果：水下呼吸、水下夜视、游泳加速、水中缓慢下坠（仅在水中生效，离水即清）
 (function () {
@@ -62,7 +62,7 @@
 
   StartupEvents.registry('item', event => {
     event.create(ID, 'kubecurios:curio')
-      .slot('curio')
+      .slot('necklace')
       .displayName('潮信')
       .parentModel('minecraft:item/generated')
       .texture('naic:item/tide_mark')
