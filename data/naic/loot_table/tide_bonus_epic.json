@@ -5,6 +5,7 @@
       "rolls": 1.0,
       "entries": [
         { "type": "minecraft:item", "name": "thaumaturge:loot_bag_rare", "weight": 10 },
+        { "type": "minecraft:item", "name": "anvilcraft:royal_steel_nugget", "weight": 10 },
         { "type": "minecraft:item", "name": "anvilcraft:cursed_gold_nugget", "weight": 10 },
         { "type": "minecraft:item", "name": "anvilcraft:enchanted_gold_nugget", "weight": 10 }
       ]
