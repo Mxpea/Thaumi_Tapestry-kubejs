@@ -29,18 +29,6 @@
           "quality": 0
         }
       ]
-    },
-    {
-      "rolls": 1.0,
-      "conditions": [
-        { "condition": "minecraft:random_chance", "chance": 0.005 }
-      ],
-      "entries": [
-        {
-          "type": "minecraft:loot_table",
-          "value": "naic:tide_bonus_egg"
-        }
-      ]
     }
   ]
 }
