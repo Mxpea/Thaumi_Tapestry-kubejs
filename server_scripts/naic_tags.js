@@ -7,6 +7,7 @@
 ServerEvents.tags('item', event => {
   event.add('curios:charm', 'naic:yunjuxian')
   event.add('curios:back', 'naic:dead_tome')
+  event.add('curios:necklace', 'naic:tide_mark')
 
   // shears 类型会自动把巨剪塞进 c:tools/shear；但铁砧工艺的「八合一」多功能工具配方
   // 正是拿 #c:tools/shear 当输入并把 8 个输入的附魔合并进产物 —— 凝武是免费召的，
