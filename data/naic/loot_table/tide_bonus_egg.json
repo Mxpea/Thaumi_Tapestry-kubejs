@@ -7,7 +7,7 @@
         { "type": "minecraft:item", "name": "anvilcraft:plutonium_nugget", "weight": 10 },
         { "type": "minecraft:item", "name": "anvilcraft:uranium_nugget", "weight": 10 },
         { "type": "minecraft:item", "name": "anvilcraft:tungsten_nugget", "weight": 10 },
-        { "type": "minecraft:item", "name": "anvilcraft:enchanted_gold_ingot", "weight": 10 },
+        { "type": "minecraft:item", "name": "minecraft:enchanted_golden_apple", "weight": 10 },
         { "type": "minecraft:item", "name": "minecraft:netherite_scrap", "weight": 10 },
         {
           "type": "minecraft:item",
