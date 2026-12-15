@@ -17,7 +17,7 @@
 
   // 单行文字 + 颜色（italic 为 true 时斜体，用作风味文案）
   function styled(text, color, italic) {
-    const comp = $Component.literal(text).withColor(color)
+    var comp = $Component.literal(text).withColor(color)
     return comp.setStyle(comp.getStyle().withItalic(italic === true))
   }
 
@@ -71,7 +71,7 @@
       .activeSkillCooldown(1500)
       // 卸下戒指时：清理潜行效果和主动隐身，避免永久隐身或残留仇恨状态
       .onUnequip(ctx => {
-        const wearer = ctx.entity()
+        var wearer = ctx.entity()
         if (wearer.entityTags().contains('thiefbell_sneak_fx')) {
           wearer.removeEffect($MobEffects.INVISIBILITY)
           wearer.removeEffect($MobEffects.BLINDNESS)
@@ -83,7 +83,7 @@
           wearer.removeTag('thiefbell_veil_active')
           wearer.removeEffect($MobEffects.INVISIBILITY)
           try {
-            const speedFx = wearer.getEffect($MobEffects.SPEED)
+            var speedFx = wearer.getEffect($MobEffects.SPEED)
             if (speedFx != null && speedFx.getAmplifier() === 1) wearer.removeEffect($MobEffects.SPEED)
           } catch (error) { }
         }
