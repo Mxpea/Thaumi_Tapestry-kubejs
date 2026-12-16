@@ -137,6 +137,7 @@
   StartupEvents.registry('item', event => {
     event.create(ID, 'kubecurios:curio')
       .slot('hands')
+      .armor(2)
       .displayName('园艺护手')
       .parentModel('minecraft:item/generated')
       .texture('naic:item/gardening_gloves')
