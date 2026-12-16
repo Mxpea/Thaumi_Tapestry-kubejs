@@ -1,6 +1,7 @@
 // naic_gardening_gloves.js — 园艺护手（naic 命名空间，手部槽）
 // 被动：破坏神秘花时额外掉同色花瓣（server_scripts/naic_gardening_gloves_petal.js）
 // 主动（V）：对准草/泥土 -> 撒花肥；对准作物/树苗 -> 骨粉催熟；物品优先，没有则扣 300 魔力
+// 效果直接调用原版骨粉 / 植物魔法花肥物品的 useOn，避免手写效果与本体不一致
 (function () {
 
   const $Rarity = Java.loadClass('net.minecraft.world.item.Rarity')
@@ -10,30 +11,18 @@
   const $ClipBlock = Java.loadClass('net.minecraft.world.level.ClipContext$Block')
   const $ClipFluid = Java.loadClass('net.minecraft.world.level.ClipContext$Fluid')
   const $HitResultType = Java.loadClass('net.minecraft.world.phys.HitResult$Type')
-  const $BoneMealItem = Java.loadClass('net.minecraft.world.item.BoneMealItem')
   const $BonemealableBlock = Java.loadClass('net.minecraft.world.level.block.BonemealableBlock')
   const $SoilHelper = Java.loadClass('velrondevs.botania.common.helper.SoilHelper')
   const $ManaItemHandler = Java.loadClass('velrondevs.botania.api.mana.ManaItemHandler')
   const $BuiltInRegistries = Java.loadClass('net.minecraft.core.registries.BuiltInRegistries')
   const $Identifier = Java.loadClass('net.minecraft.resources.Identifier')
-  const $BlockPos = Java.loadClass('net.minecraft.core.BlockPos')
+  const $InteractionHand = Java.loadClass('net.minecraft.world.InteractionHand')
+  const $UseOnContext = Java.loadClass('net.minecraft.world.item.context.UseOnContext')
 
   const ID = 'naic:gardening_gloves'
   const SKILL = 'naic:gardening_gloves_skill'
   const MANA_COST = 300
   const RANGE = 5.0
-  const COLORS = ['white', 'orange', 'magenta', 'light_blue', 'yellow', 'lime', 'pink', 'gray',
-    'light_gray', 'cyan', 'purple', 'blue', 'brown', 'green', 'red', 'black']
-
-  // 16 色神秘花方块
-  var FLOWERS = {}
-  var ci
-  for (ci = 0; ci < COLORS.length; ci++) {
-    try {
-      var fb = $BuiltInRegistries.BLOCK.getValue($Identifier.parse('botania:' + COLORS[ci] + '_mystical_flower'))
-      if (fb) FLOWERS[COLORS[ci]] = fb
-    } catch (eB) {}
-  }
 
   function itemIdOf(stack) {
     try { return String($BuiltInRegistries.ITEM.getKey(stack.getItem())) } catch (e0) { return '' }
@@ -59,49 +48,18 @@
     } catch (e2) { return false }
   }
 
-  function growBoneMeal(level, pos, dir) {
+  // 借用主手模拟一次「手持该物品右键目标方块」，用完立刻把手上的东西换回
+  function useItemOn(pl, itemId, hit) {
+    var saved = null
+    try { saved = pl.getMainHandItem().copy() } catch (e3) { return }
     try {
-      var stack = Item.of('minecraft:bone_meal')
-      if ($BoneMealItem.growCrop(stack, level, pos)) return true
-      if ($BoneMealItem.growWaterPlant(stack, level, pos, dir)) return true
-    } catch (e3) {}
-    return false
-  }
-
-  // 简化版花肥：以目标为中心 7x5x7 找「上方是空气、下方是土」的位置，随机放 5~7 朵随机颜色神秘花
-  function growFlowers(level, center) {
-    var list = []
-    var dx, dy, dz
-    for (dx = -3; dx <= 3; dx++) {
-      for (dy = -2; dy <= 2; dy++) {
-        for (dz = -3; dz <= 3; dz++) {
-          var p = new $BlockPos(center.getX() + dx, center.getY() + dy, center.getZ() + dz)
-          if (!level.isEmptyBlock(p)) continue
-          try {
-            if (!$SoilHelper.isDirtLike(level.getBlockState(p.below()))) continue
-          } catch (e4) { continue }
-          list.push(p)
-        }
-      }
+      pl.setItemInHand($InteractionHand.MAIN_HAND, Item.of(itemId))
+      var useCtx = new $UseOnContext(pl, $InteractionHand.MAIN_HAND, hit)
+      pl.getMainHandItem().getItem().useOn(useCtx)
+    } catch (e4) {
+      console.warn('[naic-gloves] 使用 ' + itemId + ' 失败: ' + e4)
     }
-    if (list.length === 0) return false
-    var n = 5 + Math.floor(Math.random() * 3)
-    var placed = 0
-    for (var t = 0; t < n && list.length > 0; t++) {
-      var idx = Math.floor(Math.random() * list.length)
-      var pos = list[idx]
-      list.splice(idx, 1)
-      if (!level.isEmptyBlock(pos)) continue
-      try {
-        if (!$SoilHelper.isDirtLike(level.getBlockState(pos.below()))) continue
-      } catch (e5) { continue }
-      var color = COLORS[Math.floor(Math.random() * COLORS.length)]
-      var blk = FLOWERS[color]
-      if (!blk) continue
-      level.setBlockAndUpdate(pos, blk.defaultBlockState())
-      placed++
-    }
-    return placed > 0
+    try { pl.setItemInHand($InteractionHand.MAIN_HAND, saved) } catch (e5) {}
   }
 
   CurioScripts.define(SKILL, {
@@ -125,11 +83,11 @@
       if (isCrop) {
         // 骨粉优先，没物品扣魔力
         if (!takeItem(pl, 'minecraft:bone_meal') && !payMana(pl)) return
-        growBoneMeal(level, pos, hit.getDirection())
+        useItemOn(pl, 'minecraft:bone_meal', hit)
       } else if (isSoil) {
         // 花肥优先，没物品扣魔力
         if (!takeItem(pl, 'botania:fertilizer') && !payMana(pl)) return
-        growFlowers(level, pos)
+        useItemOn(pl, 'botania:fertilizer', hit)
       }
     }
   })
