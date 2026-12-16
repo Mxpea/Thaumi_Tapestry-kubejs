@@ -1,8 +1,8 @@
 // naic_devils_pact_arrows.js — 与恶魔的盟约：箭矢循环计数、追踪与自伤
 // 每 7 发一轮（戴着时从 0 开始计）：
-//   第 1~6 发：速度 -15%，锁定「离准星最近的非玩家生物」，只对射手高亮
+//   第 1~6 发：速度 -15%，箭伤 +20%，锁定「离准星最近的非玩家生物」，只对射手高亮
 //   第 7 发：锁定射手本人；命中射手时造成 200% 箭伤
-//   目标中途死亡/移除：该箭改而锁定射手（这些箭不翻倍）
+//   目标中途死亡/移除：该箭改而锁定射手（这类箭仍按原来的 +20% 算）
 (function () {
 
   const $CuriosApi = Java.loadClass('top.theillusivec4.curios.api.CuriosApi')
@@ -100,16 +100,14 @@
       var key = String(e.getUUID())
       if (n === 0) {
         // 第 7 发：锁定射手本人（不减速）
-        TRACK.set(key, { arrow: e, owner: owner, seventh: true, target: owner })
+        TRACK.set(key, { arrow: e, owner: owner, seventh: true, target: owner, mult: 2.0 })
       } else {
-        // 第 1~6 发：速度 -15%，找追踪目标
+        // 第 1~6 发：速度 -15%，箭伤 +20%，找追踪目标
         var v = e.getDeltaMovement()
         e.setDeltaMovement(v.x() * 0.85, v.y() * 0.85, v.z() * 0.85)
         var t = pickTarget(owner)
-        if (t) {
-          TRACK.set(key, { arrow: e, owner: owner, seventh: false, target: t })
-          glow(owner, t)
-        }
+        TRACK.set(key, { arrow: e, owner: owner, seventh: false, target: t, mult: 1.2 })
+        if (t) glow(owner, t)
       }
     } catch (e7) {}
   })
@@ -131,24 +129,31 @@
           return
         }
         // 目标死亡 / 被移除 -> 改为锁定射手本人
-        if (st.target !== st.owner && (!st.target || !st.target.isAlive() || st.target.isRemoved())) {
-          unglow(st.owner, st.target)
-          st.target = st.owner
+        if (st.target) {
+          if (st.target !== st.owner && (!st.target.isAlive() || st.target.isRemoved())) {
+            unglow(st.owner, st.target)
+            st.target = st.owner
+          }
+          steer(arrow, st.target)
         }
-        steer(arrow, st.target)
       } catch (e8) {}
     })
   })
 
-  // 第 7 发命中射手时，200% 箭伤
+  // 箭伤倍率：第 1~6 发 +20%；第 7 发只对射手本人 200%
   EntityEvents.beforeHurt(event => {
     try {
       var de = event.source.getDirectEntity()
       if (!(de instanceof $AbstractArrow)) return
       var st = TRACK.get(String(de.getUUID()))
-      if (!st || !st.seventh) return
-      if (String(event.entity.getUUID()) !== String(st.owner.getUUID())) return
-      event.setDamage(Number(event.getDamage()) * 2)
+      if (!st) return
+      var dmg = Number(event.getDamage())
+      if (st.seventh) {
+        if (String(event.entity.getUUID()) !== String(st.owner.getUUID())) return
+        event.setDamage(dmg * 2)
+      } else {
+        event.setDamage(dmg * 1.2)
+      }
     } catch (e9) {}
   })
 

@@ -18,7 +18,7 @@
       .texture('naic:item/devils_pact')
       .component($DC.RARITY, $Rarity.RARE)
       .tooltip($Comp.literal('【契约】').withColor(0xff7a5c)
-        .append($Comp.literal('你射出的箭每 7 发一轮：前 6 发速度 -15%，追踪准星最近的敌人；第 7 发锁定你自己，造成 200% 箭伤。').withColor(0xe5e9f2)))
+        .append($Comp.literal('你射出的箭每 7 发一轮：前 6 发速度 -15%、箭伤 +20%，追踪准星最近的敌人；第 7 发锁定你自己，造成 200% 箭伤。').withColor(0xe5e9f2)))
       .tooltip($Comp.literal('【代价】').withColor(0xff7a5c)
         .append($Comp.literal('被你锁定的目标中途死亡时，箭会改而追你。').withColor(0xe5e9f2)))
       .onEquip(ctx => {
@@ -28,6 +28,15 @@
           if (p) p.persistentData.putInt(COUNT_KEY, 0)
         } catch (e) {}
       })
+  })
+
+  // 前置材料：子弹（注魔台合成，中央炼金黄铜 + 火药）
+  StartupEvents.registry('item', event => {
+    event.create('naic:devil_bullet')
+      .displayName('子弹')
+      .parentModel('minecraft:item/generated')
+      .texture('naic:item/devil_bullet')
+      .component($DC.RARITY, $Rarity.UNCOMMON)
   })
 
   console.info('[naic] 与恶魔的盟约注册完成：naic:devils_pact')
