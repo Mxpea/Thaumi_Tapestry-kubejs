@@ -124,6 +124,12 @@
           TRACK.delete(key)
           return
         }
+        // 插进方块后速度被清空：停止追踪并清掉高亮
+        if (arrow.tickCount > 2 && arrow.getDeltaMovement().lengthSqr() < 1e-4) {
+          if (st.target && st.target !== st.owner) unglow(st.owner, st.target)
+          TRACK.delete(key)
+          return
+        }
         // 目标死亡 / 被移除 -> 改为锁定射手本人
         if (st.target !== st.owner && (!st.target || !st.target.isAlive() || st.target.isRemoved())) {
           unglow(st.owner, st.target)
