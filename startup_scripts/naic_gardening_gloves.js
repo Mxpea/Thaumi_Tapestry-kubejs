@@ -80,14 +80,14 @@
       var isSoil = false
       try { isSoil = $SoilHelper.isDirtLike(state) } catch (e7) { isSoil = false }
 
-      if (isCrop) {
-        // 骨粉优先，没物品扣魔力
-        if (!takeItem(pl, 'minecraft:bone_meal') && !payMana(pl)) return
-        useItemOn(pl, 'minecraft:bone_meal', hit)
-      } else if (isSoil) {
-        // 花肥优先，没物品扣魔力
+      if (isSoil) {
+        // 草/泥土（包括会骨粉长草的草方块）优先走花肥
         if (!takeItem(pl, 'botania:fertilizer') && !payMana(pl)) return
         useItemOn(pl, 'botania:fertilizer', hit)
+      } else if (isCrop) {
+        // 其余可骨粉方块（作物/树苗等）才走骨粉
+        if (!takeItem(pl, 'minecraft:bone_meal') && !payMana(pl)) return
+        useItemOn(pl, 'minecraft:bone_meal', hit)
       }
     }
   })
