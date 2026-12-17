@@ -185,7 +185,7 @@
       if (n === 0) {
         // 第 7 发：锁定射手本人（不减速）；清掉 owner 让这箭能命中射手
         try { e.setOwner(null) } catch (eOwn) {}
-        TRACK.set(key, { arrow: e, owner: owner, seventh: true, target: owner, mult: 2.0, speed: baseSpeed })
+        TRACK.set(key, { arrow: e, owner: owner, seventh: true, target: owner, mult: 5.0, speed: baseSpeed })
       } else {
         // 第 1~6 发：速度 -15%，箭伤 +20%，找追踪目标
         e.setDeltaMovement(e.getDeltaMovement().scale(0.85))
@@ -249,7 +249,7 @@
       var dmg = Number(event.getDamage())
       if (st.seventh) {
         if (String(event.entity.uuid) !== String(st.owner.uuid)) return
-        event.setDamage(dmg * 2)
+        event.setDamage(dmg * 5)
       } else {
         event.setDamage(dmg * 1.2)
       }
