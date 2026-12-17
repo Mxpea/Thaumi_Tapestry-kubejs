@@ -19,6 +19,7 @@
   const RANGE = 32.0
   const GLOW_KEY = 'naic:devils_pact'
   const GLOW_RGB = 0xff3333
+  const GLOW_LIFE = 40   // 与双生同款配置：每次续 2 秒，跟随追踪刷新，避免掉帧闪
 
   // 箭 UUID -> { arrow, owner, seventh, target }
   const TRACK = new Map()
@@ -33,7 +34,7 @@
   }
 
   function glow(owner, target) {
-    try { CuriosUtils.setEntityGlow(owner, target, GLOW_RGB, 0, GLOW_KEY) } catch (e1) {}
+    try { CuriosUtils.setEntityGlow(owner, target, GLOW_RGB, GLOW_LIFE, GLOW_KEY) } catch (e1) {}
   }
   function unglow(owner, target) {
     try { CuriosUtils.clearEntityGlow(owner, target, GLOW_KEY) } catch (e2) {}
@@ -135,6 +136,8 @@
             st.target = st.owner
           }
           steer(arrow, st.target)
+          // 每 5 tick 续一次高亮（跟双生一样的刷新节奏）
+          if (st.target !== st.owner && arrow.tickCount % 5 === 0) glow(st.owner, st.target)
         }
       } catch (e8) {}
     })
