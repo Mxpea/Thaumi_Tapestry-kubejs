@@ -1,11 +1,11 @@
 // naic_devils_pact_arrows.js — 与恶魔的盟约：箭矢循环计数、追踪与自伤
-// 每 7 发一轮（戴着时从 0 开始计）：
-//   第 1~6 发：速度 -15%，箭伤 +20%，锁定「离准星最近的非玩家生物」，只对射手高亮
-//   第 7 发：锁定射手本人；命中射手时造成 200% 箭伤
-//   目标中途死亡/移除：该箭改而锁定射手（这类箭仍按原来的 +20% 算）
+// 每 7 发一轮（佩戴时从 0 开始计）：
+//   第 1~6 发：速度 -15%，箭伤 +20%，自动锁定准星最近的生物（只对射手高亮）
+//   第 7 发：锁定射手本人，命中 200% 箭伤
+//   目标中途死亡/移除：该箭改而锁定射手（保持 +20%）
+// 佩戴判断用 curio onTick 写入 persistentData 的时间戳（naicPactOn），不依赖 CuriosApi 查询
 (function () {
 
-  const $CuriosApi = Java.loadClass('top.theillusivec4.curios.api.CuriosApi')
   const $BuiltInRegistries = Java.loadClass('net.minecraft.core.registries.BuiltInRegistries')
   const $Identifier = Java.loadClass('net.minecraft.resources.Identifier')
   const $AbstractArrow = Java.loadClass('net.minecraft.world.entity.projectile.arrow.AbstractArrow')
@@ -19,25 +19,24 @@
 
   const ITEM_ID = 'naic:devils_pact'
   const COUNT_KEY = 'naicPactCount'
+  const ON_KEY = 'naicPactOn'
   const RANGE = 32.0
   const GLOW_KEY = 'naic:devils_pact'
   const PREVIEW_KEY = 'naic:devils_pact_preview'
   const GLOW_RGB = 0xff3333
-  const GLOW_LIFE = 40   // 与双生同款配置：每次续 2 秒，跟随追踪刷新，避免掉帧闪
+  const GLOW_LIFE = 40   // 与双生同款配置：每次续 2 秒，持续刷新避免掉帧闪
 
-  // 箭 UUID -> { arrow, owner, seventh, target, mult }
+  // 箭 UUID -> { arrow, owner, seventh, target, mult, speed }
   const TRACK = new Map()
-  // 拉弓预览：玩家 UUID -> 当前准星锁定的目标
+  // 拉弓预览：玩家 UUID -> { entity, id }
   const PREVIEW = new Map()
   const PREVIEW_SELF = new Set()
   var previewClock = 0
 
   function wearing(p) {
     try {
-      var inv = $CuriosApi.getCuriosInventory(p)
-      if (inv.isEmpty()) return false
-      var item = $BuiltInRegistries.ITEM.getValue($Identifier.parse(ITEM_ID))
-      return item != null && inv.get().isEquipped(item)
+      var on = p.persistentData.getLong(ON_KEY).orElse(0)
+      return on > 0 && Date.now() - on <= 2500
     } catch (e0) { return false }
   }
 
@@ -85,79 +84,85 @@
     } catch (e3) { return null }
   }
 
-  function steer(arrow, target) {
+  function steer(arrow, target, speed) {
     try {
       var c = target.getBoundingBox().getCenter()
       var p = new $Vec3(arrow.getX(), arrow.getY(), arrow.getZ())
       var d = c.subtract(p)
-      var len = d.length()
-      if (!(len > 0.001)) return
-      var sp = arrow.getDeltaMovement().length()
+      var dist = d.length()
+      if (!(dist > 0.001)) return
+      var sp = speed
       if (!(sp > 0.05)) sp = 0.5
-      arrow.setDeltaMovement(d.scale(sp / len))
+      // 预判：按飞行时间把目标当前速度算进去（最多提前 10 tick，系数 0.9）
+      var tv = target.getDeltaMovement()
+      var t = dist / sp
+      if (t > 10) t = 10
+      var aim = c.add(tv.scale(t * 0.9))
+      var dd = aim.subtract(p)
+      var len = dd.length()
+      if (!(len > 0.001)) dd = d
+      arrow.setDeltaMovement(dd.scale(sp / len))
     } catch (e4) {}
   }
 
   // 拉弓（弓/弩蓄力）时的目标预览：每 5 tick 重新按准星算一次，只给射手本人高亮
-  function updatePreview(server) {
+  function previewOne(pl) {
     try {
-      var arr = server.players
-      var len = arr.size !== undefined ? arr.size() : arr.length
-      var i, pl, key, old, drawing, it, nextCount, t
-      for (i = 0; i < len; i++) {
-        pl = arr.get ? arr.get(i) : arr[i]
-        key = String(pl.getUUID())
-        old = PREVIEW.get(key)
+      var key = String(pl.uuid)
+      var old = PREVIEW.get(key)
 
-        drawing = false
-        try {
-          if (pl.isUsingItem()) {
-            it = pl.getUseItem().getItem()
-            drawing = (it instanceof $BowItem) || (it instanceof $CrossbowItem)
-          }
-        } catch (e11) {}
-
-        if (!drawing || !wearing(pl)) {
-          if (old) {
-            clearPreviewGlow(pl, old)
-            PREVIEW.delete(key)
-          }
-          PREVIEW_SELF.delete(key)
-          continue
+      var drawing = false
+      try {
+        if (pl.isUsingItem()) {
+          var it = pl.getUseItem().getItem()
+          drawing = (it instanceof $BowItem) || (it instanceof $CrossbowItem)
         }
+      } catch (e11) {}
 
-        nextCount = 0
-        try { nextCount = (pl.persistentData.getInt(COUNT_KEY).orElse(0) + 1) % 7 } catch (e12) {}
+      var isWearing = false
+      try { isWearing = wearing(pl) } catch (e10b) {}
 
-        if (nextCount === 0) {
-          // 下一发是第 7 发：锁定自己
-          if (old) {
-            clearPreviewGlow(pl, old)
-            PREVIEW.delete(key)
-          }
-          if (!PREVIEW_SELF.has(key)) {
-            PREVIEW_SELF.add(key)
-            sendBar(pl, '下一发：锁定你自己')
-          }
-          continue
+      if (!drawing || !isWearing) {
+        if (old) {
+          clearPreviewGlow(pl, old.entity)
+          PREVIEW.delete(key)
         }
         PREVIEW_SELF.delete(key)
-
-        t = pickTarget(pl)
-        if (!t) {
-          if (old) {
-            clearPreviewGlow(pl, old)
-            PREVIEW.delete(key)
-          }
-          continue
-        }
-        if (old !== t) {
-          if (old) clearPreviewGlow(pl, old)
-          PREVIEW.set(key, t)
-          sendBar(pl, '锁定：' + t.getDisplayName().getString())
-        }
-        try { CuriosUtils.setEntityGlow(pl, t, GLOW_RGB, GLOW_LIFE, PREVIEW_KEY) } catch (e13) {}
+        return
       }
+
+      var nextCount = 0
+      try { nextCount = (pl.persistentData.getInt(COUNT_KEY).orElse(0) + 1) % 7 } catch (e12) {}
+
+      if (nextCount === 0) {
+        // 下一发是第 7 发：锁定自己
+        if (old) {
+          clearPreviewGlow(pl, old.entity)
+          PREVIEW.delete(key)
+        }
+        if (!PREVIEW_SELF.has(key)) {
+          PREVIEW_SELF.add(key)
+          sendBar(pl, '下一发：锁定你自己')
+        }
+        return
+      }
+      PREVIEW_SELF.delete(key)
+
+      var t = pickTarget(pl)
+      if (!t) {
+        if (old) {
+          clearPreviewGlow(pl, old.entity)
+          PREVIEW.delete(key)
+        }
+        return
+      }
+      var tid = String(t.uuid)
+      if (!old || old.id !== tid) {
+        if (old) clearPreviewGlow(pl, old.entity)
+        PREVIEW.set(key, { entity: t, id: tid })
+        sendBar(pl, '锁定：' + t.getDisplayName().getString())
+      }
+      try { CuriosUtils.setEntityGlow(pl, t, GLOW_RGB, GLOW_LIFE, PREVIEW_KEY) } catch (e13) {}
     } catch (e14) {}
   }
 
@@ -175,18 +180,20 @@
       n = (n + 1) % 7
       try { owner.persistentData.putInt(COUNT_KEY, n) } catch (e6) {}
 
-      var key = String(e.getUUID())
+      var key = String(e.uuid)
+      var baseSpeed = e.getDeltaMovement().length()
       if (n === 0) {
-        // 第 7 发：锁定射手本人（不减速）
-        TRACK.set(key, { arrow: e, owner: owner, seventh: true, target: owner, mult: 2.0 })
+        // 第 7 发：锁定射手本人（不减速）；清掉 owner 让这箭能命中射手
+        try { e.setOwner(null) } catch (eOwn) {}
+        TRACK.set(key, { arrow: e, owner: owner, seventh: true, target: owner, mult: 2.0, speed: baseSpeed })
       } else {
         // 第 1~6 发：速度 -15%，箭伤 +20%，找追踪目标
-        var v = e.getDeltaMovement()
-        e.setDeltaMovement(v.x() * 0.85, v.y() * 0.85, v.z() * 0.85)
+        e.setDeltaMovement(e.getDeltaMovement().scale(0.85))
         var t = pickTarget(owner)
-        TRACK.set(key, { arrow: e, owner: owner, seventh: false, target: t, mult: 1.2 })
+        TRACK.set(key, { arrow: e, owner: owner, seventh: false, target: t, mult: 1.2, speed: baseSpeed * 0.85 })
         if (t) glow(owner, t)
       }
+
       // 每次射击后在动作栏报数
       var shotNo = n === 0 ? 7 : n
       var nextSelf = ((n + 1) % 7) === 0
@@ -195,8 +202,6 @@
   })
 
   ServerEvents.tick(event => {
-    previewClock = (previewClock + 1) % 5
-    if (previewClock === 0) updatePreview(event.server)
     if (TRACK.size === 0) return
     TRACK.forEach(function (st, key) {
       try {
@@ -218,7 +223,7 @@
             unglow(st.owner, st.target)
             st.target = st.owner
           }
-          steer(arrow, st.target)
+          steer(arrow, st.target, st.speed)
           // 每 5 tick 续一次高亮（跟双生一样的刷新节奏）
           if (st.target !== st.owner && arrow.tickCount % 5 === 0) glow(st.owner, st.target)
         }
@@ -226,16 +231,24 @@
     })
   })
 
+  // 每个服务端玩家每 tick 触发：每 5 tick 算一次拉弓预览
+  PlayerEvents.tick(event => {
+    previewClock = (previewClock + 1) % 5
+    if (previewClock !== 0) return
+    var pl = event.player
+    if (pl) previewOne(pl)
+  })
+
   // 箭伤倍率：第 1~6 发 +20%；第 7 发只对射手本人 200%
   EntityEvents.beforeHurt(event => {
     try {
       var de = event.source.getDirectEntity()
       if (!(de instanceof $AbstractArrow)) return
-      var st = TRACK.get(String(de.getUUID()))
+      var st = TRACK.get(String(de.uuid))
       if (!st) return
       var dmg = Number(event.getDamage())
       if (st.seventh) {
-        if (String(event.entity.getUUID()) !== String(st.owner.getUUID())) return
+        if (String(event.entity.uuid) !== String(st.owner.uuid)) return
         event.setDamage(dmg * 2)
       } else {
         event.setDamage(dmg * 1.2)
@@ -250,7 +263,6 @@
       })
     } catch (e10) {}
     TRACK.clear()
-    // 停服时 KubeCurios 会自行清空描边，这里只清本地状态
     PREVIEW.clear()
     PREVIEW_SELF.clear()
   })

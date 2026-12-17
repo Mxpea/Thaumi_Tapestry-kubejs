@@ -9,6 +9,18 @@
 
   const ID = 'naic:devils_pact'
   const COUNT_KEY = 'naicPactCount'
+  const ON_KEY = 'naicPactOn'
+  const SKILL = 'naic:devils_pact_skill'
+
+  // 把「正在佩戴」写到 persistentData 时间戳：箭矢/预览脚本用这个判断，不依赖 CuriosApi 查询
+  CurioScripts.define(SKILL, {
+    onTick(ctx) {
+      try {
+        var p = ctx.entity()
+        if (p) p.persistentData.putLong(ON_KEY, Date.now())
+      } catch (e0) {}
+    }
+  })
 
   StartupEvents.registry('item', event => {
     event.create(ID, 'kubecurios:curio')
@@ -23,12 +35,22 @@
       .tooltip($Comp.literal('【代价】').withColor(0xff7a5c)
         .append($Comp.literal('被你锁定的目标中途死亡时，箭会改而追你。').withColor(0xe5e9f2)))
       .onEquip(ctx => {
-        // 从佩戴开始计数：每次戴上清零
+        // 从佩戴开始计数：每次戴上清零；同时打上佩戴时间戳
         try {
           var p = ctx.entity()
-          if (p) p.persistentData.putInt(COUNT_KEY, 0)
+          if (p) {
+            p.persistentData.putInt(COUNT_KEY, 0)
+            p.persistentData.putLong(ON_KEY, Date.now())
+          }
         } catch (e) {}
       })
+      .onUnequip(ctx => {
+        try {
+          var p = ctx.entity()
+          if (p) p.persistentData.putLong(ON_KEY, 0)
+        } catch (e) {}
+      })
+      .script(SKILL)
   })
 
   // 前置材料：子弹（注魔台合成，中央炼金黄铜 + 火药）
