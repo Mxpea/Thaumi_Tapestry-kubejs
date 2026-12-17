@@ -17,6 +17,7 @@
       .parentModel('minecraft:item/generated')
       .texture('naic:item/devils_pact')
       .component($DC.RARITY, $Rarity.RARE)
+      .tooltip('魔鬼没有骗你：前六颗，指哪打哪。')
       .tooltip($Comp.literal('【契约】').withColor(0xff7a5c)
         .append($Comp.literal('你射出的箭每 7 发一轮：前 6 发速度 -15%、箭伤 +20%，追踪准星最近的敌人；第 7 发锁定你自己，造成 200% 箭伤。').withColor(0xe5e9f2)))
       .tooltip($Comp.literal('【代价】').withColor(0xff7a5c)
