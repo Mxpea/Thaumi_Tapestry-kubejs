@@ -13,16 +13,24 @@
   const $Player = Java.loadClass('net.minecraft.world.entity.player.Player')
   const $LivingEntity = Java.loadClass('net.minecraft.world.entity.LivingEntity')
   const $Vec3 = Java.loadClass('net.minecraft.world.phys.Vec3')
+  const $BowItem = Java.loadClass('net.minecraft.world.item.BowItem')
+  const $CrossbowItem = Java.loadClass('net.minecraft.world.item.CrossbowItem')
+  const $Component = Java.loadClass('net.minecraft.network.chat.Component')
 
   const ITEM_ID = 'naic:devils_pact'
   const COUNT_KEY = 'naicPactCount'
   const RANGE = 32.0
   const GLOW_KEY = 'naic:devils_pact'
+  const PREVIEW_KEY = 'naic:devils_pact_preview'
   const GLOW_RGB = 0xff3333
   const GLOW_LIFE = 40   // 与双生同款配置：每次续 2 秒，跟随追踪刷新，避免掉帧闪
 
-  // 箭 UUID -> { arrow, owner, seventh, target }
+  // 箭 UUID -> { arrow, owner, seventh, target, mult }
   const TRACK = new Map()
+  // 拉弓预览：玩家 UUID -> 当前准星锁定的目标
+  const PREVIEW = new Map()
+  const PREVIEW_SELF = new Set()
+  var previewClock = 0
 
   function wearing(p) {
     try {
@@ -38,6 +46,12 @@
   }
   function unglow(owner, target) {
     try { CuriosUtils.clearEntityGlow(owner, target, GLOW_KEY) } catch (e2) {}
+  }
+  function clearPreviewGlow(owner, target) {
+    try { CuriosUtils.clearEntityGlow(owner, target, PREVIEW_KEY) } catch (e2b) {}
+  }
+  function sendBar(pl, text) {
+    try { pl.sendOverlayMessage($Component.literal(text)) } catch (e2c) {}
   }
 
   // 离准星最近的非玩家生物：到准星射线垂距最小；并列取离玩家更近的
@@ -84,6 +98,69 @@
     } catch (e4) {}
   }
 
+  // 拉弓（弓/弩蓄力）时的目标预览：每 5 tick 重新按准星算一次，只给射手本人高亮
+  function updatePreview(server) {
+    try {
+      var arr = server.players
+      var len = arr.size !== undefined ? arr.size() : arr.length
+      var i, pl, key, old, drawing, it, nextCount, t
+      for (i = 0; i < len; i++) {
+        pl = arr.get ? arr.get(i) : arr[i]
+        key = String(pl.getUUID())
+        old = PREVIEW.get(key)
+
+        drawing = false
+        try {
+          if (pl.isUsingItem()) {
+            it = pl.getUseItem().getItem()
+            drawing = (it instanceof $BowItem) || (it instanceof $CrossbowItem)
+          }
+        } catch (e11) {}
+
+        if (!drawing || !wearing(pl)) {
+          if (old) {
+            clearPreviewGlow(pl, old)
+            PREVIEW.delete(key)
+          }
+          PREVIEW_SELF.delete(key)
+          continue
+        }
+
+        nextCount = 0
+        try { nextCount = (pl.persistentData.getInt(COUNT_KEY).orElse(0) + 1) % 7 } catch (e12) {}
+
+        if (nextCount === 0) {
+          // 下一发是第 7 发：锁定自己
+          if (old) {
+            clearPreviewGlow(pl, old)
+            PREVIEW.delete(key)
+          }
+          if (!PREVIEW_SELF.has(key)) {
+            PREVIEW_SELF.add(key)
+            sendBar(pl, '下一发：锁定你自己')
+          }
+          continue
+        }
+        PREVIEW_SELF.delete(key)
+
+        t = pickTarget(pl)
+        if (!t) {
+          if (old) {
+            clearPreviewGlow(pl, old)
+            PREVIEW.delete(key)
+          }
+          continue
+        }
+        if (old !== t) {
+          if (old) clearPreviewGlow(pl, old)
+          PREVIEW.set(key, t)
+          sendBar(pl, '锁定：' + t.getDisplayName().getString())
+        }
+        try { CuriosUtils.setEntityGlow(pl, t, GLOW_RGB, GLOW_LIFE, PREVIEW_KEY) } catch (e13) {}
+      }
+    } catch (e14) {}
+  }
+
   EntityEvents.spawned(event => {
     try {
       var e = event.entity
@@ -114,6 +191,8 @@
   })
 
   ServerEvents.tick(event => {
+    previewClock = (previewClock + 1) % 5
+    if (previewClock === 0) updatePreview(event.server)
     if (TRACK.size === 0) return
     TRACK.forEach(function (st, key) {
       try {
@@ -167,6 +246,9 @@
       })
     } catch (e10) {}
     TRACK.clear()
+    // 停服时 KubeCurios 会自行清空描边，这里只清本地状态
+    PREVIEW.clear()
+    PREVIEW_SELF.clear()
   })
 
 })()
