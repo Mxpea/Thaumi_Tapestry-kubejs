@@ -187,6 +187,10 @@
         TRACK.set(key, { arrow: e, owner: owner, seventh: false, target: t, mult: 1.2 })
         if (t) glow(owner, t)
       }
+      // 每次射击后在动作栏报数
+      var shotNo = n === 0 ? 7 : n
+      var nextSelf = ((n + 1) % 7) === 0
+      sendBar(owner, '盟约 ' + shotNo + '/7 · 下一发：' + (nextSelf ? '锁定自己' : '追踪'))
     } catch (e7) {}
   })
 
