@@ -16,6 +16,10 @@
   const $BowItem = Java.loadClass('net.minecraft.world.item.BowItem')
   const $CrossbowItem = Java.loadClass('net.minecraft.world.item.CrossbowItem')
   const $Component = Java.loadClass('net.minecraft.network.chat.Component')
+  const $ClipContext = Java.loadClass('net.minecraft.world.level.ClipContext')
+  const $ClipBlock = Java.loadClass('net.minecraft.world.level.ClipContext$Block')
+  const $ClipFluid = Java.loadClass('net.minecraft.world.level.ClipContext$Fluid')
+  const $HitType = Java.loadClass('net.minecraft.world.phys.HitResult$Type')
 
   const ITEM_ID = 'naic:devils_pact'
   const COUNT_KEY = 'naicPactCount'
@@ -72,6 +76,9 @@
         var v = c.subtract(eye)
         var t = v.dot(look)
         if (!(t > 0)) continue
+        // 视线被方块挡住的目标不算（平射不会隔墙锁人）
+        var sight = level.clip(new $ClipContext(eye, c, $ClipBlock.COLLIDER, $ClipFluid.NONE, pl))
+        if (sight.getType() !== $HitType.MISS) continue
         var perp = v.subtract(look.scale(t)).length()
         var dist = v.length()
         if (perp < bestPerp - 1e-6 || (Math.abs(perp - bestPerp) <= 1e-6 && dist < bestDist)) {
