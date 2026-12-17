@@ -1,6 +1,6 @@
 // naic_devils_pact_recipes.js — 与恶魔的盟约：子弹与盟约戒指的注魔配方
 // 子弹：中央火药 + 台座炼金黄铜 ×8；源质 魔力 6 / 死亡 6 / 机械 6；不稳定度 0
-// 盟约戒指：中央子弹 + 台座满血瓶 ×6 + 火药 ×1 + 烈焰粉 ×1；源质 混沌 6 / 魔力 6 / 移动 6；不稳定度 66
+// 盟约戒指：中央子弹 + 台座满血瓶 ×6 + 火药 ×1 + 炙热血液 ×1；源质 混沌 6 / 魔力 6 / 移动 6；不稳定度 66
 (function () {
   ServerEvents.recipes(event => {
     event.recipes.thaumaturge.infusion(
@@ -25,7 +25,7 @@
         'graveyard:vial_of_blood', 'graveyard:vial_of_blood', 'graveyard:vial_of_blood',
         'graveyard:vial_of_blood', 'graveyard:vial_of_blood', 'graveyard:vial_of_blood',
         'minecraft:gunpowder',
-        'minecraft:blaze_powder'
+        'twilightforest:fiery_blood'
       ],
       {
         'thaumaturge:perditio': 6,
