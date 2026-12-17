@@ -32,6 +32,8 @@
 
   // 箭 UUID -> { arrow, owner, seventh, target, mult, speed }
   const TRACK = new Map()
+  // 齐射：射手 UUID -> { tick, n, target }（同一 tick 的多支箭算一次射击）
+  const VOLLEY = new Map()
   // 拉弓预览：玩家 UUID -> { entity, id }
   const PREVIEW = new Map()
   const PREVIEW_SELF = new Set()
@@ -182,10 +184,25 @@
       if (!(owner instanceof $Player)) return
       if (!wearing(owner)) return
 
-      var n = 0
-      try { n = owner.persistentData.getInt(COUNT_KEY).orElse(0) } catch (e5) {}
-      n = (n + 1) % 7
-      try { owner.persistentData.putInt(COUNT_KEY, n) } catch (e6) {}
+      // 同一 tick 内同一射手连续生成的箭算「一次齐射」：一次扳机只推进 1 格，所有箭共用这一发的效果与目标
+      var nowTick = owner.level.getGameTime()
+      var okey = String(owner.uuid)
+      var vol = VOLLEY.get(okey)
+      if (!vol || vol.tick !== nowTick) {
+        var prevN = 0
+        try { prevN = owner.persistentData.getInt(COUNT_KEY).orElse(0) } catch (e5) {}
+        var nn = (prevN + 1) % 7
+        try { owner.persistentData.putInt(COUNT_KEY, nn) } catch (e6) {}
+        vol = { tick: nowTick, n: nn, target: null }
+        if (nn !== 0) vol.target = pickTarget(owner)
+        VOLLEY.set(okey, vol)
+
+        // 每次射击（齐射）后在动作栏报数一次
+        var shotNo = nn === 0 ? 7 : nn
+        var nextSelf = ((nn + 1) % 7) === 0
+        sendBar(owner, '盟约 ' + shotNo + '/7 · 下一发：' + (nextSelf ? '锁定自己' : '追踪'))
+      }
+      var n = vol.n
 
       var key = String(e.uuid)
       var baseSpeed = e.getDeltaMovement().length()
@@ -194,17 +211,13 @@
         try { e.setOwner(null) } catch (eOwn) {}
         TRACK.set(key, { arrow: e, owner: owner, seventh: true, target: owner, mult: 5.0, speed: baseSpeed })
       } else {
-        // 第 1~6 发：速度 -15%，箭伤 +20%，找追踪目标
+        // 第 1~6 发：速度 -15%，箭伤 +20%，追踪目标（同一齐射共用同一个目标）
         e.setDeltaMovement(e.getDeltaMovement().scale(0.85))
-        var t = pickTarget(owner)
+        var t = vol.target
         TRACK.set(key, { arrow: e, owner: owner, seventh: false, target: t, mult: 1.2, speed: baseSpeed * 0.85 })
         if (t) glow(owner, t)
       }
 
-      // 每次射击后在动作栏报数
-      var shotNo = n === 0 ? 7 : n
-      var nextSelf = ((n + 1) % 7) === 0
-      sendBar(owner, '盟约 ' + shotNo + '/7 · 下一发：' + (nextSelf ? '锁定自己' : '追踪'))
     } catch (e7) {}
   })
 
@@ -270,6 +283,7 @@
       })
     } catch (e10) {}
     TRACK.clear()
+    VOLLEY.clear()
     PREVIEW.clear()
     PREVIEW_SELF.clear()
   })
