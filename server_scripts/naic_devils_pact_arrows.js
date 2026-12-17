@@ -20,7 +20,7 @@
   const ITEM_ID = 'naic:devils_pact'
   const COUNT_KEY = 'naicPactCount'
   const ON_KEY = 'naicPactOn'
-  const RANGE = 32.0
+  const RANGE = 48.0
   const GLOW_KEY = 'naic:devils_pact'
   const PREVIEW_KEY = 'naic:devils_pact_preview'
   const GLOW_RGB = 0xff3333
