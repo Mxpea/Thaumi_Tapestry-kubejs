@@ -1,7 +1,7 @@
 // naic_devils_pact_arrows.js — 与恶魔的盟约：箭矢循环计数、追踪与自伤
-// 每 7 发一轮（佩戴时从 0 开始计）：
+// 每 7 发一轮（计数跨摘戴保留，射出第 7 发后归零）：
 //   第 1~6 发：速度 -15%，箭伤 +20%，自动锁定准星最近的生物（只对射手高亮）
-//   第 7 发：锁定射手本人，命中 200% 箭伤
+//   第 7 发：锁定射手本人，命中 500% 箭伤（至少 12 点）
 //   目标中途死亡/移除：该箭改而锁定射手（保持 +20%）
 // 佩戴判断用 curio onTick 写入 persistentData 的时间戳（naicPactOn），不依赖 CuriosApi 查询
 (function () {
@@ -37,7 +37,6 @@
   // 拉弓预览：玩家 UUID -> { entity, id }
   const PREVIEW = new Map()
   const PREVIEW_SELF = new Set()
-  var previewClock = 0
 
   function wearing(p) {
     try {
@@ -231,6 +230,14 @@
           TRACK.delete(key)
           return
         }
+        // 跨维度 / 追踪超时（200 tick）兜底：停止追踪并清掉高亮
+        try {
+          if (String(arrow.level.dimension().location()) !== String(st.owner.level.dimension().location()) || arrow.tickCount > 200) {
+            if (st.target && st.target !== st.owner) unglow(st.owner, st.target)
+            TRACK.delete(key)
+            return
+          }
+        } catch (eLvl) {}
         // 插进方块后速度被清空：停止追踪并清掉高亮
         if (arrow.tickCount > 2 && arrow.getDeltaMovement().lengthSqr() < 1e-4) {
           if (st.target && st.target !== st.owner) unglow(st.owner, st.target)
@@ -242,6 +249,8 @@
           if (st.target !== st.owner && (!st.target.isAlive() || st.target.isRemoved())) {
             unglow(st.owner, st.target)
             st.target = st.owner
+            // 改追射手时也要清掉 owner，否则原版归属保护会让箭穿身打不到射手
+            try { arrow.setOwner(null) } catch (eOwn2) {}
           }
           steer(arrow, st.target, st.speed)
           // 每 5 tick 续一次高亮（跟双生一样的刷新节奏）
@@ -251,15 +260,15 @@
     })
   })
 
-  // 每个服务端玩家每 tick 触发：每 5 tick 算一次拉弓预览
+  // 每个服务端玩家每 tick 触发：按玩家自己的 tickCount 每 10 tick 算一次拉弓预览
   PlayerEvents.tick(event => {
-    previewClock = (previewClock + 1) % 5
-    if (previewClock !== 0) return
     var pl = event.player
-    if (pl) previewOne(pl)
+    if (!pl) return
+    if (pl.tickCount % 10 !== 0) return
+    previewOne(pl)
   })
 
-  // 箭伤倍率：第 1~6 发 +20%；第 7 发只对射手本人 200%
+  // 箭伤倍率：第 1~6 发 +20%；第 7 发只对射手本人 500%（保底 12 点，防低蓄力洗掉反噬）
   EntityEvents.beforeHurt(event => {
     try {
       var de = event.source.getDirectEntity()
@@ -269,7 +278,9 @@
       var dmg = Number(event.getDamage())
       if (st.seventh) {
         if (String(event.entity.uuid) !== String(st.owner.uuid)) return
-        event.setDamage(dmg * 5)
+        var selfDmg = dmg * 5
+        if (selfDmg < 12) selfDmg = 12
+        event.setDamage(selfDmg)
       } else {
         event.setDamage(dmg * 1.2)
       }

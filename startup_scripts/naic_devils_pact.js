@@ -1,5 +1,5 @@
 // naic_devils_pact.js — 与恶魔的盟约（naic 命名空间，戒指）
-// 佩戴者射出的箭每 7 发一轮：前 6 发速度 -15% 并追踪准星最近的敌人；第 7 发锁定佩戴者，命中 200% 箭伤
+// 佩戴者射出的箭每 7 发一轮：前 6 发速度 -15% 并追踪准星最近的敌人；第 7 发锁定佩戴者，命中 500% 箭伤
 // 箭矢的追踪与伤害逻辑在 server_scripts/naic_devils_pact_arrows.js
 (function () {
 
@@ -31,17 +31,14 @@
       .component($DC.RARITY, $Rarity.RARE)
       .tooltip('魔鬼没有骗你：前六颗，指哪打哪。')
       .tooltip($Comp.literal('【契约】').withColor(0xff7a5c)
-        .append($Comp.literal('你射出的箭每 7 发一轮：前 6 发速度 -15%、箭伤 +20%，追踪准星最近的敌人；第 7 发锁定你自己，造成 500% 箭伤。').withColor(0xe5e9f2)))
+        .append($Comp.literal('你射出的箭每 7 发一轮：前 6 发速度 -15%、箭伤 +20%，追踪准星最近的敌人；第 7 发锁定你自己，造成 500% 箭伤（至少 12 点）。').withColor(0xe5e9f2)))
       .tooltip($Comp.literal('【代价】').withColor(0xff7a5c)
         .append($Comp.literal('被你锁定的目标中途死亡时，箭会改而追你。').withColor(0xe5e9f2)))
       .onEquip(ctx => {
-        // 从佩戴开始计数：每次戴上清零；同时打上佩戴时间戳
+        // 计数跨摘戴保留，不能靠摘下重戴躲掉第 7 发；这里只打佩戴时间戳
         try {
           var p = ctx.entity()
-          if (p) {
-            p.persistentData.putInt(COUNT_KEY, 0)
-            p.persistentData.putLong(ON_KEY, Date.now())
-          }
+          if (p) p.persistentData.putLong(ON_KEY, Date.now())
         } catch (e) {}
       })
       .onUnequip(ctx => {
