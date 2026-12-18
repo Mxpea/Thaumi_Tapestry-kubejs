@@ -80,7 +80,8 @@
           break
         }
       }
-    } catch (e3) {}
+      if (!$UseOnCtor) console.warn('[naic-gloves] 找不到 UseOnContext 的五参构造器')
+    } catch (e3) { console.warn('[naic-gloves] 反射 UseOnContext 构造器失败: ' + e3) }
     return $UseOnCtor
   }
 
