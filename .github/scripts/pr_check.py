@@ -1,4 +1,3 @@
-```python
 #!/usr/bin/env python3
 """PR compliance checker for Thaumi_Tapestry-kubejs (Minecraft 26.1.2 / KubeJS 8).
 
@@ -473,4 +472,3 @@ def main() -> int:
 
 if __name__ == "__main__":
     sys.exit(main())
-```
