@@ -54,6 +54,22 @@
   function clearPreviewGlow(owner, target) {
     try { CuriosUtils.clearEntityGlow(owner, target, PREVIEW_KEY) } catch (e2b) {}
   }
+  function dimId(level) {
+    if (!level) return ''
+    try { return String(level.dimension().identifier()) } catch (e0) {}
+    try { return String(level.dimension()) } catch (e1) {}
+    return ''
+  }
+
+  function notifySeventhMissed(st) {
+    if (!st || !st.seventh || st.hitOwner) return
+    if (st.volley) {
+      if (st.volley.settled || st.volley.missedNotified) return
+      st.volley.missedNotified = true
+    }
+    sendBar(st.owner, '第 7 发未命中你 · 计数保持 6/7')
+  }
+
   function sendBar(pl, text) {
     try { pl.sendOverlayMessage($Component.literal(text)) } catch (e2c) {}
   }
@@ -190,16 +206,21 @@
       if (!vol || vol.tick !== nowTick) {
         var prevN = 0
         try { prevN = owner.persistentData.getInt(COUNT_KEY).orElse(0) } catch (e5) {}
-        var nn = (prevN + 1) % 7
-        try { owner.persistentData.putInt(COUNT_KEY, nn) } catch (e6) {}
-        vol = { tick: nowTick, n: nn, target: null }
-        if (nn !== 0) vol.target = pickTarget(owner)
-        VOLLEY.set(okey, vol)
-
-        // 每次射击（齐射）后在动作栏报数一次
-        var shotNo = nn === 0 ? 7 : nn
-        var nextSelf = ((nn + 1) % 7) === 0
-        sendBar(owner, '盟约 ' + shotNo + '/7 · 下一发：' + (nextSelf ? '锁定自己' : '追踪'))
+        if (prevN < 0) prevN = 0
+        var nn
+        if (prevN >= 6) {
+          // 第 7 发：生成时不归零，实际命中射手本人造成伤害后才归零，防止射地/射墙/格挡洗掉反噬
+          nn = 0
+          vol = { tick: nowTick, n: 0, target: null, settled: false, missedNotified: false }
+          VOLLEY.set(okey, vol)
+          sendBar(owner, '盟约 7/7 · 锁定你自己（命中后归零）')
+        } else {
+          nn = prevN + 1
+          try { owner.persistentData.putInt(COUNT_KEY, nn) } catch (e6) {}
+          vol = { tick: nowTick, n: nn, target: pickTarget(owner), settled: false, missedNotified: false }
+          VOLLEY.set(okey, vol)
+          sendBar(owner, '盟约 ' + nn + '/7 · 下一发：' + (nn === 6 ? '锁定自己' : '追踪'))
+        }
       }
       var n = vol.n
 
@@ -208,7 +229,7 @@
       if (n === 0) {
         // 第 7 发：锁定射手本人（不减速）；清掉 owner 让这箭能命中射手
         try { e.setOwner(null) } catch (eOwn) {}
-        TRACK.set(key, { arrow: e, owner: owner, seventh: true, target: owner, mult: 5.0, speed: baseSpeed })
+        TRACK.set(key, { arrow: e, owner: owner, seventh: true, target: owner, mult: 5.0, speed: baseSpeed, volley: vol, hitOwner: false })
       } else {
         // 第 1~6 发：速度 -15%，箭伤 +20%，追踪目标（同一齐射共用同一个目标）
         e.setDeltaMovement(e.getDeltaMovement().scale(0.85))
@@ -227,13 +248,15 @@
         var arrow = st.arrow
         if (!arrow || arrow.isRemoved() || !arrow.isAlive()) {
           if (st.target && st.target !== st.owner) unglow(st.owner, st.target)
+          notifySeventhMissed(st)
           TRACK.delete(key)
           return
         }
         // 跨维度 / 追踪超时（200 tick）兜底：停止追踪并清掉高亮
         try {
-          if (String(arrow.level.dimension().location()) !== String(st.owner.level.dimension().location()) || arrow.tickCount > 200) {
+          if (dimId(arrow.level) !== dimId(st.owner.level) || arrow.tickCount > 200) {
             if (st.target && st.target !== st.owner) unglow(st.owner, st.target)
+            notifySeventhMissed(st)
             TRACK.delete(key)
             return
           }
@@ -241,6 +264,7 @@
         // 插进方块后速度被清空：停止追踪并清掉高亮
         if (arrow.tickCount > 2 && arrow.getDeltaMovement().lengthSqr() < 1e-4) {
           if (st.target && st.target !== st.owner) unglow(st.owner, st.target)
+          notifySeventhMissed(st)
           TRACK.delete(key)
           return
         }
@@ -285,6 +309,46 @@
         event.setDamage(dmg * 1.2)
       }
     } catch (e9) {}
+  })
+
+  // 第 7 发实际对射手本人造成伤害后才将计数归零，防止射地/射墙/格挡洗掉反噬
+  EntityEvents.afterHurt(event => {
+    try {
+      var de = event.source.getDirectEntity()
+      if (!(de instanceof $AbstractArrow)) return
+      var st = TRACK.get(String(de.uuid))
+      if (!st || !st.seventh) return
+      if (String(event.entity.uuid) !== String(st.owner.uuid)) return
+      var actual = typeof event.getDamage === 'function' ? Number(event.getDamage()) : Number(event.damage)
+      if (!(actual > 0)) return
+      st.hitOwner = true
+      if (!st.volley || !st.volley.settled) {
+        if (st.volley) st.volley.settled = true
+        try { st.owner.persistentData.putInt(COUNT_KEY, 0) } catch (eReset) {}
+        sendBar(st.owner, '盟约已履约 · 计数归零')
+      }
+    } catch (eAfter) {}
+  })
+
+  PlayerEvents.loggedOut(event => {
+    try {
+      var pl = event.player
+      if (!pl) return
+      var key = String(pl.uuid)
+      VOLLEY.delete(key)
+      var old = PREVIEW.get(key)
+      if (old) {
+        clearPreviewGlow(pl, old.entity)
+        PREVIEW.delete(key)
+      }
+      PREVIEW_SELF.delete(key)
+      TRACK.forEach(function (st, tkey) {
+        if (st.owner && String(st.owner.uuid) === key) {
+          if (st.target && st.target !== st.owner) unglow(st.owner, st.target)
+          TRACK.delete(tkey)
+        }
+      })
+    } catch (eOut) {}
   })
 
   ServerEvents.unloaded(event => {

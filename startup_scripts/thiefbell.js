@@ -55,7 +55,7 @@
         ctx.line(detail(C_GOOD, '描边', '周围 20 格生物白色高亮（仅自己可见）'))
         ctx.line(detail(C_GOLD, '偷取', '25% 携带物 · 30% 战利品 · 10% 特殊物品（村民/猪灵/女巫/容器）'))
         ctx.line(detail(C_WARN, '上限', '每只生物最多 2 次；最大生命 ≥200 无效'))
-        ctx.line(detail(C_BAD, '背刺', '背后潜行伤害 ×2，击杀掉落翻倍'))
+        ctx.line(detail(C_BAD, '背刺', '背后潜行伤害 ×2，击杀非 Boss 掉落翻倍'))
         ctx.line(detail(C_CYAN, '主动', '默认 V：隐身 + 迅捷 II 15 秒，清 32 格仇恨并压低追击范围'))
         ctx.line(detail(C_BAD, '代价', '结束后 10 秒：造成伤害 -50%，受到伤害 +20%'))
         ctx.line(detail(C_INFO, '冷却', '效果结束后 60 秒；期间潜行与偷取照常'))

@@ -15,6 +15,9 @@
   const $AttributeModifier = Java.loadClass('net.minecraft.world.entity.ai.attributes.AttributeModifier')
   const $AttributeModifierOperation = Java.loadClass('net.minecraft.world.entity.ai.attributes.AttributeModifier$Operation')
   const $Identifier = Java.loadClass('net.minecraft.resources.Identifier')
+  const $Registries = Java.loadClass('net.minecraft.core.registries.Registries')
+  const $TagKey = Java.loadClass('net.minecraft.tags.TagKey')
+  const BOSS_TAG = $TagKey.create($Registries.ENTITY_TYPE, $Identifier.parse('c:bosses'))
   const $Container = Java.loadClass('net.minecraft.world.Container')
   const $BuiltInRegistries = Java.loadClass('net.minecraft.core.registries.BuiltInRegistries')
   const $ItemEntity = Java.loadClass('net.minecraft.world.entity.item.ItemEntity')
@@ -63,13 +66,17 @@
       (lookX * dx + lookZ * dz) / (length * lookLength) < -0.5
   }
 
-  // Boss 判定：按仓库规范的 maxHealth > 101 或 #c:bosses 标签。
+  // Boss 判定：按仓库规范的 maxHealth > 101 或 #c:bosses 实体类型标签。
   function isBoss(entity) {
     try {
       if (entity.getMaxHealth() > 101) return true
     } catch (error) { }
     try {
-      if (entity.entityTags().contains('#c:bosses')) return true
+      var et = typeof entity.getEntityType === 'function' ? entity.getEntityType() : entity.getType()
+      if (et != null && et.is(BOSS_TAG)) return true
+    } catch (error) { }
+    try {
+      if (typeof entity.typeHolder === 'function' && entity.typeHolder().is(BOSS_TAG)) return true
     } catch (error) { }
     return false
   }

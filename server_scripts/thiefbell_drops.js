@@ -5,7 +5,26 @@
   const $LivingEntity = Java.loadClass('net.minecraft.world.entity.LivingEntity')
   const $Player = Java.loadClass('net.minecraft.world.entity.player.Player')
   const $CuriosCapability = Java.loadClass('top.theillusivec4.curios.api.CuriosCapability')
+  const $Identifier = Java.loadClass('net.minecraft.resources.Identifier')
+  const $Registries = Java.loadClass('net.minecraft.core.registries.Registries')
+  const $TagKey = Java.loadClass('net.minecraft.tags.TagKey')
+  const BOSS_TAG = $TagKey.create($Registries.ENTITY_TYPE, $Identifier.parse('c:bosses'))
   const ringId = 'thiefbell:thief_bell_ring'
+
+  // Boss 判定：与盗铃者之戒主脚本保持一致（maxHealth > 101 或 #c:bosses 实体类型标签）
+  function isBoss(entity) {
+    try {
+      if (entity.getMaxHealth() > 101) return true
+    } catch (error) { }
+    try {
+      var et = typeof entity.getEntityType === 'function' ? entity.getEntityType() : entity.getType()
+      if (et != null && et.is(BOSS_TAG)) return true
+    } catch (error) { }
+    try {
+      if (typeof entity.typeHolder === 'function' && entity.typeHolder().is(BOSS_TAG)) return true
+    } catch (error) { }
+    return false
+  }
 
   // 直接查询攻击者的 Curios 背包，确认 ring 功能格里确实戴着本戒指。
   // 这样不会把其他戒指或外观栏里的同款误判成已装备。
@@ -41,8 +60,8 @@
   // 死亡掉落生成时触发：潜行 + 戴着戒指 + 从背后击杀 → 复制全部原始掉落
   EntityEvents.drops(event => {
     const victim = event.getEntity()
-    // 攻击玩家不产生额外掉落
-    if (victim instanceof $Player) return
+    // 攻击玩家或 Boss 不产生额外掉落
+    if (victim instanceof $Player || isBoss(victim)) return
     const attacker = event.getSource().getActual()
     // 排除自杀、非生物来源、未潜行、没戴戒指、不是背刺的情况
     if (!(attacker instanceof $LivingEntity) || attacker.getUuid().equals(victim.getUuid()) ||

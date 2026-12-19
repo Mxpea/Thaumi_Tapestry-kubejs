@@ -7,11 +7,47 @@
 
   const ITEM_ID = 'naic:gardening_gloves'
   const ON_KEY = 'naicGlovesOn'
+  const STORE_KEY = 'naicPlacedMysticalFlowers'
   const PREFIX = 'botania:'
   const SUFFIX = '_mystical_flower'
 
-  // 本局游戏里玩家放下的神秘花：dimension|posLong
+  // 内存热缓存（配合 server.persistentData 持久化，防止重启/重载后刷花瓣）
   const PLACED = new Set()
+
+  function serverOf(event, block) {
+    try { if (event && event.server) return event.server } catch (eS1) {}
+    try { if (block && block.getLevel && block.getLevel().getServer) return block.getLevel().getServer() } catch (eS2) {}
+    return null
+  }
+
+  function markPlaced(server, k) {
+    PLACED.add(k)
+    try {
+      if (!server) return
+      var root = server.persistentData
+      if (!root) return
+      var tag = root.getCompoundOrEmpty(STORE_KEY)
+      tag.putByte(k, 1)
+      root.put(STORE_KEY, tag)
+    } catch (eMk) {}
+  }
+
+  function consumePlaced(server, k) {
+    var found = PLACED.has(k)
+    PLACED.delete(k)
+    try {
+      if (!server) return found
+      var root = server.persistentData
+      if (!root) return found
+      var tag = root.getCompoundOrEmpty(STORE_KEY)
+      if (tag.contains(k)) {
+        found = true
+        tag.remove(k)
+        root.put(STORE_KEY, tag)
+      }
+    } catch (eCs) {}
+    return found
+  }
 
   function wearing(p) {
     try {
@@ -41,7 +77,7 @@
       var block = event.block
       if (!isMystical(blockIdOf(block))) return
       var k = posKey(block)
-      if (k) PLACED.add(k)
+      if (k) markPlaced(serverOf(event, block), k)
     } catch (e5) {}
   })
 
@@ -51,8 +87,7 @@
       var bid = blockIdOf(block)
       if (!isMystical(bid)) return
       var k = posKey(block)
-      var wasPlaced = k ? PLACED.has(k) : false
-      if (k) PLACED.delete(k)
+      var wasPlaced = k ? consumePlaced(serverOf(event, block), k) : false
       if (wasPlaced) return   // 玩家放下的花：不额外掉花瓣
       var p = event.entity
       if (!p) return

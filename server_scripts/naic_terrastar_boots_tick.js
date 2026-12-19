@@ -10,7 +10,18 @@
   const $Blocks = Java.loadClass('net.minecraft.world.level.block.Blocks')
   const $BuiltInRegistries = Java.loadClass('net.minecraft.core.registries.BuiltInRegistries')
   const $Identifier = Java.loadClass('net.minecraft.resources.Identifier')
+  const $InteractionHand = Java.loadClass('net.minecraft.world.InteractionHand')
   const $ManaItemHandler = Java.loadClass('velrondevs.botania.api.mana.ManaItemHandler')
+
+  var $FTBChunksAPI = null
+  var $FTBProtection = null
+  var ftbWarned = false
+  try {
+    $FTBChunksAPI = Java.loadClass('dev.ftb.mods.ftbchunks.api.FTBChunksAPI')
+    $FTBProtection = Java.loadClass('dev.ftb.mods.ftbchunks.api.Protection')
+  } catch (eFtbLoad) {
+    console.warn('[naic-boots] 未加载 FTB Chunks API，仅使用原版 mayInteract 校验: ' + eFtbLoad)
+  }
 
   const FLY_PER_TICK = 3.0
   const FRESH_MS = 2000
@@ -66,10 +77,34 @@
   function isAirBlock(state) { return blockIdOf(state) === 'block.minecraft.air' }
   // key 必须带维度：不同维度同坐标不能互相覆盖，还原时也不能用「第一个玩家的世界」
   function dimOf(level) {
-    try { return String(level.dimension.location()) } catch (e2) { try { return String(level.dimension) } catch (e3) { return '?' } }
+    if (!level) return '?'
+    try { return String(level.dimension().identifier()) } catch (e2) { try { return String(level.dimension()) } catch (e3) { return '?' } }
   }
   function keyOf(level, pos) {
     return dimOf(level) + '|' + pos.getX() + ',' + pos.getY() + ',' + pos.getZ()
+  }
+
+  // 校验原版交互权限与 FTB Chunks 领地保护；异常时默认拒绝（fail-closed）
+  function canModifyBlock(pl, pos) {
+    try {
+      if (pl.level.mayInteract && !pl.level.mayInteract(pl, pos)) return false
+    } catch (eMay) {}
+    if ($FTBChunksAPI && $FTBProtection) {
+      try {
+        var api = $FTBChunksAPI.api()
+        if (api && api.isManagerLoaded()) {
+          var mgr = api.getManager()
+          if (mgr) {
+            if (mgr.shouldPreventInteraction(pl, $InteractionHand.MAIN_HAND, pos, $FTBProtection.EDIT_BLOCK, null)) return false
+            if (mgr.shouldPreventInteraction(pl, $InteractionHand.MAIN_HAND, pos, $FTBProtection.EDIT_FLUID, null)) return false
+          }
+        }
+      } catch (eFtb) {
+        if (!ftbWarned) { ftbWarned = true; console.warn('[naic-boots] FTB Chunks 权限校验异常，已拒绝修改: ' + eFtb) }
+        return false
+      }
+    }
+    return true
   }
 
   // 跨格时铺脚下那层 3x3：
@@ -104,16 +139,35 @@
     if (!(upId === 'block.minecraft.air' || upId === 'block.minecraft.water' || upId === 'block.minecraft.lava')) return false
     var k = keyOf(pl.level, p)
     if (PLACED.has(k)) return false
+    if (!canModifyBlock(pl, p)) return false
     if (!pay(pl, BLOCK_COST)) return false
     // 记下原始状态（流动水/岩浆的 level 也要留住），还原时原样放回，不能一律放成源头
     var orig = pl.level.getBlockState(p)
     pl.level.setBlockAndUpdate(p, solid.defaultBlockState())
     PLACED.set(k, {
+      dim: dimOf(pl.level),
       x: p.getX(), y: p.getY(), z: p.getZ(),
       fluidId: fluidId, solidId: solidId,
       orig: orig, until: now + REVERT_MS, lvl: pl.level
     })
     return true
+  }
+
+  function revertKey(k) {
+    var rec = PLACED.get(k)
+    if (!rec) return
+    PLACED.delete(k)
+    try {
+      var bp = new $BlockPos(rec.x, rec.y, rec.z)
+      var cur = rec.lvl.getBlockState(bp)
+      // 玩家挖掉后放了别的东西：不动它，避免无条件覆盖成流体
+      if (blockIdOf(cur) !== rec.solidId) return
+      if (rec.orig) {
+        rec.lvl.setBlockAndUpdate(bp, rec.orig)
+      } else {
+        rec.lvl.setBlockAndUpdate(bp, (rec.fluidId === 'block.minecraft.lava' ? $Blocks.LAVA : $Blocks.WATER).defaultBlockState())
+      }
+    } catch (e2) {}
   }
 
   // 到点还原成流体：一律用记录里的那个世界，绝不借用「当前第一个玩家」的世界
@@ -123,21 +177,8 @@
       if (all || now >= v.until) list.push(k)
     })
     var i
-    var rec
     for (i = 0; i < list.length; i++) {
-      rec = PLACED.get(list[i])
-      PLACED.delete(list[i])
-      try {
-        var bp = new $BlockPos(rec.x, rec.y, rec.z)
-        var cur = rec.lvl.getBlockState(bp)
-        // 玩家挖掉后放了别的东西：不动它，避免无条件覆盖成流体
-        if (blockIdOf(cur) !== rec.solidId) continue
-        if (rec.orig) {
-          rec.lvl.setBlockAndUpdate(bp, rec.orig)
-        } else {
-          rec.lvl.setBlockAndUpdate(bp, (rec.fluidId === 'block.minecraft.lava' ? $Blocks.LAVA : $Blocks.WATER).defaultBlockState())
-        }
-      } catch (e2) {}
+      revertKey(list[i])
     }
   }
 
@@ -194,10 +235,52 @@
     if (revertTick === 0 && PLACED.size > 0) revert(now, false)
   })
 
+  // 区块卸载前立即还原其中的临时方块，避免未到期就被写盘永久残留
+  NativeEvents.onEvent('net.neoforged.neoforge.event.level.ChunkEvent$Unload', event => {
+    if (PLACED.size === 0) return
+    try {
+      var lvl = event.getLevel()
+      var chunk = event.getChunk()
+      var cpos = chunk.getPos()
+      var cx = typeof cpos.x === 'function' ? cpos.x() : cpos.x
+      var cz = typeof cpos.z === 'function' ? cpos.z() : cpos.z
+      var dim = dimOf(lvl)
+      var keys = []
+      PLACED.forEach(function (v, k) {
+        if (v.dim === dim && (v.x >> 4) === cx && (v.z >> 4) === cz) keys.push(k)
+      })
+      var i
+      for (i = 0; i < keys.length; i++) {
+        revertKey(keys[i])
+      }
+    } catch (eChunk) {}
+  })
+
+  // 崩溃后若残留未登记的不可破坏临时方块，允许有权限的玩家左键安全清除为空气
+  BlockEvents.leftClicked(event => {
+    try {
+      var pl = event.player
+      if (!pl) return
+      var pos = event.block.pos
+      var state = pl.level.getBlockState(pos)
+      var bid = blockIdOf(state)
+      if (bid !== 'block.naic.temp_livingwood' && bid !== 'block.naic.temp_livingrock') return
+      var k = keyOf(pl.level, pos)
+      if (PLACED.has(k)) return
+      if (!canModifyBlock(pl, pos)) return
+      pl.level.setBlockAndUpdate(pos, $Blocks.AIR.defaultBlockState())
+    } catch (eLeft) {}
+  })
+
+  PlayerEvents.loggedOut(event => {
+    try { if (event.player) lastPos.delete(String(event.player.uuid)) } catch (eOut) {}
+  })
+
   // 卸载前把没到点的活木/活石全部还原：否则重启后它们会永久留在世界里
   ServerEvents.unloaded(event => {
     try { revert(Date.now(), true) } catch (e) { console.warn('[naic-boots] 卸载还原失败：' + e) }
     PLACED.clear()
+    lastPos.clear()
   })
 
 })()

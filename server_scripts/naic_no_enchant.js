@@ -34,7 +34,8 @@ const NEB_SCAN_INTERVAL = 5    // 每 5 tick 扫一次打开的菜单（自定�
 function nebId(stack) {
   if (stack === null || stack.isEmpty()) return ''
   try {
-    return String($NebRegistries.ITEM.getKey(stack.getItem()).identifier())
+    const key = $NebRegistries.ITEM.getKey(stack.getItem())
+    return key !== null ? String(key) : ''
   } catch (e) {
     return ''
   }
@@ -94,7 +95,7 @@ function nebMenuKey(menu) {
   try {
     const type = menu.getType()
     const key = $NebRegistries.MENU.getKey(type)
-    if (key !== null) return String(key.identifier())
+    if (key !== null) return String(key)
   } catch (e) {}
   try {
     return String(menu.getClass().getName())

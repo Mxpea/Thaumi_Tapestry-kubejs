@@ -18,6 +18,16 @@
   const $Identifier = Java.loadClass('net.minecraft.resources.Identifier')
   const $InteractionHand = Java.loadClass('net.minecraft.world.InteractionHand')
 
+  var $FTBChunksAPI = null
+  var $FTBProtection = null
+  var ftbWarned = false
+  try {
+    $FTBChunksAPI = Java.loadClass('dev.ftb.mods.ftbchunks.api.FTBChunksAPI')
+    $FTBProtection = Java.loadClass('dev.ftb.mods.ftbchunks.api.Protection')
+  } catch (eFtbLoad) {
+    console.warn('[naic-gloves] 未加载 FTB Chunks API，仅使用原版 mayInteract 校验: ' + eFtbLoad)
+  }
+
   const ID = 'naic:gardening_gloves'
   const SKILL = 'naic:gardening_gloves_skill'
   const ON_KEY = 'naicGlovesOn'
@@ -95,8 +105,56 @@
     return null
   }
 
-  // 对目标方块施加一次骨粉/花肥：先确认付得起；useOn 返回 consumesAction 才算生效，生效后才扣
+  // 校验原版交互权限与 FTB Chunks 领地保护；异常时默认拒绝（fail-closed）
+  function canUseAt(pl, pos) {
+    try {
+      if (pl.level.mayInteract && !pl.level.mayInteract(pl, pos)) return false
+    } catch (eMay) {}
+    if ($FTBChunksAPI && $FTBProtection) {
+      try {
+        var api = $FTBChunksAPI.api()
+        if (api && api.isManagerLoaded()) {
+          var mgr = api.getManager()
+          if (mgr) {
+            if (mgr.shouldPreventInteraction(pl, $InteractionHand.MAIN_HAND, pos, $FTBProtection.INTERACT_BLOCK, null)) return false
+            if (mgr.shouldPreventInteraction(pl, $InteractionHand.MAIN_HAND, pos, $FTBProtection.EDIT_BLOCK, null)) return false
+          }
+        }
+      } catch (eFtb) {
+        if (!ftbWarned) { ftbWarned = true; console.warn('[naic-gloves] FTB Chunks 权限校验异常，已拒绝使用: ' + eFtb) }
+        return false
+      }
+    }
+    return true
+  }
+
+  // 检查目标格以及周围半径涉及的所有区块，防止在领地边缘撒花肥/骨粉波及邻近已认领区块
+  function canUseArea(pl, pos, radius) {
+    if (!canUseAt(pl, pos)) return false
+    var seen = {}
+    seen[(pos.getX() >> 4) + ',' + (pos.getZ() >> 4)] = true
+    var offsets = [
+      [-radius, -radius],
+      [-radius, radius],
+      [radius, -radius],
+      [radius, radius]
+    ]
+    var i
+    var sample
+    var ck
+    for (i = 0; i < offsets.length; i++) {
+      sample = pos.offset(offsets[i][0], 0, offsets[i][1])
+      ck = (sample.getX() >> 4) + ',' + (sample.getZ() >> 4)
+      if (seen[ck]) continue
+      seen[ck] = true
+      if (!canUseAt(pl, sample)) return false
+    }
+    return true
+  }
+
+  // 对目标方块施加一次骨粉/花肥：先校验领地权限与是否付得起；useOn 返回 consumesAction 才算生效，生效后才扣
   function useItemOn(pl, itemId, hit) {
+    if (!canUseArea(pl, hit.getBlockPos(), 3)) return
     var payItem = hasItem(pl, itemId)
     if (!payItem && !canPayMana(pl)) return
     var stack = Item.of(itemId)           // 给 useOn 用的独立物品栈，不动玩家背包
@@ -128,6 +186,7 @@
       var pl = ctx.entity()
       if (!pl) return
       var level = pl.level
+      try { if (level.isClientSide && level.isClientSide()) return } catch (eSide) {}
       var start = pl.getEyePosition()
       var look = pl.getLookAngle().normalize()
       var end = start.add(look.scale(RANGE))
@@ -164,6 +223,18 @@
       .tooltip($Comp.literal('【主动·V】').withColor(0x8fd06a)
         .append($Comp.literal('对准作物/树苗：骨粉催熟；对准草/泥土：撒花肥。物品优先，没有则扣 300 魔力；未生效不扣。').withColor(0xe5e9f2)))
       .activeSkillCooldown(20)
+      .onEquip(ctx => {
+        try {
+          var p = ctx.entity()
+          if (p) p.persistentData.putLong(ON_KEY, Date.now())
+        } catch (eEq) {}
+      })
+      .onUnequip(ctx => {
+        try {
+          var p = ctx.entity()
+          if (p) p.persistentData.putLong(ON_KEY, 0)
+        } catch (eUn) {}
+      })
       .script(SKILL)
   })
 
