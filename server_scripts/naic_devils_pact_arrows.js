@@ -37,6 +37,7 @@
   // 拉弓预览：玩家 UUID -> { entity, id }
   const PREVIEW = new Map()
   const PREVIEW_SELF = new Set()
+  var tickClock = 0   // 自己的世界 tick 计数（26.1.2 的 Level 没有 getGameTime）
 
   function wearing(p) {
     try {
@@ -54,6 +55,25 @@
   function clearPreviewGlow(owner, target) {
     try { CuriosUtils.clearEntityGlow(owner, target, PREVIEW_KEY) } catch (e2b) {}
   }
+  // 26.1 的 DamageSource 直接来源方法叫 getImmediate；留 getDirectEntity 作为旧名兜底
+  function directEntityOf(src) {
+    if (!src) return null
+    try {
+      if (typeof src.getImmediate === 'function') {
+        var r = src.getImmediate()
+        if (r) return r
+      }
+    } catch (eDe0) {}
+    try {
+      if (typeof src.getDirectEntity === 'function') {
+        var r2 = src.getDirectEntity()
+        if (r2) return r2
+      }
+    } catch (eDe1) {}
+    try { return src.getEntity() } catch (eDe2) {}
+    return null
+  }
+
   function dimId(level) {
     if (!level) return ''
     try { return String(level.dimension().identifier()) } catch (e0) {}
@@ -200,7 +220,7 @@
       if (!wearing(owner)) return
 
       // 同一 tick 内同一射手连续生成的箭算「一次齐射」：一次扳机只推进 1 格，所有箭共用这一发的效果与目标
-      var nowTick = owner.level.getGameTime()
+      var nowTick = tickClock
       var okey = String(owner.uuid)
       var vol = VOLLEY.get(okey)
       if (!vol || vol.tick !== nowTick) {
@@ -242,6 +262,7 @@
   })
 
   ServerEvents.tick(event => {
+    tickClock = (tickClock + 1) % 2147483647
     if (TRACK.size === 0) return
     TRACK.forEach(function (st, key) {
       try {
@@ -295,7 +316,7 @@
   // 箭伤倍率：第 1~6 发 +20%；第 7 发只对射手本人 500%（保底 12 点，防低蓄力洗掉反噬）
   EntityEvents.beforeHurt(event => {
     try {
-      var de = event.source.getDirectEntity()
+      var de = directEntityOf(event.source)
       if (!(de instanceof $AbstractArrow)) return
       var st = TRACK.get(String(de.uuid))
       if (!st) return
@@ -314,7 +335,7 @@
   // 第 7 发实际对射手本人造成伤害后才将计数归零，防止射地/射墙/格挡洗掉反噬
   EntityEvents.afterHurt(event => {
     try {
-      var de = event.source.getDirectEntity()
+      var de = directEntityOf(event.source)
       if (!(de instanceof $AbstractArrow)) return
       var st = TRACK.get(String(de.uuid))
       if (!st || !st.seventh) return
