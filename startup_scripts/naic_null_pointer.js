@@ -121,6 +121,7 @@
   }
 
   const STACK_KEY = $ResourceKey.create($DmgRegistries.DAMAGE_TYPE, $Identifier.parse('naic:stack_overflow'))
+  const NULL_DEREF_KEY = $ResourceKey.create($DmgRegistries.DAMAGE_TYPE, $Identifier.parse('naic:null_dereference'))
   const WATCH_INVULN = 'anvilcraft:invulnerable'
 
   function sendBar(pl, text) {
@@ -312,6 +313,17 @@
       .tooltip($Comp.literal('【递归】 §k未定义').withColor(0xff66ff)
         .append($Comp.literal('连抽两次递归→死循环：戴卡住的表则时停 3 秒（走表冷却、借 4:11）。连抽三次→栈溢出：自己受 20000 伤害。').withColor(0xe5e9f2)))
       .activeSkillCooldown(900)
+      .onUnequip(ctx => {
+        try {
+          var pl = ctx.entity()
+          if (!pl) return
+          // 脱下 = 先清掉这枚戒指临时给的 4 项属性修饰
+          clearAttrMods(pl)
+          // 再斩杀：特殊伤害类型 20000，免死挡不住（死了就不重复触发）
+          if (pl.isDeadOrDying()) return
+          pl.hurtServer(pl.level, pl.damageSources().source(NULL_DEREF_KEY), 20000.0)
+        } catch (e0) {}
+      })
       .script(SKILL)
   })
 
