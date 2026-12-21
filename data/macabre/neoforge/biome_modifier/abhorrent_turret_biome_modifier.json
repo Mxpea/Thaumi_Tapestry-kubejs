@@ -1,0 +1,6 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": [],
+  "features": "macabre:abhorrent_turret",
+  "step": "underground_ores"
+}

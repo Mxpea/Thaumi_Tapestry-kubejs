@@ -1,0 +1,24 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": [
+    "macabre:breathing_meadow",
+    "macabre:cortex_core",
+    "macabre:cracked_cliffs",
+    "macabre:crawling_field",
+    "macabre:deathless_valley",
+    "macabre:decaying_meadow",
+    "macabre:gloom_forest",
+    "macabre:lifeless_pits",
+    "macabre:limbo_void",
+    "macabre:mortem_marsh",
+    "macabre:mortem_swamp",
+    "macabre:mountain_maw",
+    "macabre:rotting_field",
+    "macabre:teething_forest",
+    "macabre:tumor_peaks",
+    "macabre:valley_of_eyes",
+    "macabre:voidfield"
+  ],
+  "features": "macabre:small_horn",
+  "step": "vegetal_decoration"
+}
