@@ -17,6 +17,10 @@ Checks:
     - `PlayerEvents.tick` without obvious `tickCount %` throttling
     - Script files spanning multiple namespaces modified in the same PR
     - Potential hardcoded player-name checks
+
+In PR mode (--base / --head), findings are separated into:
+  - 本次 PR 改动涉及 (emits GitHub annotations + top of Summary)
+  - 仓库既有项 (pre-existing warnings do not spam PR annotations; folded in Summary)
 """
 
 from __future__ import annotations
@@ -119,7 +123,7 @@ def get_changed_files(base: str, head: str) -> list[str]:
     if res.returncode != 0:
         cmd_fallback = ["git", "diff", "--name-only", f"{base}..{head}"]
         res = subprocess.run(cmd_fallback, capture_output=True, text=True, check=True)
-    return [line.strip() for line in res.stdout.splitlines() if line.strip()]
+    return [line.strip().replace("\\", "/") for line in res.stdout.splitlines() if line.strip()]
 
 
 def check_json_files(json_files: list[Path]) -> dict[Path, object]:
@@ -203,7 +207,9 @@ def check_js_files(js_files: list[Path]) -> None:
     # Matches Registry.getKey(non_empty_arg).identifier() including 1 level of nested parens,
     # while skipping Map.Entry.getKey().identifier() (no args) where ResourceKey.identifier() is valid.
     reg_getkey_ident_rx = re.compile(r"\.getKey\((?:[^()]+|\([^()]*\))+\)\s*\.identifier\s*\(")
-    reg_getkey_assign_rx = re.compile(r"\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*[^\n;]*\.getKey\((?:[^()]+|\([^()]*\))+\)")
+    reg_getkey_assign_rx = re.compile(
+        r"\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*[^\n;]*\.getKey\((?:[^()]+|\([^()]*\))+\)"
+    )
     slot_expand_rx = re.compile(r"\b(addSlotModifier|SlotAttribute)\b")
     player_name_rx = re.compile(r"\bgetGameProfile\b|\bplayer\.username\b")
     client_rx = re.compile(r"\bnet\.minecraft\.client\.")
@@ -306,42 +312,137 @@ def check_pr_diff(base: str, head: str, override: bool) -> list[str]:
     return changed
 
 
-def emit_report() -> None:
-    if GHA_MODE:
-        for path, line, msg in errors:
-            loc = f"file={path}" + (f",line={line}" if line else "")
-            print(f"::error {loc}::{msg}")
-        for path, line, msg in warnings:
-            loc = f"file={path}" + (f",line={line}" if line else "")
-            print(f"::warning {loc}::{msg}")
+def partition_by_pr(
+    items: list[tuple[str, int | None, str]], changed_set: set[str]
+) -> tuple[list[tuple[str, int | None, str]], list[tuple[str, int | None, str]]]:
+    pr_items: list[tuple[str, int | None, str]] = []
+    repo_items: list[tuple[str, int | None, str]] = []
+    for item in items:
+        path = item[0]
+        if path == "(PR)" or path in changed_set:
+            pr_items.append(item)
+        else:
+            repo_items.append(item)
+    return pr_items, repo_items
+
+
+def fmt_gha_loc(path: str, line: int | None) -> str:
+    if path == "(PR)":
+        return ""
+    return f"file={path}" + (f",line={line}" if line else "")
+
+
+def emit_report(changed_files: list[str] | None) -> None:
+    is_pr = changed_files is not None
+    changed_set = set(changed_files or [])
+
+    if is_pr:
+        pr_errors, repo_errors = partition_by_pr(errors, changed_set)
+        pr_warnings, repo_warnings = partition_by_pr(warnings, changed_set)
     else:
-        print(f"=== ERROR ({len(errors)}) ===")
-        for path, line, msg in errors:
-            loc = f"{path}:{line}" if line else path
-            print(f"  [ERROR] {loc}: {msg}")
-        print(f"\n=== WARN ({len(warnings)}) ===")
-        for path, line, msg in warnings:
-            loc = f"{path}:{line}" if line else path
-            print(f"  [WARN]  {loc}: {msg}")
+        pr_errors, repo_errors = errors, []
+        pr_warnings, repo_warnings = warnings, []
+
+    if GHA_MODE:
+        for path, line, msg in pr_errors:
+            loc = fmt_gha_loc(path, line)
+            print(f"::error {loc}::[本次PR] {msg}" if loc else f"::error::[本次PR] {msg}")
+        for path, line, msg in repo_errors:
+            loc = fmt_gha_loc(path, line)
+            print(f"::error {loc}::[仓库既有] {msg}" if loc else f"::error::[仓库既有] {msg}")
+        # Only annotate warnings for files touched in this PR (or all files in --all mode)
+        for path, line, msg in pr_warnings:
+            loc = fmt_gha_loc(path, line)
+            prefix = "[本次PR] " if is_pr else ""
+            print(f"::warning {loc}::{prefix}{msg}" if loc else f"::warning::{prefix}{msg}")
+        if is_pr and repo_warnings:
+            print(f"ℹ️ 另有 {len(repo_warnings)} 条仓库既有 WARN（未在本次 PR 修改，详情见 Summary 折叠区）。")
+    else:
+        if is_pr:
+            print(f"=== 本次 PR 改动：ERROR ({len(pr_errors)}) / WARN ({len(pr_warnings)}) ===")
+            for path, line, msg in pr_errors:
+                loc = f"{path}:{line}" if line else path
+                print(f"  [ERROR] {loc}: {msg}")
+            for path, line, msg in pr_warnings:
+                loc = f"{path}:{line}" if line else path
+                print(f"  [WARN]  {loc}: {msg}")
+            print(f"\n=== 仓库既有项（非本次 PR 修改）：ERROR ({len(repo_errors)}) / WARN ({len(repo_warnings)}) ===")
+            for path, line, msg in repo_errors:
+                loc = f"{path}:{line}" if line else path
+                print(f"  [ERROR] {loc}: {msg}")
+            for path, line, msg in repo_warnings:
+                loc = f"{path}:{line}" if line else path
+                print(f"  [WARN]  {loc}: {msg}")
+        else:
+            print(f"=== ERROR ({len(errors)}) ===")
+            for path, line, msg in errors:
+                loc = f"{path}:{line}" if line else path
+                print(f"  [ERROR] {loc}: {msg}")
+            print(f"\n=== WARN ({len(warnings)}) ===")
+            for path, line, msg in warnings:
+                loc = f"{path}:{line}" if line else path
+                print(f"  [WARN]  {loc}: {msg}")
 
     summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary_path:
         with open(summary_path, "a", encoding="utf-8") as fp:
-            fp.write("## PR 自动检查结果\n\n")
-            fp.write(f"- **阻断项 (ERROR)**: {len(errors)}\n")
-            fp.write(f"- **提醒项 (WARN)**: {len(warnings)}\n\n")
-            if errors:
-                fp.write("### ❌ 阻断项\n\n")
-                for path, line, msg in errors:
-                    loc = f"`{path}:{line}`" if line else f"`{path}`"
-                    fp.write(f"- {loc}：{msg}\n")
-                fp.write("\n")
-            if warnings:
-                fp.write("### ⚠️ 提醒项\n\n")
-                for path, line, msg in warnings:
-                    loc = f"`{path}:{line}`" if line else f"`{path}`"
-                    fp.write(f"- {loc}：{msg}\n")
-                fp.write("\n")
+            if is_pr:
+                fp.write("## PR 自动检查结果\n\n")
+                fp.write(
+                    f"- **本次 PR 改动**：阻断项 `{len(pr_errors)}` · 提醒项 `{len(pr_warnings)}`\n"
+                )
+                fp.write(
+                    f"- **仓库既有项（非本次 PR 修改）**：阻断项 `{len(repo_errors)}` · 提醒项 `{len(repo_warnings)}`\n\n"
+                )
+                fp.write("### 本次 PR 改动检查\n\n")
+                if not pr_errors and not pr_warnings:
+                    fp.write("✅ 本次 PR 改动未发现阻断项或提醒项。\n\n")
+                else:
+                    if pr_errors:
+                        fp.write("#### ❌ 阻断项\n\n")
+                        for path, line, msg in pr_errors:
+                            loc = f"`{path}:{line}`" if line else f"`{path}`"
+                            fp.write(f"- {loc}：{msg}\n")
+                        fp.write("\n")
+                    if pr_warnings:
+                        fp.write("#### ⚠️ 提醒项\n\n")
+                        for path, line, msg in pr_warnings:
+                            loc = f"`{path}:{line}`" if line else f"`{path}`"
+                            fp.write(f"- {loc}：{msg}\n")
+                        fp.write("\n")
+
+                if repo_errors or repo_warnings:
+                    fp.write("### 仓库既有项（非本次 PR 修改）\n\n")
+                    if repo_errors:
+                        fp.write("#### ❌ 阻断项\n\n")
+                        for path, line, msg in repo_errors:
+                            loc = f"`{path}:{line}`" if line else f"`{path}`"
+                            fp.write(f"- {loc}：{msg}\n")
+                        fp.write("\n")
+                    if repo_warnings:
+                        fp.write(
+                            f"<details>\n<summary>⚠️ 仓库既有提醒（{len(repo_warnings)} 条，不计入本次 PR）</summary>\n\n"
+                        )
+                        for path, line, msg in repo_warnings:
+                            loc = f"`{path}:{line}`" if line else f"`{path}`"
+                            fp.write(f"- {loc}：{msg}\n")
+                        fp.write("\n</details>\n\n")
+            else:
+                fp.write("## 仓库全量检查结果\n\n")
+                fp.write(f"- **阻断项 (ERROR)**: {len(errors)}\n")
+                fp.write(f"- **提醒项 (WARN)**: {len(warnings)}\n\n")
+                if errors:
+                    fp.write("### ❌ 阻断项\n\n")
+                    for path, line, msg in errors:
+                        loc = f"`{path}:{line}`" if line else f"`{path}`"
+                        fp.write(f"- {loc}：{msg}\n")
+                    fp.write("\n")
+                if warnings:
+                    fp.write("### ⚠️ 提醒项\n\n")
+                    for path, line, msg in warnings:
+                        loc = f"`{path}:{line}`" if line else f"`{path}`"
+                        fp.write(f"- {loc}：{msg}\n")
+                    fp.write("\n")
 
 
 def main() -> int:
@@ -353,8 +454,9 @@ def main() -> int:
 
     override = os.environ.get("PR_OVERRIDE", "").lower() == "true"
 
+    changed_files: list[str] | None = None
     if args.base and args.head:
-        check_pr_diff(args.base, args.head, override)
+        changed_files = check_pr_diff(args.base, args.head, override)
 
     json_files = iter_files(["assets", "data", "config"], (".json",))
     parsed_json = check_json_files(json_files)
@@ -364,7 +466,7 @@ def main() -> int:
     js_files = iter_files(JS_DIRS, (".js",))
     check_js_files(js_files)
 
-    emit_report()
+    emit_report(changed_files)
     return 1 if errors else 0
 
 
