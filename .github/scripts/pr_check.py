@@ -332,7 +332,75 @@ def fmt_gha_loc(path: str, line: int | None) -> str:
     return f"file={path}" + (f",line={line}" if line else "")
 
 
-def emit_report(changed_files: list[str] | None) -> None:
+def build_markdown_summary(
+    is_pr: bool,
+    pr_errors: list[tuple[str, int | None, str]],
+    repo_errors: list[tuple[str, int | None, str]],
+    pr_warnings: list[tuple[str, int | None, str]],
+    repo_warnings: list[tuple[str, int | None, str]],
+) -> str:
+    parts: list[str] = []
+    if is_pr:
+        parts.append("## PR 自动检查结果\n\n")
+        parts.append(
+            f"- **本次 PR 改动**：阻断项 `{len(pr_errors)}` · 提醒项 `{len(pr_warnings)}`\n"
+        )
+        parts.append(
+            f"- **仓库既有项（非本次 PR 修改）**：阻断项 `{len(repo_errors)}` · 提醒项 `{len(repo_warnings)}`\n\n"
+        )
+        parts.append("### 本次 PR 改动检查\n\n")
+        if not pr_errors and not pr_warnings:
+            parts.append("✅ 本次 PR 改动未发现阻断项或提醒项。\n\n")
+        else:
+            if pr_errors:
+                parts.append("#### ❌ 阻断项\n\n")
+                for path, line, msg in pr_errors:
+                    loc = f"`{path}:{line}`" if line else f"`{path}`"
+                    parts.append(f"- {loc}：{msg}\n")
+                parts.append("\n")
+            if pr_warnings:
+                parts.append("#### ⚠️ 提醒项\n\n")
+                for path, line, msg in pr_warnings:
+                    loc = f"`{path}:{line}`" if line else f"`{path}`"
+                    parts.append(f"- {loc}：{msg}\n")
+                parts.append("\n")
+
+        if repo_errors or repo_warnings:
+            parts.append("### 仓库既有项（非本次 PR 修改）\n\n")
+            if repo_errors:
+                parts.append("#### ❌ 阻断项\n\n")
+                for path, line, msg in repo_errors:
+                    loc = f"`{path}:{line}`" if line else f"`{path}`"
+                    parts.append(f"- {loc}：{msg}\n")
+                parts.append("\n")
+            if repo_warnings:
+                parts.append(
+                    f"<details>\n<summary>⚠️ 仓库既有提醒（{len(repo_warnings)} 条，不计入本次 PR）</summary>\n\n"
+                )
+                for path, line, msg in repo_warnings:
+                    loc = f"`{path}:{line}`" if line else f"`{path}`"
+                    parts.append(f"- {loc}：{msg}\n")
+                parts.append("\n</details>\n\n")
+    else:
+        parts.append("## 仓库全量检查结果\n\n")
+        parts.append(f"- **阻断项 (ERROR)**: {len(errors)}\n")
+        parts.append(f"- **提醒项 (WARN)**: {len(warnings)}\n\n")
+        if errors:
+            parts.append("### ❌ 阻断项\n\n")
+            for path, line, msg in errors:
+                loc = f"`{path}:{line}`" if line else f"`{path}`"
+                parts.append(f"- {loc}：{msg}\n")
+            parts.append("\n")
+        if warnings:
+            parts.append("### ⚠️ 提醒项\n\n")
+            for path, line, msg in warnings:
+                loc = f"`{path}:{line}`" if line else f"`{path}`"
+                parts.append(f"- {loc}：{msg}\n")
+            parts.append("\n")
+    return "".join(parts)
+
+
+def emit_report(changed_files: list[str] | None, summary_out: str | None = None) -> None:
     is_pr = changed_files is not None
     changed_set = set(changed_files or [])
 
@@ -384,65 +452,15 @@ def emit_report(changed_files: list[str] | None) -> None:
                 print(f"  [WARN]  {loc}: {msg}")
 
     summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
-    if summary_path:
-        with open(summary_path, "a", encoding="utf-8") as fp:
-            if is_pr:
-                fp.write("## PR 自动检查结果\n\n")
-                fp.write(
-                    f"- **本次 PR 改动**：阻断项 `{len(pr_errors)}` · 提醒项 `{len(pr_warnings)}`\n"
-                )
-                fp.write(
-                    f"- **仓库既有项（非本次 PR 修改）**：阻断项 `{len(repo_errors)}` · 提醒项 `{len(repo_warnings)}`\n\n"
-                )
-                fp.write("### 本次 PR 改动检查\n\n")
-                if not pr_errors and not pr_warnings:
-                    fp.write("✅ 本次 PR 改动未发现阻断项或提醒项。\n\n")
-                else:
-                    if pr_errors:
-                        fp.write("#### ❌ 阻断项\n\n")
-                        for path, line, msg in pr_errors:
-                            loc = f"`{path}:{line}`" if line else f"`{path}`"
-                            fp.write(f"- {loc}：{msg}\n")
-                        fp.write("\n")
-                    if pr_warnings:
-                        fp.write("#### ⚠️ 提醒项\n\n")
-                        for path, line, msg in pr_warnings:
-                            loc = f"`{path}:{line}`" if line else f"`{path}`"
-                            fp.write(f"- {loc}：{msg}\n")
-                        fp.write("\n")
-
-                if repo_errors or repo_warnings:
-                    fp.write("### 仓库既有项（非本次 PR 修改）\n\n")
-                    if repo_errors:
-                        fp.write("#### ❌ 阻断项\n\n")
-                        for path, line, msg in repo_errors:
-                            loc = f"`{path}:{line}`" if line else f"`{path}`"
-                            fp.write(f"- {loc}：{msg}\n")
-                        fp.write("\n")
-                    if repo_warnings:
-                        fp.write(
-                            f"<details>\n<summary>⚠️ 仓库既有提醒（{len(repo_warnings)} 条，不计入本次 PR）</summary>\n\n"
-                        )
-                        for path, line, msg in repo_warnings:
-                            loc = f"`{path}:{line}`" if line else f"`{path}`"
-                            fp.write(f"- {loc}：{msg}\n")
-                        fp.write("\n</details>\n\n")
-            else:
-                fp.write("## 仓库全量检查结果\n\n")
-                fp.write(f"- **阻断项 (ERROR)**: {len(errors)}\n")
-                fp.write(f"- **提醒项 (WARN)**: {len(warnings)}\n\n")
-                if errors:
-                    fp.write("### ❌ 阻断项\n\n")
-                    for path, line, msg in errors:
-                        loc = f"`{path}:{line}`" if line else f"`{path}`"
-                        fp.write(f"- {loc}：{msg}\n")
-                    fp.write("\n")
-                if warnings:
-                    fp.write("### ⚠️ 提醒项\n\n")
-                    for path, line, msg in warnings:
-                        loc = f"`{path}:{line}`" if line else f"`{path}`"
-                        fp.write(f"- {loc}：{msg}\n")
-                    fp.write("\n")
+    if summary_path or summary_out:
+        md = build_markdown_summary(is_pr, pr_errors, repo_errors, pr_warnings, repo_warnings)
+        if summary_path:
+            with open(summary_path, "a", encoding="utf-8") as fp:
+                fp.write(md)
+        if summary_out:
+            out_path = Path(summary_out)
+            out_path.parent.mkdir(parents=True, exist_ok=True)
+            out_path.write_text(md, encoding="utf-8")
 
 
 def main() -> int:
@@ -450,6 +468,7 @@ def main() -> int:
     parser.add_argument("--all", action="store_true", help="Scan entire repository")
     parser.add_argument("--base", help="Base git ref/sha for PR diff")
     parser.add_argument("--head", help="Head git ref/sha for PR diff")
+    parser.add_argument("--summary-out", help="Write Markdown summary report to this file path")
     args = parser.parse_args()
 
     override = os.environ.get("PR_OVERRIDE", "").lower() == "true"
@@ -466,7 +485,7 @@ def main() -> int:
     js_files = iter_files(JS_DIRS, (".js",))
     check_js_files(js_files)
 
-    emit_report(changed_files)
+    emit_report(changed_files, args.summary_out)
     return 1 if errors else 0
 
 

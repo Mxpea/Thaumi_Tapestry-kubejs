@@ -17,7 +17,6 @@
   const $BuiltInRegistries = Java.loadClass('net.minecraft.core.registries.BuiltInRegistries')
   const $Identifier = Java.loadClass('net.minecraft.resources.Identifier')
   const $InteractionHand = Java.loadClass('net.minecraft.world.InteractionHand')
-  const $UseOnContext = Java.loadClass('net.minecraft.world.item.context.UseOnContext')
 
   var $FTBChunksAPI = null
   var $FTBProtection = null
@@ -77,14 +76,33 @@
     } catch (e2) { return false }
   }
 
-  // 26.1.2 的 UseOnContext 五参构造器是 public 的，直接用带独立物品栈的上下文，不动玩家主手
+  // UseOnContext 的五参构造器是 protected，经 java.lang.reflect.Constructor 取得并 setAccessible
+  var $UseOnCtor = null
+  function getUseOnCtor() {
+    if ($UseOnCtor) return $UseOnCtor
+    try {
+      var C = Java.loadClass('java.lang.Class').forName('net.minecraft.world.item.context.UseOnContext')
+      var cs = C.getDeclaredConstructors()
+      for (var i = 0; i < cs.length; i++) {
+        if (cs[i].getParameterCount() === 5) {
+          cs[i].setAccessible(true)
+          $UseOnCtor = cs[i]
+          break
+        }
+      }
+      if (!$UseOnCtor) console.warn('[naic-gloves] 找不到 UseOnContext 的五参构造器')
+    } catch (e3) { console.warn('[naic-gloves] 反射 UseOnContext 构造器失败: ' + e3) }
+    return $UseOnCtor
+  }
+
   function makeUseOnContext(pl, stack, hit) {
     try {
-      return new $UseOnContext(pl.level, pl, $InteractionHand.MAIN_HAND, stack, hit)
+      var ctor = getUseOnCtor()
+      if (ctor) return ctor.newInstance(pl.level, pl, $InteractionHand.MAIN_HAND, stack, hit)
     } catch (e4) {
       console.warn('[naic-gloves] 构造 UseOnContext 失败: ' + e4)
-      return null
     }
+    return null
   }
 
   // 校验原版交互权限与 FTB Chunks 领地保护；异常时默认拒绝（fail-closed）
@@ -182,26 +200,12 @@
       var isSoil = false
       try { isSoil = $SoilHelper.isDirtLike(state) } catch (e7) { isSoil = false }
 
-      var useHit = hit
-      if (!isSoil && !isCrop) {
-        // 射线打在农田上时，若正上方是作物/树苗，就改对它用骨粉
-        try {
-          var abovePos = pos.above()
-          var aboveState = level.getBlockState(abovePos)
-          if (aboveState.getBlock() instanceof $BonemealableBlock) {
-            pos = abovePos
-            state = aboveState
-            isCrop = true
-            useHit = hit.withPosition(abovePos)
-          }
-        } catch (eAbove) {}
-      }
       if (isSoil) {
         // 草/泥土（包括会骨粉长草的草方块）优先走花肥
-        useItemOn(pl, 'botania:fertilizer', useHit)
+        useItemOn(pl, 'botania:fertilizer', hit)
       } else if (isCrop) {
         // 其余可骨粉方块（作物/树苗等）才走骨粉
-        useItemOn(pl, 'minecraft:bone_meal', useHit)
+        useItemOn(pl, 'minecraft:bone_meal', hit)
       }
     }
   })
