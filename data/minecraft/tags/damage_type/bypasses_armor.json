@@ -3,6 +3,8 @@
   "values": [
     "naic:clock_stop",
     "tt:warding_bond_sync",
-    "tt:warding_bond_backlash"
+    "tt:warding_bond_backlash",
+    "naic:memory_leak",
+    "naic:stack_overflow"
   ]
 }
