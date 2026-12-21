@@ -10,6 +10,7 @@
   const $Player = Java.loadClass('net.minecraft.world.entity.player.Player')
   const $ServerPlayer = Java.loadClass('net.minecraft.server.level.ServerPlayer')
   const $LivingEntity = Java.loadClass('net.minecraft.world.entity.LivingEntity')
+  const $Component = Java.loadClass('net.minecraft.network.chat.Component')
   const $Mob = Java.loadClass('net.minecraft.world.entity.Mob')
   const $Attributes = Java.loadClass('net.minecraft.world.entity.ai.attributes.Attributes')
   const $AttributeModifier = Java.loadClass('net.minecraft.world.entity.ai.attributes.AttributeModifier')
@@ -25,6 +26,11 @@
   const $LootParams = Java.loadClass('net.minecraft.world.level.storage.loot.parameters.LootContextParams')
   const $LootParamSets = Java.loadClass('net.minecraft.world.level.storage.loot.parameters.LootContextParamSets')
   const lootCountKey = 'thiefbell:mob_loot_count'
+  const carryCountKey = 'thiefbell:carry_steal_count'
+  const CARRY_STEAL_MAX_PER_MOB = 2
+  const CARRY_STEAL_COOLDOWN_TICKS = 60 // 3 秒
+  const carryStealReadyAt = {} // wearer UUID -> gameTime (tick)
+  const carryStealLastHud = {} // wearer UUID -> 上次是否显示了冷却中，用于到期时提示一次就绪
 
   // “携带物”判定用的槽位：头、胸、腿、脚、主手、副手
   const carrySlots = [
@@ -94,21 +100,40 @@
     return false
   }
 
+  function showCarryHud(wearer, text, color) {
+    try {
+      wearer.displayClientMessage($Component.literal(text).withColor(color), true)
+    } catch (error) { }
+  }
+
   // 随机击落目标一件非空槽位里的装备/手持物，并让它掉在原地。
-  // 对玩家不生效：攻击玩家不会因此掉物品。Boss 也排除（避免扒光带装备的模组 Boss），普通怪不限次。
-  function dropCarriedItem(target) {
-    if (target instanceof $Player) return
-    if (isBoss(target)) return
+  // 对玩家不生效：攻击玩家不会因此掉物品。Boss 也排除（避免扒光带装备的模组 Boss）。
+  // 每只生物最多成功 2 次；成功返回 true。
+  function dropCarriedItem(wearer, target) {
+    if (target instanceof $Player) return false
+    if (isBoss(target)) return false
+
+    var data = target.getPersistentData()
+    var used = data.getIntOr(carryCountKey, 0)
+    if (used >= CARRY_STEAL_MAX_PER_MOB) {
+      showCarryHud(wearer, '扒窃上限：该目标已达 ' + used + '/' + CARRY_STEAL_MAX_PER_MOB, 0x9AA5B1)
+      return false
+    }
 
     // 先收集所有非空槽位，避免选中空槽
     var candidates = carrySlots.filter(slot => !target.getItemBySlot(slot).isEmpty())
-    if (candidates.length === 0) return
+    if (candidates.length === 0) return false
 
     // 随机挑一个槽位，复制物品、清空槽位、生成掉落物
     var slot = candidates[Math.floor(Math.random() * candidates.length)]
     var stack = target.getItemBySlot(slot).copy()
     target.setItemSlot(slot, $ItemStack.EMPTY)
     target.spawnAtLocation(stack, $Vec3.ZERO)
+
+    var next = used + 1
+    data.putInt(carryCountKey, next)
+    showCarryHud(wearer, '扒窃成功 (' + next + '/' + CARRY_STEAL_MAX_PER_MOB + ')', 0x7AE582)
+    return true
   }
 
   // 取实体注册 ID，例如 minecraft:villager；取不到时返回空串。
@@ -617,7 +642,22 @@
     // 每 20 tick 刷新一次。停止潜行、离开范围或摘下戒指后，旧描边自然到期。
     onTick(ctx) {
       var wearer = ctx.entity()
-      if (!(wearer instanceof $ServerPlayer) || !wearer.isShiftKeyDown()) return
+      if (!(wearer instanceof $ServerPlayer)) return
+
+      // 扒窃冷却动作栏倒计时（仅在冷却期间或刚就绪那一刻显示）
+      var uid = wearer.getUuid().toString()
+      var now = wearer.level.getGameTime()
+      var readyAt = carryStealReadyAt[uid] || 0
+      if (readyAt > now) {
+        var remainSec = Math.ceil((readyAt - now) / 20)
+        showCarryHud(wearer, '扒窃冷却：' + remainSec + ' 秒（连点重置）', 0xFBBF24)
+        carryStealLastHud[uid] = true
+      } else if (carryStealLastHud[uid]) {
+        carryStealLastHud[uid] = false
+        showCarryHud(wearer, '扒窃已就绪', 0x7AE582)
+      }
+
+      if (!wearer.isShiftKeyDown()) return
 
       var radius = 20
       var targets = wearer.level.getEntitiesOfClass($LivingEntity, wearer.getBoundingBox().inflate(radius))
@@ -652,8 +692,24 @@
       tryDropMobLoot(wearer, target)
 
       // 25%：随机击落目标一件携带物（盔甲、主副手、村民/女巫手持物等）
-      if (Math.random() < 0.25) {
-        dropCarriedItem(target)
+      // 每只生物最多生效 2 次；两次尝试间隔至少 3 秒（60 tick），连点会重置冷却且不触发
+      if (!(target instanceof $Player) && !isBoss(target)) {
+        var uid = wearer.getUuid().toString()
+        var now = wearer.level.getGameTime()
+        var readyAt = carryStealReadyAt[uid] || 0
+        if (now < readyAt) {
+          carryStealReadyAt[uid] = now + CARRY_STEAL_COOLDOWN_TICKS
+          carryStealLastHud[uid] = true
+          showCarryHud(wearer, '扒窃冷却已重置：3.0 秒', 0xF87171)
+        } else {
+          carryStealReadyAt[uid] = now + CARRY_STEAL_COOLDOWN_TICKS
+          carryStealLastHud[uid] = true
+          if (Math.random() < 0.25) {
+            dropCarriedItem(wearer, target)
+          } else {
+            showCarryHud(wearer, '扒窃未触发（冷却 3.0 秒）', 0xFFE6A0)
+          }
+        }
       }
 
       // 10%：按目标类型偷取特殊物品（每只生物最多成功一次）
