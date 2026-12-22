@@ -239,6 +239,7 @@ EntityEvents.beforeHurt(event => {
 // 每 tick：手里没有巨剪、或者右键心跳断了，就收盾；顺手清残留减速
 ServerEvents.tick(event => {
   guardTicks = guardTicks + 1
+  if (guardUpCount === 0 && guardTicks % 20 !== 0) return
   G.tk_srv = event.server
   G.tk_list = G.tk_srv.getPlayerList().getPlayers()
   for (G.tk_i = 0; G.tk_i < G.tk_list.size(); G.tk_i++) {
