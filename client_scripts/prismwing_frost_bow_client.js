@@ -120,8 +120,8 @@
     return Math.max(0, base - elapsed)
   }
 
-  function addTierLines(lines, tier, st, player) {
-    // 统一风味词
+  function addTierLines(lines, tier, st, player, showDetail) {
+    // 统一风味词（常驻）
     lines.push(styled('仅限人形态执握——化龙之躯无须借弓挽虹。', C_LORE, true))
 
     if (tier === 1) {
@@ -134,8 +134,6 @@
           .append(styled('8 光耀', C_RADIANT, false))
           .append(styled('）', C_INFO, false))
       )
-      lines.push(styled('蓄力 1.0s · 普通箭矢 · 高速弹道（重力 ×0.4）', C_INFO, false))
-      lines.push(styled('控制：目盲 2.0s + 缓慢 I（CD 8s）· Boss 仅冰冻与微弱减速', C_INFO, false))
     } else if (tier === 2) {
       lines.push(
         styled('满蓄力伤害：90（', C_INFO, false)
@@ -146,8 +144,6 @@
           .append(styled('19 光耀', C_RADIANT, false))
           .append(styled('）', C_INFO, false))
       )
-      lines.push(styled('蓄力 1.2s · 优先耗 150 Mana 凝矢（无魔力耗普通箭）· 重力 ×0.15', C_INFO, false))
-      lines.push(styled('控制：目盲 2.5s + 缓慢 II（CD 6s）· Boss 发光/冰冻/虚弱 I', C_INFO, false))
     } else if (tier === 3) {
       lines.push(
         styled('满蓄力伤害：160（', C_INFO, false)
@@ -158,12 +154,6 @@
           .append(styled('35 光耀', C_RADIANT, false))
           .append(styled('）', C_INFO, false))
       )
-      lines.push(styled('蓄力 1.5s（加速下限 18t）· 96 格穿透实体射线（方块阻挡）· 优先耗 350 Mana', C_INFO, false))
-      lines.push(styled('无魔力时仅触发穿刺段 · Boss 附加发光与霜蚀易伤（+12%，5s）', C_INFO, false))
-      lines.push(styled('【虹耀过载】满蓄后再蓄 3.0s（总计 4.5s）· 耗 800 Mana · CD 6s', C_EPIC, false))
-      lines.push(styled('射线 ×1.35（不穿透实体，停于首击目标）并唤出十阵齐射（击杀后自动索敌 10 格，附加可叠时随机负面）', C_COLD, false))
-      lines.push(styled('若附近存在敌对生物，命中后将续发最长 10s 虹光曲线穿刺（优先未命中目标；十阵仅对首个目标生效）', C_COLD, false))
-
       var cdRem = clientRemTicks(st, 'overloadRem', player)
       if (cdRem > 0) {
         lines.push(styled('过载状态：冷却中 · ' + (cdRem / 20.0).toFixed(1) + ' 秒', C_WARN, false))
@@ -172,8 +162,35 @@
       }
     }
 
+    if (!showDetail) {
+      lines.push(
+        styled('按住 ', 0x9AA5B1, false)
+          .append(styled('[Shift]', C_WARN, false))
+          .append(styled(' 查看详细机制与棱镜共鸣', 0x9AA5B1, false))
+      )
+      return
+    }
+
+    if (tier === 1) {
+      lines.push(styled('蓄力 1.0s · 普通箭矢 · 高速弹道（重力 ×0.4）', C_INFO, false))
+      lines.push(styled('控制：目盲 2.0s + 缓慢 I（CD 8s）· Boss 仅冰冻与微弱减速', C_INFO, false))
+    } else if (tier === 2) {
+      lines.push(styled('蓄力 1.2s · 优先耗 150 Mana 凝矢（无魔力耗普通箭）· 重力 ×0.15', C_INFO, false))
+      lines.push(styled('控制：目盲 2.5s + 缓慢 II（CD 6s）· Boss 发光/冰冻/虚弱 I', C_INFO, false))
+    } else if (tier === 3) {
+      lines.push(styled('蓄力 1.5s（加速下限 18t）· 96 格穿透实体射线（方块阻挡）· 优先耗 350 Mana', C_INFO, false))
+      lines.push(styled('无魔力时仅触发穿刺段 · Boss 附加发光与霜蚀易伤（+12%，5s）', C_INFO, false))
+      lines.push(styled('【虹耀过载】满蓄后再蓄 3.0s（总计 4.5s）· 耗 800 Mana · CD 6s', C_EPIC, false))
+      lines.push(styled('射线 ×1.35（不穿透实体，停于首击目标）并唤出十阵齐射（击杀后自动索敌 10 格，附加可叠时随机负面）', C_COLD, false))
+      lines.push(styled('若附近存在敌对生物，命中后将续发最长 10s 虹光曲线穿刺（优先未命中目标；十阵仅对首个目标生效）', C_COLD, false))
+    }
+
     // 乘区说明
-    lines.push(styled('力量附魔仅增幅穿刺段；外部增伤与暴击对寒/光仅继承 50%', 0x9AA5B1, false))
+    if (tier === 3) {
+      lines.push(styled('力量附魔全段生效（每级 +25%）；其他外部增伤与暴击对寒/光继承 50%', 0x9AA5B1, false))
+    } else {
+      lines.push(styled('力量附魔仅增幅穿刺段；外部增伤与暴击对寒/光仅继承 50%', 0x9AA5B1, false))
+    }
 
     // Prism 联动实时状态
     if (st && st.prismLinked) {
@@ -207,7 +224,7 @@
     var player = getClientPlayer()
     var st = getBowClientState()
     var lines = []
-    addTierLines(lines, tier, st, player)
+    addTierLines(lines, tier, st, player, Boolean(event.shift))
     event.add(lines)
   })
 

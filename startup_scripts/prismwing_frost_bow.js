@@ -292,16 +292,42 @@
   }
 
   function getEnchLevel(level, enchKey, stack) {
-    if (level == null || stack == null || stack.isEmpty()) return 0
-    try {
-      var lookupOpt = level.registryAccess().lookup($Registries.ENCHANTMENT)
-      if (!lookupOpt.isPresent()) return 0
-      var holderOpt = lookupOpt.get().get(enchKey)
-      if (!holderOpt.isPresent()) return 0
-      return Number($EnchantmentHelper.getItemEnchantmentLevel(holderOpt.get(), stack))
-    } catch (e) {
-      return 0
+    if (stack == null || stack.isEmpty() || enchKey == null) return 0
+    if (level != null) {
+      try {
+        var lookupOpt = level.registryAccess().lookup($Registries.ENCHANTMENT)
+        if (lookupOpt.isPresent()) {
+          var holderOpt = lookupOpt.get().get(enchKey)
+          if (holderOpt.isPresent()) {
+            var lv = Number($EnchantmentHelper.getItemEnchantmentLevel(holderOpt.get(), stack))
+            if (lv > 0) return lv
+          }
+        }
+      } catch (e) { }
     }
+    try {
+      var enchMap = stack.getEnchantments()
+      if (enchMap != null && !enchMap.isEmpty()) {
+        var entries = enchMap.entrySet().toArray()
+        var targetKeyStr = String(enchKey)
+        var idx
+        var entry
+        var h
+        var hkOpt
+        for (idx = 0; idx < entries.length; idx++) {
+          entry = entries[idx]
+          h = entry.getKey()
+          if (h == null) continue
+          try {
+            hkOpt = h.unwrapKey()
+            if (hkOpt != null && hkOpt.isPresent() && String(hkOpt.get()) === targetKeyStr) {
+              return Number(entry.getIntValue())
+            }
+          } catch (eKey) { }
+        }
+      }
+    } catch (e2) { }
+    return 0
   }
 
   function getEffectiveFullDraw(tier, level, stack) {
@@ -743,6 +769,8 @@
     }
 
     var serverTick = getServerTick(level)
+    var arrowPowerMult = tier === 3 ? (1.0 + 0.25 * powerLevel) : (1.0 + 0.15 * powerLevel)
+    var elemPowerMult = tier === 3 ? arrowPowerMult : 1.0
     TRACKED_ARROWS.set(String(arrow.getUuid()), {
       tier: tier,
       arrow: arrow,
@@ -750,9 +778,9 @@
       level: level,
       chargeScale: chargeScale,
       allowElemental: allowElemental,
-      pierceBase: cfg.pierce * chargeScale * (1.0 + 0.15 * powerLevel),
-      coldBase: allowElemental ? cfg.cold * chargeScale : 0,
-      radiantBase: allowElemental ? cfg.radiant * chargeScale : 0,
+      pierceBase: cfg.pierce * chargeScale * arrowPowerMult,
+      coldBase: allowElemental ? cfg.cold * chargeScale * elemPowerMult : 0,
+      radiantBase: allowElemental ? cfg.radiant * chargeScale * elemPowerMult : 0,
       powerLevel: powerLevel,
       punchLevel: punchLevel,
       flameLevel: flameLevel,
@@ -983,10 +1011,11 @@
     var powerLevel = getEnchLevel(level, $Enchantments.POWER, stack)
     var punchLevel = getEnchLevel(level, $Enchantments.PUNCH, stack)
     var flameLevel = getEnchLevel(level, $Enchantments.FLAME, stack)
+    var powerMult = 1.0 + 0.25 * powerLevel
     var basePierce = isOverload ? cfg.overloadPierce : cfg.pierce
-    var baseCold = allowElemental ? (isOverload ? cfg.overloadCold : cfg.cold) : 0
-    var baseRadiant = allowElemental ? (isOverload ? cfg.overloadRadiant : cfg.radiant) : 0
-    var rawPierce = basePierce * (1.0 + 0.15 * powerLevel)
+    var baseCold = allowElemental ? (isOverload ? cfg.overloadCold : cfg.cold) * powerMult : 0
+    var baseRadiant = allowElemental ? (isOverload ? cfg.overloadRadiant : cfg.radiant) * powerMult : 0
+    var rawPierce = basePierce * powerMult
 
     var hitIdSet = new Set()
     var primaryTarget = null
@@ -1041,8 +1070,8 @@
       broadcastCameraShake(level, player.position(), 18.0, 9, 2.0)
       if (firstHitTarget != null) {
         broadcastCameraShake(level, hits[0].hitPos, 24.0, 9, 2.2)
-        startOverloadBarrage(player, level, firstHitTarget, firstHalfMult)
-        startCurveRibbon(player, level, beamEnd, look, hitIdSet, firstHalfMult)
+        startOverloadBarrage(player, level, firstHitTarget, firstHalfMult * powerMult)
+        startCurveRibbon(player, level, beamEnd, look, hitIdSet, firstHalfMult * powerMult)
       } else if (blockClip.getType() !== $HitType.MISS) {
         broadcastCameraShake(level, blockEnd, 24.0, 8, 1.1)
         level.sendParticles($ParticleTypes.SNOWFLAKE, blockEnd.x(), blockEnd.y(), blockEnd.z(), 24, 0.5, 0.5, 0.5, 0.08)
