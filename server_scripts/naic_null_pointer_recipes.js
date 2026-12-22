@@ -76,6 +76,7 @@
     try {
       var left = event.getLeft()
       if (!left || left.isEmpty()) return
+      if (left.getCount() !== 1) return
       if (itemIdOf(left) !== 'naic:pointer') return
       var right = event.getRight()
       if (right && !right.isEmpty()) return
@@ -114,10 +115,13 @@
     try {
       var pl = event.player
       if (!pl) return
+      if (pl.level.isClientSide()) return
+      if (event.hand != null && String(event.hand) !== 'MAIN_HAND') return
       if (String(event.block.id) !== 'biomesoplenty:null_block') return
       var item = event.item
       if (!item || item.isEmpty()) return
       if (itemIdOf(item) !== 'naic:pointer') return
+      if (!canModifyBlock(pl, event.block.pos)) return
 
       item.shrink(1)
       pl.give(Item.of('naic:null_pointer'))

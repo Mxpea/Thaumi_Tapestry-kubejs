@@ -42,6 +42,7 @@
   const LEAK_LAYER = 'naicNullPtrLeakLayer'
 
   const LEAK_KEY = $ResourceKey.create($DmgRegistries.DAMAGE_TYPE, $Identifier.parse('naic:memory_leak'))
+  const STACK_KEY = $ResourceKey.create($DmgRegistries.DAMAGE_TYPE, $Identifier.parse('naic:stack_overflow'))
 
   var tickN = 0
 
@@ -64,9 +65,9 @@
   }
 
   function clearAttrMods(pl) {
-    setMod(pl, $Attr.ATTACK_DAMAGE, 'naic:null_ptr_attack', 0.0, $Op.ADD_MULTIPLIED_TOTAL)
-    setMod(pl, $Attr.ATTACK_SPEED, 'naic:null_ptr_speed', 0.0, $Op.ADD_MULTIPLIED_TOTAL)
-    setMod(pl, $Attr.MOVEMENT_SPEED, 'naic:null_ptr_move', 0.0, $Op.ADD_MULTIPLIED_TOTAL)
+    setMod(pl, $Attr.ATTACK_DAMAGE, 'naic:null_ptr_attack', 0.0, $Op.ADD_MULTIPLIED_BASE)
+    setMod(pl, $Attr.ATTACK_SPEED, 'naic:null_ptr_speed', 0.0, $Op.ADD_MULTIPLIED_BASE)
+    setMod(pl, $Attr.MOVEMENT_SPEED, 'naic:null_ptr_move', 0.0, $Op.ADD_MULTIPLIED_BASE)
     setMod(pl, $Attr.ARMOR, 'naic:null_ptr_armor', 0.0, $Op.ADD_VALUE)
   }
 
@@ -87,7 +88,7 @@
     pd.putInt(LEAK_LAYER, 0)
   }
 
-  // 内存泄漏的自爆：4 格内其他生物 + 自己各 8 点；之后生命 ≤8 的直接斩杀（自己同样判定）
+  // 内存泄漏的自爆：4 格内其他生物只受 20 点普通伤害（不再斩杀）；自己受 8 点，自己生命 ≤8 则斩杀自己（stack_overflow 特殊伤害）
   function explode(pl) {
     try {
       var level = pl.level
@@ -97,17 +98,11 @@
       })
       var i
       for (i = 0; i < list.size(); i++) {
-        try { list.get(i).hurtServer(level, src, 8.0) } catch (e1) {}
+        try { list.get(i).hurtServer(level, src, 20.0) } catch (e1) {}
       }
       try { pl.hurtServer(level, pl.damageSources().source(LEAK_KEY), 8.0) } catch (e2) {}
-      for (i = 0; i < list.size(); i++) {
-        try {
-          var mob = list.get(i)
-          if (mob.isAlive() && mob.getHealth() <= 8.0) mob.hurtServer(level, src, 20000.0)
-        } catch (e3) {}
-      }
       try {
-        if (pl.isAlive() && pl.getHealth() <= 8.0) pl.hurtServer(level, pl.damageSources().source(LEAK_KEY), 20000.0)
+        if (pl.isAlive() && pl.getHealth() <= 8.0) pl.hurtServer(level, pl.damageSources().source(STACK_KEY), 20000.0)
       } catch (e4) {}
       sendBar(pl, '内存耗尽！')
     } catch (e0) {}

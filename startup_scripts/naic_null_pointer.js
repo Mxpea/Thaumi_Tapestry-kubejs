@@ -136,9 +136,9 @@
   }
 
   function clearAttrMods(pl) {
-    setMod(pl, $Attr.ATTACK_DAMAGE, 'naic:null_ptr_attack', 0.0, $Op.ADD_MULTIPLIED_TOTAL)
-    setMod(pl, $Attr.ATTACK_SPEED, 'naic:null_ptr_speed', 0.0, $Op.ADD_MULTIPLIED_TOTAL)
-    setMod(pl, $Attr.MOVEMENT_SPEED, 'naic:null_ptr_move', 0.0, $Op.ADD_MULTIPLIED_TOTAL)
+    setMod(pl, $Attr.ATTACK_DAMAGE, 'naic:null_ptr_attack', 0.0, $Op.ADD_MULTIPLIED_BASE)
+    setMod(pl, $Attr.ATTACK_SPEED, 'naic:null_ptr_speed', 0.0, $Op.ADD_MULTIPLIED_BASE)
+    setMod(pl, $Attr.MOVEMENT_SPEED, 'naic:null_ptr_move', 0.0, $Op.ADD_MULTIPLIED_BASE)
     setMod(pl, $Attr.ARMOR, 'naic:null_ptr_armor', 0.0, $Op.ADD_VALUE)
   }
 
@@ -197,13 +197,13 @@
       pd.putInt(LEAK_LAYER, 0)
 
       clearAttrMods(pl)
-      var atk = 0.85 + Math.random() * 0.45
-      var asp = 0.85 + Math.random() * 0.40
-      var mov = 0.85 + Math.random() * 0.40
-      var armor = Math.floor(Math.random() * 7) - 2
-      setMod(pl, $Attr.ATTACK_DAMAGE, 'naic:null_ptr_attack', atk - 1.0, $Op.ADD_MULTIPLIED_TOTAL)
-      setMod(pl, $Attr.ATTACK_SPEED, 'naic:null_ptr_speed', asp - 1.0, $Op.ADD_MULTIPLIED_TOTAL)
-      setMod(pl, $Attr.MOVEMENT_SPEED, 'naic:null_ptr_move', mov - 1.0, $Op.ADD_MULTIPLIED_TOTAL)
+      var atk = 0.85 + Math.random() * 0.35
+      var asp = 0.85 + Math.random() * 0.30
+      var mov = 0.85 + Math.random() * 0.30
+      var armor = Math.floor(Math.random() * 6) - 2
+      setMod(pl, $Attr.ATTACK_DAMAGE, 'naic:null_ptr_attack', atk - 1.0, $Op.ADD_MULTIPLIED_BASE)
+      setMod(pl, $Attr.ATTACK_SPEED, 'naic:null_ptr_speed', asp - 1.0, $Op.ADD_MULTIPLIED_BASE)
+      setMod(pl, $Attr.MOVEMENT_SPEED, 'naic:null_ptr_move', mov - 1.0, $Op.ADD_MULTIPLIED_BASE)
       setMod(pl, $Attr.ARMOR, 'naic:null_ptr_armor', armor, $Op.ADD_VALUE)
 
       var first = BUG_POOL[Math.floor(Math.random() * BUG_POOL.length)]
@@ -307,16 +307,19 @@
       .tooltip($Comp.literal('【被动·未初始化】 §k未定义').withColor(0xff66ff)
         .append($Comp.literal('未赋值的内存里是脏数据：你造成的伤害在 ×0.85 ~ ×1.15 之间随机浮动。').withColor(0xe5e9f2)))
       .tooltip($Comp.literal('【主动·重掷·V】 §k未定义').withColor(0xff66ff)
-        .append($Comp.literal('冷却 45 秒。重掷攻伤×0.85~1.30、攻速×0.85~1.25、移速×0.85~1.25、护甲-2~+4，常驻到下次重掷，死亡清除；再抽一个 Bug。').withColor(0xe5e9f2)))
+        .append($Comp.literal('冷却 45 秒。重掷攻伤×0.85~1.20、攻速×0.85~1.15、移速×0.85~1.15、护甲-2~+3，常驻到下次重掷，死亡清除；再抽一个 Bug。').withColor(0xe5e9f2)))
       .tooltip($Comp.literal('【§kBug§r§d】').withColor(0xff66ff)
-        .append($Comp.literal('数据溢出：6 秒攻伤×1.5。空指针：6 秒攻伤×0.6。除零错误：下一次受伤=0。递归：冷却清零。内存泄漏：回 4 血，6 秒后自爆（范围内含自己 8 点，血≤8 则斩杀）。未定义行为：再连锁一个 Bug + 乱数池随机（受伤/回血、随机状态、随机音效、空气、随机食物）。').withColor(0xe5e9f2)))
+        .append($Comp.literal('数据溢出：6 秒攻伤×1.5。空指针：6 秒攻伤×0.6。除零错误：下一次受伤=0。递归：冷却清零。内存泄漏：回 4 血，6 秒后自爆（4 格内其他生物 20 点普通伤害；自己 8 点，自己血≤8 则斩杀）。未定义行为：再连锁一个 Bug + 乱数池随机（受伤/回血、随机状态、随机音效、空气、随机食物）。').withColor(0xe5e9f2)))
       .tooltip($Comp.literal('【递归】 §k未定义').withColor(0xff66ff)
         .append($Comp.literal('连抽两次递归→死循环：戴卡住的表则时停 3 秒（走表冷却、借 4:11）。连抽三次→栈溢出：自己受 20000 伤害。').withColor(0xe5e9f2)))
+      .tooltip($Comp.literal('【摘下代价】').withColor(0xff5555)
+        .append($Comp.literal('摘下这枚戒指：先清掉 4 项属性修饰，再受 20000 点「空指针解引用」伤害。无视护甲与免死，创造模式也一样——不要摘。').withColor(0xe5e9f2)))
       .activeSkillCooldown(900)
       .onUnequip(ctx => {
         try {
           var pl = ctx.entity()
           if (!pl) return
+          try { pl.persistentData.putLong('naicNullPtrOn', 0) } catch (eOn) {}
           // 脱下 = 先清掉这枚戒指临时给的 4 项属性修饰
           clearAttrMods(pl)
           // 再斩杀：特殊伤害类型 20000，免死挡不住（死了就不重复触发）
