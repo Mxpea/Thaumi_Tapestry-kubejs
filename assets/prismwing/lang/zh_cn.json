@@ -1,6 +1,11 @@
 {
   "death.attack.prismwing_frost_magic": "%1$s 被霜虹光环吞没",
   "death.attack.prismwing_frost_magic.player": "%1$s 被 %2$s 的霜虹光环吞没",
+  "death.attack.prismwing_radiant_magic": "%1$s 被霜虹光耀湮灭",
+  "death.attack.prismwing_radiant_magic.player": "%1$s 被 %2$s 的霜虹光耀湮灭",
+  "item.prismwing.frost_rainbow_bow_t1": "霜虹雏弓",
+  "item.prismwing.frost_rainbow_bow_t2": "霜虹长弓",
+  "item.prismwing.frost_rainbow_bow_t3": "霜虹巨弓",
   "tooltip.prismwing.prismatic_beam.title": "万色折射·七曜光束",
   "tooltip.prismwing.prismatic_beam.activation": "默认 V 键施法，展开 0.5 秒后发出七束光，法阵随后收拢。",
   "tooltip.prismwing.prismatic_beam.damage": "每束首射后弹射 10 次，每隔 3 tick 前进 10 格。优先随机瞄准 10 格内的敌人，找不到则扩大至 20 格，无目标则直行。",

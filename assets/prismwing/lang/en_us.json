@@ -1,6 +1,11 @@
 {
   "death.attack.prismwing_frost_magic": "%1$s was engulfed by a frost-prism aura",
   "death.attack.prismwing_frost_magic.player": "%1$s was engulfed by %2$s's frost-prism aura",
+  "death.attack.prismwing_radiant_magic": "%1$s was annihilated by frost-rainbow radiance",
+  "death.attack.prismwing_radiant_magic.player": "%1$s was annihilated by %2$s's frost-rainbow radiance",
+  "item.prismwing.frost_rainbow_bow_t1": "Frost-Rainbow Fledgling Bow",
+  "item.prismwing.frost_rainbow_bow_t2": "Frost-Rainbow Longbow",
+  "item.prismwing.frost_rainbow_bow_t3": "Frost-Rainbow Greatbow",
   "tooltip.prismwing.prismatic_beam.title": "Prismatic Refraction: Sevenfold Beam",
   "tooltip.prismwing.prismatic_beam.activation": "Default key: V. Releases seven rays after a 0.5-second windup, then the circle shrinks.",
   "tooltip.prismwing.prismatic_beam.damage": "Each ray bounces 10 times after launch, traveling 10 blocks every 3 ticks. It aims at a random enemy within 10 blocks, searches up to 20 blocks if needed, or continues straight.",

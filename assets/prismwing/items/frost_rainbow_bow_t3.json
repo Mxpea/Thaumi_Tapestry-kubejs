@@ -1,0 +1,35 @@
+{
+  "model": {
+    "type": "minecraft:condition",
+    "property": "minecraft:using_item",
+    "on_false": {
+      "type": "minecraft:model",
+      "model": "prismwing:item/frost_rainbow_bow_t3"
+    },
+    "on_true": {
+      "type": "minecraft:range_dispatch",
+      "property": "minecraft:use_duration",
+      "scale": 0.05,
+      "entries": [
+        {
+          "threshold": 0.75,
+          "model": {
+            "type": "minecraft:model",
+            "model": "prismwing:item/frost_rainbow_bow_t3_pulling_1"
+          }
+        },
+        {
+          "threshold": 1.35,
+          "model": {
+            "type": "minecraft:model",
+            "model": "prismwing:item/frost_rainbow_bow_t3_pulling_2"
+          }
+        }
+      ],
+      "fallback": {
+        "type": "minecraft:model",
+        "model": "prismwing:item/frost_rainbow_bow_t3_pulling_0"
+      }
+    }
+  }
+}
