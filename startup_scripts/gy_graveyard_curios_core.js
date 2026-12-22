@@ -19,7 +19,9 @@
   var $ParticleTypes = Java.loadClass('net.minecraft.core.particles.ParticleTypes')
   var $DustParticleOptions = Java.loadClass('net.minecraft.core.particles.DustParticleOptions')
   var $Component = Java.loadClass('net.minecraft.network.chat.Component')
+  var $CompoundTag = Java.loadClass('net.minecraft.nbt.CompoundTag')
   var $CuriosCapability = Java.loadClass('top.theillusivec4.curios.api.CuriosCapability')
+  var SYNC_CHANNEL = 'gy:sync'
 
   var UNDEAD_TAG = $EntityTypeTags.UNDEAD
   var BOSS_TAG = $TagKey.create($Registries.ENTITY_TYPE, $Identifier.parse('c:bosses'))
@@ -53,7 +55,8 @@
   var lastDim = {}           // 上次维度 ID（切维检测）
   var lastShroudCheck = {}   // 上次生命值 >=35% 标记（用于“首次跌破 35%”）
   var reducedMobs = {}       // mobUuid -> { mob, ownerId }（三阶亡灵索敌缩短）
-  var clientSnap = { stacks: 0, activeRem: 0, shroudRem: 0, gameTime: 0 }
+  var lastSyncState = {}     // wearerUuid -> 上次下发的客户端快照，避免无变化发包
+  var clientSnap = { stacks: 0, activeRem: 0, shroudRem: 0, gameTime: 0 } // 仅客户端读取，由 gy:sync 网络包更新
 
   // ---- 工具函数 ----
 
@@ -413,11 +416,30 @@
     } catch (e) { }
   }
 
-  function syncClientSnap(player, now) {
-    clientSnap.stacks = getSoulStacks(player)
-    clientSnap.activeRem = Math.max(0, getReadyAt(player, KEY_ACTIVE_CD) - now)
-    clientSnap.shroudRem = Math.max(0, getReadyAt(player, KEY_SHROUD_CD) - now)
-    clientSnap.gameTime = now
+  function syncClientSnap(player, now, force) {
+    if (!(player instanceof $ServerPlayer)) return
+    var uid = getUuidStr(player)
+    if (!uid) return
+    var stacks = getSoulStacks(player)
+    var activeRem = Math.max(0, Math.round(getReadyAt(player, KEY_ACTIVE_CD) - now))
+    var shroudRem = Math.max(0, Math.round(getReadyAt(player, KEY_SHROUD_CD) - now))
+    var prev = lastSyncState[uid]
+    if (!force && prev != null) {
+      var changed = prev.stacks !== stacks ||
+        (prev.activeRem > 0) !== (activeRem > 0) ||
+        (prev.shroudRem > 0) !== (shroudRem > 0)
+      var activeDrift = (activeRem > 0 || shroudRem > 0) && (now - prev.gameTime >= 40)
+      if (!changed && !activeDrift) return
+    }
+    lastSyncState[uid] = { stacks: stacks, activeRem: activeRem, shroudRem: shroudRem, gameTime: now }
+    try {
+      var tag = new $CompoundTag()
+      tag.putInt('stacks', stacks)
+      tag.putInt('activeRem', activeRem)
+      tag.putInt('shroudRem', shroudRem)
+      tag.putLong('gameTime', now)
+      player.sendData(SYNC_CHANNEL, tag)
+    } catch (e) { }
   }
 
   // ---- 核心机制实现 ----
@@ -557,7 +579,7 @@
       restoreUndeadForOwner(uid)
     }
 
-    syncClientSnap(player, now)
+    syncClientSnap(player, now, false)
   }
 
   function triggerGraveShroud(player, now) {
@@ -595,7 +617,7 @@
     }
     applyEffect(player, $MobEffects.SPEED, 80, 1)
     spawnSoulFireRing(level, player.getX(), player.getY(), player.getZ(), 4.5)
-    syncClientSnap(player, now)
+    syncClientSnap(player, now, true)
     notify(player, 'msg.gy.shroud_trigger', [String(absorbAmount)], 0x45E3FF)
   }
 
@@ -634,7 +656,7 @@
       var nextStacks = stacks - 1
       setSoulStacks(player, nextStacks)
       soulBuffUntil[uid] = now + SOUL_BUFF_TICKS
-      syncClientSnap(player, now)
+      syncClientSnap(player, now, true)
       notify(player, 'msg.gy.soul_buff', [String(nextStacks), String(maxSoulForTier(tier))], 0x7DD3FC)
     }
 
@@ -684,7 +706,7 @@
       }
       applyEffect(player, $MobEffects.REGENERATION, 120, 0)
       spawnSoulFireRing(level, px, py, pz, radius)
-      syncClientSnap(player, now)
+      syncClientSnap(player, now, true)
       notify(player, 'msg.gy.t2_cast', [String(stacks)], 0x7DD3FC)
       return
     }
@@ -705,7 +727,7 @@
       }
       applyEffect(player, $MobEffects.SPEED, 100, 0)
       spawnSoulFireRing(level, px, py, pz, radius)
-      syncClientSnap(player, now)
+      syncClientSnap(player, now, true)
       notify(player, 'msg.gy.t3_cast_zero', [], 0xC8D3E0)
       return
     }
@@ -749,7 +771,7 @@
     } else {
       spawnSoulFireRing(level, px, py, pz, radius)
     }
-    syncClientSnap(player, now)
+    syncClientSnap(player, now, true)
     notify(player, 'msg.gy.t3_cast', [String(stacks)], 0xD8B4FE)
   }
 
@@ -805,10 +827,10 @@
       var next = Math.min(maxS, cur + 3)
       if (next > cur) {
         setSoulStacks(attacker, next)
-        syncClientSnap(attacker, now)
+        syncClientSnap(attacker, now, true)
         notify(attacker, 'msg.gy.soul_gain', [String(next), String(maxS)], 0x7DD3FC)
       } else {
-        syncClientSnap(attacker, now)
+        syncClientSnap(attacker, now, true)
       }
     }
   }
@@ -863,6 +885,22 @@
     onUnequip: onUnequip,
     onEntityDeath: onEntityDeath,
     onPlayerTick: onPlayerTick,
+    setClientState: function (tag, player) {
+      if (tag == null) {
+        clientSnap = { stacks: 0, activeRem: 0, shroudRem: 0, gameTime: 0 }
+        return
+      }
+      var recv = 0
+      try {
+        if (player != null && player.level != null) recv = getGameTime(player.level)
+      } catch (e) { }
+      clientSnap = {
+        stacks: Number(tag.getIntOr('stacks', 0)),
+        activeRem: Number(tag.getIntOr('activeRem', 0)),
+        shroudRem: Number(tag.getIntOr('shroudRem', 0)),
+        gameTime: recv > 0 ? recv : Number(tag.getLongOr('gameTime', 0))
+      }
+    },
     getClientStacks: function () { return clientSnap.stacks },
     getClientCooldown: function (player, key) {
       if (!player || !player.level) return 0
@@ -872,4 +910,26 @@
       return 0
     }
   }
+
+  // 玩家登出时清理无需跨重登保留的内存表项，避免长期运行内存累积
+  try {
+    var $PlayerLoggedOutEvent = Java.loadClass('net.neoforged.neoforge.event.entity.player.PlayerEvent$PlayerLoggedOutEvent')
+    NativeEvents.onEvent($PlayerLoggedOutEvent, function (event) {
+      try {
+        var player = event.getEntity()
+        if (!player) return
+        var uid = getUuidStr(player)
+        if (!uid) return
+        restoreUndeadForOwner(uid)
+        delete lastCombatAt[uid]
+        delete lastDecayAt[uid]
+        delete soulBuffUntil[uid]
+        delete lastKillHealAt[uid]
+        delete lastDim[uid]
+        delete lastShroudCheck[uid]
+        delete lastKillTargetUuid[uid]
+        delete lastSyncState[uid]
+      } catch (e) { }
+    })
+  } catch (e) { }
 })()

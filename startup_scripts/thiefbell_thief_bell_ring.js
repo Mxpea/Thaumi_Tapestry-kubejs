@@ -796,6 +796,8 @@
         delete carryStealReadyAt[uid]
         delete syncWasActive[uid]
         delete veilNeutralAt[uid]
+        delete veilStartedAt[uid]
+        // veilPenaltyUntil 有意保留在内存中，防止通过重登跳过主动技结束后的 10 秒代价窗口
       } catch (error) { }
     })
   } catch (error) { }

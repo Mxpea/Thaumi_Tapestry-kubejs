@@ -164,4 +164,10 @@
 
   ItemEvents.rightClicked(checkAndBlock)
   BlockEvents.rightClicked(checkAndBlock)
+
+  PlayerEvents.loggedOut(function (event) {
+    if (!event.player) return
+    var uid = getUuidStr(event.player)
+    if (uid) delete lastWarnTick[uid]
+  })
 })()
