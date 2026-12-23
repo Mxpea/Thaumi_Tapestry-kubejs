@@ -57,7 +57,7 @@
   }
 
   // Called from the curio startup onHit when a 圆满 巨剪 deals damage.
-  global.naicWanmanCutAdd = function (target, add) {
+  function cutAdd(target, add) {
     try {
       if (!(target instanceof $CutLiving)) return
       if (!target.isAlive()) return
@@ -69,6 +69,19 @@
       CUT[key] = c
       cutApplyMods(target, c.n)
     } catch (e) {}
+  }
+
+  // Startup 的 global 不是 server 可写 Map：把函数挂到 startup 创建的可变 API 对象上。
+  var cutApi = null
+  try {
+    if (typeof global !== 'undefined' && global) {
+      if (global.naicWanmanCutApi) cutApi = global.naicWanmanCutApi
+      else if (typeof global.get === 'function') cutApi = global.get('naicWanmanCutApi')
+    }
+  } catch (eApi) {}
+  if (cutApi) {
+    cutApi.add = cutAdd
+    cutApi.reset = function () { CUT = {} }
   }
 
   EntityEvents.beforeHurt(event => {
@@ -114,6 +127,4 @@
     })
   })
 
-  // 给 parry 的反剪用
-  global.naicWanmanCutReset = function () { CUT = {} }
 })()

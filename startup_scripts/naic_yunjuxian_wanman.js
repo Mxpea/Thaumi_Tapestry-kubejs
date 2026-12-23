@@ -37,6 +37,9 @@ const SWEEP_RATIO = 0.70
 const SWEEP_COOLDOWN_TICKS = 6
 const SWEEP_KNOCKBACK = 0.4
 
+// server_scripts/naic_wanman_cut.js 在启动后把 add/reset 挂到这个对象上（server 的 global 是只读 Map）
+global.naicWanmanCutApi = { add: null, reset: null }
+
 const STATE = new Map()
 const W = {}                        // 草稿对象：所有函数共用，按前缀区分
 let lightWarned = false
@@ -511,7 +514,7 @@ CurioScripts.define('naic:yunjuxian_wanman', {
         W.h_target.hurtServer(W.h_p.level, W.h_src, W.h_bonus)
       } catch (e) {}
       if (W.h_weapon === WEAPON_JIAN) {
-        try { if (global.naicWanmanCutAdd) global.naicWanmanCutAdd(W.h_target, 1) } catch (eCut) {}
+        try { if (global.naicWanmanCutApi && global.naicWanmanCutApi.add) global.naicWanmanCutApi.add(W.h_target, 1) } catch (eCut) {}
       }
     }
 

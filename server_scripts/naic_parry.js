@@ -247,7 +247,12 @@ EntityEvents.beforeHurt(event => {
         if (G.bh_held === GUARD_JIAN_W) {
           try {
             G.bh_atk2 = G.bh_src.getEntity()
-            if (G.bh_atk2 && global.naicWanmanCutAdd) global.naicWanmanCutAdd(G.bh_atk2, 2)
+            G.bh_cutApi = null
+            if (typeof global !== 'undefined' && global) {
+              if (global.naicWanmanCutApi) G.bh_cutApi = global.naicWanmanCutApi
+              else if (typeof global.get === 'function') G.bh_cutApi = global.get('naicWanmanCutApi')
+            }
+            if (G.bh_atk2 && G.bh_cutApi && G.bh_cutApi.add) G.bh_cutApi.add(G.bh_atk2, 2)
           } catch (eCut) {}
         }
       }
