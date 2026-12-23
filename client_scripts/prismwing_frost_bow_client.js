@@ -165,7 +165,7 @@
     if (!showDetail) {
       lines.push(
         styled('按住 ', 0x9AA5B1, false)
-          .append(styled('[Shift]', C_WARN, false))
+          .append(styled('[Alt]', C_WARN, false))
           .append(styled(' 查看详细机制与棱镜共鸣', 0x9AA5B1, false))
       )
       return
@@ -175,13 +175,13 @@
       lines.push(styled('蓄力 1.0s · 普通箭矢 · 高速弹道（重力 ×0.4）', C_INFO, false))
       lines.push(styled('控制：目盲 2.0s + 缓慢 I（CD 8s）· Boss 仅冰冻与微弱减速', C_INFO, false))
     } else if (tier === 2) {
-      lines.push(styled('蓄力 1.2s · 优先耗 150 Mana 凝矢（无魔力耗普通箭）· 重力 ×0.15', C_INFO, false))
+      lines.push(styled('蓄力 1.2s · 优先耗 150 Mana 凝矢（无魔力耗普通箭）· 零重力平直弹道', C_INFO, false))
       lines.push(styled('控制：目盲 2.5s + 缓慢 II（CD 6s）· Boss 发光/冰冻/虚弱 I', C_INFO, false))
     } else if (tier === 3) {
       lines.push(styled('蓄力 1.5s（加速下限 18t）· 96 格穿透实体射线（方块阻挡）· 优先耗 350 Mana', C_INFO, false))
       lines.push(styled('无魔力时仅触发穿刺段 · Boss 附加发光与霜蚀易伤（+12%，5s）', C_INFO, false))
       lines.push(styled('【虹耀过载】满蓄后再蓄 3.0s（总计 4.5s）· 耗 800 Mana · CD 6s', C_EPIC, false))
-      lines.push(styled('射线 ×1.35（不穿透实体，停于首击目标）并唤出十阵齐射（击杀后自动索敌 10 格，附加可叠时随机负面）', C_COLD, false))
+      lines.push(styled('射线 ×1.35（穿透方块，停于首击目标/末地水晶）并唤出十阵齐射（击杀后自动索敌 10 格，附加可叠时随机负面）', C_COLD, false))
       lines.push(styled('若附近存在敌对生物，命中后将续发最长 10s 虹光曲线穿刺（优先未命中目标；十阵仅对首个目标生效）', C_COLD, false))
     }
 
@@ -224,7 +224,7 @@
     var player = getClientPlayer()
     var st = getBowClientState()
     var lines = []
-    addTierLines(lines, tier, st, player, Boolean(event.shift))
+    addTierLines(lines, tier, st, player, Boolean(event.alt))
     event.add(lines)
   })
 
