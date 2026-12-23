@@ -12,7 +12,7 @@ const $ShearSheep = Java.loadClass('net.minecraft.world.entity.animal.sheep.Shee
 ItemEvents.entityInteracted(event => {
   var stack = event.item
   if (stack === null || stack.isEmpty()) return
-  if (CuriosUtils.itemId(stack) !== 'naic:jujian') return
+  if (CuriosUtils.itemId(stack) !== 'naic:jujian' && CuriosUtils.itemId(stack) !== 'naic:jujian_wanman') return
 
   var target = event.entity
   if (!(target instanceof $ShearSheep)) return

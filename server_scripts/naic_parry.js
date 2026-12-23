@@ -20,9 +20,13 @@ const $GuardVec3 = Java.loadClass('net.minecraft.world.phys.Vec3')
 
 const GUARD_JIAN = 'naic:jujian'
 const GUARD_LIAN = 'naic:shouqi'
+const GUARD_JIAN_W = 'naic:jujian_wanman'
+const GUARD_LIAN_W = 'naic:shouqi_wanman'
 const GUARD_HOLD_TIMEOUT = 10         // 10 tick 没有新的右键包 = 松手
 const GUARD_PRESS_GAP = 10            // 隔着这么久才算「新的一次按下」
 const GUARD_HALF_ANGLE = Math.PI / 2  // 正面判定：视线与伤害来源的水平夹角 ≤ 90°
+const GUARD_HALF_ANGLE_W = Math.PI * 2 / 3  // 圆满巨剪：±120°
+const GUARD_SLOW_VALUE_W = -0.75       // 圆满明态 +15%，合计约 0.4 倍
 const GUARD_PARRY_PERFECT_TICKS = 4   // 招架瞬间 0.2 秒
 const GUARD_PARRY_TICKS = 12          // 招架窗口 0.6 秒
 const GUARD_PARRY_COOLDOWN = 32       // 招架冷却 1.6 秒
@@ -64,21 +68,30 @@ function guardHeld(player) {
   try { return String(CuriosUtils.itemId(player.mainHandItem)) } catch (e) { return '' }
 }
 
+function guardIsJian(id) {
+  return id === GUARD_JIAN || id === GUARD_JIAN_W
+}
+
+function guardIsLian(id) {
+  return id === GUARD_LIAN || id === GUARD_LIAN_W
+}
+
 function guardSpeed(player) {
   G.gsp_attr = $GuardRegistries.ATTRIBUTE.getValue($GuardIdentifier.parse('minecraft:movement_speed'))
   if (G.gsp_attr === null) return null
   return player.getAttribute($GuardRegistries.ATTRIBUTE.wrapAsHolder(G.gsp_attr))
 }
 
-function guardSlow(player, on) {
+function guardSlow(player, on, id) {
   try {
     G.gsl_inst = guardSpeed(player)
     if (G.gsl_inst === null) return
     G.gsl_cur = G.gsl_inst.getModifier(GUARD_SLOW_ID)
     G.gsl_now = G.gsl_cur === null ? null : Number(G.gsl_cur.amount())
     if (on) {
-      if (G.gsl_now !== null && G.gsl_now === GUARD_SLOW_VALUE) return
-      G.gsl_inst.addOrUpdateTransientModifier(GUARD_SLOW_ON)
+      G.gsl_val = id === GUARD_JIAN_W ? GUARD_SLOW_VALUE_W : GUARD_SLOW_VALUE
+      if (G.gsl_now !== null && G.gsl_now === G.gsl_val) return
+      G.gsl_inst.addOrUpdateTransientModifier(new $GuardModifier(GUARD_SLOW_ID, G.gsl_val, $GuardOperation.ADD_MULTIPLIED_TOTAL))
     } else {
       if (G.gsl_now === null || G.gsl_now === 0.0) return
       G.gsl_inst.addOrUpdateTransientModifier(GUARD_SLOW_OFF)
@@ -97,7 +110,7 @@ function guardToggle(player, up) {
   G.gt_s.up = up
   if (up) guardUpCount = guardUpCount + 1
   else if (guardUpCount > 0) guardUpCount = guardUpCount - 1
-  guardSlow(player, up)
+  guardSlow(player, up, guardHeld(player))
   guardSay(player, up ? '举盾' : '收盾', 0x55CCFF)
 }
 
@@ -110,7 +123,7 @@ function guardDrop(player) {
 }
 
 // 正面判定：照原版 applyItemBlocking 的做法，用伤害来源位置和视线算水平夹角
-function guardFromFront(player, source) {
+function guardFromFront(player, source, halfAngle) {
   if (source === null) return false
   try {
     G.gf_pos = source.getSourcePosition()
@@ -123,7 +136,7 @@ function guardFromFront(player, source) {
     G.gf_flatView = new $GuardVec3(G.gf_view.x, 0.0, G.gf_view.z)
     if (G.gf_flatView.lengthSqr() < 1.0E-4) return false
     G.gf_flatView = G.gf_flatView.normalize()
-    return Math.acos(Math.max(-1.0, Math.min(1.0, G.gf_flatView.dot(G.gf_flat)))) <= GUARD_HALF_ANGLE
+    return Math.acos(Math.max(-1.0, Math.min(1.0, G.gf_flatView.dot(G.gf_flat)))) <= (halfAngle === undefined ? GUARD_HALF_ANGLE : halfAngle)
   } catch (e) {
     return false
   }
@@ -158,7 +171,7 @@ ItemEvents.rightClicked(event => {
   G.rc_s = guardOf(G.rc_p)
   G.rc_t = G.rc_p.tickCount
 
-  if (G.rc_id === GUARD_JIAN) {
+  if (guardIsJian(G.rc_id)) {
     // 按住右键时客户端每 4 tick 重发一次；重发包只续命，不算新的按下
     G.rc_new = guardPress(G.rc_p)
     G.rc_s.lastClick = G.rc_t
@@ -175,6 +188,18 @@ ItemEvents.rightClicked(event => {
     G.rc_s.parryPerfect = G.rc_t + GUARD_PARRY_PERFECT_TICKS
     G.rc_s.parryUntil = G.rc_t + GUARD_PARRY_TICKS
     G.rc_s.parryCd = G.rc_t + GUARD_PARRY_COOLDOWN
+    guardSay(G.rc_p, '招架', 0xFFAA00)
+  }
+
+  if (G.rc_id === GUARD_LIAN_W) {
+    if (!guardPress(G.rc_p)) return
+    if (G.rc_t < G.rc_s.parryCd) {
+      guardSay(G.rc_p, '还招架不了', 0xAAAAAA)
+      return
+    }
+    G.rc_s.parryPerfect = G.rc_t + 6   // 0.3 秒
+    G.rc_s.parryUntil = G.rc_t + 16     // 0.8 秒
+    G.rc_s.parryCd = G.rc_t + 26       // 1.3 秒
     guardSay(G.rc_p, '招架', 0xFFAA00)
   }
 })
@@ -211,13 +236,23 @@ EntityEvents.beforeHurt(event => {
   if (G.bh_dmg === null) return
 
   // 巨剪：举着、手里还是巨剪、伤害来自正面 → 免伤；背后照吃
-  if (G.bh_s.up && guardHeld(G.bh_p) === GUARD_JIAN) {
-    if (guardFromFront(G.bh_p, G.bh_src)) {
-      guardSetDamage(event, 0)
-      console.info('[naic] 格挡 dmg=' + G.bh_dmg)
-      guardSay(G.bh_p, '格挡住了', 0x55CCFF)
+  if (G.bh_s.up) {
+    G.bh_held = guardHeld(G.bh_p)
+    if (G.bh_held === GUARD_JIAN || G.bh_held === GUARD_JIAN_W) {
+      G.bh_angle = G.bh_held === GUARD_JIAN_W ? GUARD_HALF_ANGLE_W : GUARD_HALF_ANGLE
+      if (guardFromFront(G.bh_p, G.bh_src, G.bh_angle)) {
+        guardSetDamage(event, 0)
+        console.info('[naic] 格挡 dmg=' + G.bh_dmg)
+        guardSay(G.bh_p, '格挡住了', 0x55CCFF)
+        if (G.bh_held === GUARD_JIAN_W) {
+          try {
+            G.bh_atk2 = G.bh_src.getEntity()
+            if (G.bh_atk2 && global.naicWanmanCutAdd) global.naicWanmanCutAdd(G.bh_atk2, 2)
+          } catch (eCut) {}
+        }
+      }
+      return
     }
-    return
   }
 
   // 镰刀招架
@@ -239,13 +274,14 @@ EntityEvents.beforeHurt(event => {
 // 每 tick：手里没有巨剪、或者右键心跳断了，就收盾；顺手清残留减速
 ServerEvents.tick(event => {
   guardTicks = guardTicks + 1
+  if (guardUpCount === 0 && guardTicks % 20 !== 0) return
   G.tk_srv = event.server
   G.tk_list = G.tk_srv.getPlayerList().getPlayers()
   for (G.tk_i = 0; G.tk_i < G.tk_list.size(); G.tk_i++) {
     G.tk_p = G.tk_list.get(G.tk_i)
     G.tk_s = guardPeek(G.tk_p)
     if (G.tk_s !== null && G.tk_s.up) {
-      if (guardHeld(G.tk_p) !== GUARD_JIAN) {
+      if (!guardIsJian(guardHeld(G.tk_p))) {
         guardToggle(G.tk_p, false)
         continue
       }

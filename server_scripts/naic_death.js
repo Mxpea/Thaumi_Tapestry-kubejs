@@ -20,7 +20,7 @@ function stripNaicWeapons(player) {
       var stack = inv.getStackInSlot(i)
       if (!stack || stack.isEmpty()) continue
       var id = CuriosUtils.itemId(stack)
-      if (id === 'naic:jujian' || id === 'naic:shouqi') inv.setStackInSlot(i, emptyNaicStack())
+      if (id === 'naic:jujian' || id === 'naic:shouqi' || id === 'naic:jujian_wanman' || id === 'naic:shouqi_wanman') inv.setStackInSlot(i, emptyNaicStack())
     }
   } catch (e) {}
 }
@@ -44,7 +44,7 @@ ItemEvents.dropped(event => {
   var stack = event.item
   if (!stack) return
   var id = CuriosUtils.itemId(stack)
-  if (id !== 'naic:jujian' && id !== 'naic:shouqi') return
+  if (id !== 'naic:jujian' && id !== 'naic:shouqi' && id !== 'naic:jujian_wanman' && id !== 'naic:shouqi_wanman') return
   try { event.itemEntity.discard() } catch (e) {}
   try { event.entity.tell($DropComponent.literal('运线散了').withColor(0xAAAAAA)) } catch (e) {}
 })

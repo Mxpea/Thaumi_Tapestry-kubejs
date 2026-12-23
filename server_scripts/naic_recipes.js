@@ -26,5 +26,27 @@ ServerEvents.recipes(event => {
   )
     .instability(30)
     .id('naic:yunjuxian_infusion')
+
+  // 终局升级：圆满（奥术注魔）。中央放双生，8 台座 + 666+666 源质，不稳定度 66。
+  event.recipes.thaumaturge.infusion(
+    'naic:yunjuxian_wanman',
+    'naic:yunjuxian',
+    [
+      'naic:eternal_metal_ingot',
+      'naic:eternal_metal_ingot',
+      'botania:dragonstone',
+      'botania:dragonstone',
+      'twilightforest:fiery_blood',
+      'twilightforest:fiery_blood',
+      'graveyard:vial_of_blood',
+      'upfall:fold_heart'
+    ],
+    {
+      'thaumaturge:victus': 666,
+      'thaumaturge:mortuus': 666
+    }
+  )
+    .instability(66)
+    .id('naic:yunjuxian_wanman_infusion')
 })
 })()

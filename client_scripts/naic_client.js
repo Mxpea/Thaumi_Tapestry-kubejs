@@ -16,6 +16,7 @@ var naicPlayer = null
 var naicWearing = false
 var naicOpt = null
 var naicCurioItem = null
+var naicCurioItemW = null
 var naicDark = false
 var naicGammaSaved = -1
 
@@ -41,10 +42,11 @@ ClientEvents.tick(event => {
   try {
     if (naicCurioItem === null) {
       naicCurioItem = $NaicRegistries.ITEM.getValue($NaicId.parse('naic:yunjuxian'))
+      naicCurioItemW = $NaicRegistries.ITEM.getValue($NaicId.parse('naic:yunjuxian_wanman'))
     }
     naicOpt = $NaicCurios.getCuriosInventory(naicPlayer)
     if (naicOpt !== null && naicOpt.isPresent()) {
-      naicWearing = naicOpt.get().findFirstCurio(naicCurioItem).isPresent()
+      naicWearing = naicOpt.get().findFirstCurio(naicCurioItem).isPresent() || (naicCurioItemW != null && naicOpt.get().findFirstCurio(naicCurioItemW).isPresent())
     }
   } catch (e) {
     naicWearing = false
