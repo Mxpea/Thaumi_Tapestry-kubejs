@@ -319,7 +319,7 @@ function sweepAround(player, target, dealt) {
   } catch (e) {}
 }
 
-CurioScripts.define('naic:yunjuxian', {
+CurioScripts.define('naic:yunjuxian_wanman', {
   equipmentModifiers(ctx) {
     W.p = ctx.entity()
     W.s = st(W.p)
