@@ -1,0 +1,144 @@
+{
+  "rules": [
+    {
+      "namespaces": ["the_deep_void"],
+      "pattern": "^(?:adaptive_claw|amalgamated_cornucopia|animosity|apostasy|arrow_of_ichor_pellets|arrow_of_spite|ball_and_chain|bismuth_flare|bismuth_jar|bismuth_vial|black_hole|blood_effigy|bloodthirsty_claws|bloody_chainsaw|bone_axe|bone_ball|bone_climbing_pick|bone_crawler_claw|bone_hoe|bone_needle|bone_pickaxe|bone_scythe|bone_shovel|bone_sword|bright_flare|call_upon_the_hive|ceremonial_dagger|chain_gauntlet|claw_scythe|cleansing_stone|coffin|cruel_stiletto|dark_steel_kunai|dark_steel_naginata|death_whistle|double_barrel_shotgun|eldritch_maw|endless_quiver|experience_orbs|eyekin_saddle|flesh_flare|flesh_glove|forbidden_tome|forgotten_token|golden_flare|grim_licker_hook|grim_rotten_bone_(?:boots|chestplate|helmet|leggings)|grim_scythe|grim_sickle|grimberry_on_a_stick|heresy|hunter_claws|ichor_carver|ichor_flare|ichor_greatsword|judgement|knives_glove|licker_hook|living_scythe|memory_locket|mending_stone|misanthropy|necronomicon|nerves_of_steel|noxious_brew|onyx_flare_gun|onyx_naginata|onyx_needle|onyx_scythe|penitent_cross|peril|plague_doctor_glove|plaguebringer|poison_needle|pull_from_below|red_flare|riding_crop|rooting_tome|rot_needle|rot_tongue|rotten_bone_armor_(?:boots|chestplate|helmet|leggings)|rotten_dart|rotten_sickle|rusty_claws|shadestorm|shank|sharpshooter|soul_cleaver|spyglass_dummy|stinger|sulfur_bomb|sulfur_flare|tattered_cult_hood|tattered_cult_tunic|the_catcher|the_harvest|throwable_ichor|thumper|tombstone|vengeful_licker_hook|void_dagger|void_matter_greatsword|void_matter_scythe|void_mirror|void_pendant|void_sickle|voidrium_bulwark|voidrium_flare|voodoo_doll|vulture_muzzle|apostle_of_catastrophe_treasure_bag|false_hydra_treasure_bag|hive_watcher_treasure_bag|misanthropic_hivemind_treasure_bag|primordial_crawler_treasure_bag|weaver_of_souls_treasure_bag|chainsaw|chant_of_the_forgotten|chant_of_the_forgotten_distorted|darkmare|monsters_lair|pitch_black|sins_and_sinners|slaughter|the_haunt|head_of_the_apostle|head_of_the_false_hydra|head_of_the_hivemind|head_of_the_primordial_crawler|head_of_the_weaver|eye_of_the_hive_watcher|cinnabar_crate|flesh_crate|golden_flesh_crate|golden_regurgitated_matter|golden_rotten_crate|rotten_crate|regurgitated_matter|soul_container|soul_forge|soul_orb_pillar|void_core|trap_bone_spikes|bone_spikes|bone_crawler_egg_generate|infested_bone_crawler_egg_generate|rotten_moss_active|inactive_infested_rotten_roots|inactive_peeping_roots|ground_bones_plant|short_circuit_rooter|smithing_template_(?:bismuth|damage|dark_steel|grim|hard_flesh|lavendite|onyx|rot|soul|voidrium)|(?:gore|scare|scavenger|sorrow)_armor_trim)$",
+      "category": "排除",
+      "rarity": "待核实",
+      "traits": "成品武器、工具、盔甲、枪械、弓弩、盾牌、爪镰钩针、投掷物/信号弹/炸弹、首领奖励袋、音乐唱片、首领头颅/奖杯、战利品匣、功能机器、可复用锻造模板与盔甲纹饰，以及纯世界生成占位方块。",
+      "uses": "不作为饰品或跨模组配方的直接材料原料；首领奖励袋应拆开获取内部核心材料，锻造模板与纹饰属于模具而非消耗性素材。",
+      "basis": "the_deep_void 静态索引显示上述条目带 swords/armors/guns/claws/flares/treasure_bag/music_discs/trim_templates/crate 等非材料标签，或为无后续材料消费的成品装备、功能方块与生成占位块。",
+      "confidence": "高"
+    },
+    {
+      "namespaces": ["the_deep_void"],
+      "pattern": "^(?:voidrium_alloy|block_of_voidrium_alloy|soul_fused_ingot|block_of_soul_fused_ingots|hard_flesh_ingot|diseased_heart_of_the_aberration|misted_heart|void_matter)$",
+      "category": "高级材料",
+      "rarity": "极稀有",
+      "traits": "深暗虚空终局复合合金、灵魂锻造锭、硬肉锭及顶级首领核心（畸变体的病变之心、迷雾之心、虚空物质）。",
+      "uses": "适合作为终局毕业饰品、跨维/灵魂/虚空主题高代价主动技能饰品或顶级套装升级的核心主材。",
+      "basis": "本地配方链确认：the_deep_void:voidrium_alloy 由 refined_bismuth + sacred_cinnabar + voidrium_gem 合成；soul_forge_jei_soul_ingot 由 minecraft:netherite_ingot + soul_shard 经 soul_forge 锻造；hard_flesh_ingot 消耗 ambrosia + flesh_bone + flesh_chunk + refined_onyx；diseased_heart_of_the_aberration 消耗 #hydra_heart（含 misted_heart）+ black_moss + rotten_bone；misted_heart 出自 items/hydra_treasure_bag；void_matter 由 black_moss + grim_shard + solid_void + voided_heart 合成并由 entities/nightmare 掉落。",
+      "confidence": "高"
+    },
+    {
+      "namespaces": ["the_deep_void"],
+      "pattern": "^(?:ambrosial_flesh_chunk|sacred_cinnabar|soul_shard|flesh_bone|bone_crawler_molt_piece|ancient_gun_part)$",
+      "category": "高级材料",
+      "rarity": "极稀有",
+      "traits": "深暗虚空六大首领专属核心掉落物（仙馔肉块、神圣朱砂、灵魂碎片、骨肉、髓骨虫甲片、远古枪械部件）。",
+      "uses": "适合作为对应首领主题的高阶或终局饰品核心（再生/仙酿、灾祸/火焰、灵魂/收割、血肉/群志、虫甲/护盾、远古枪械科技）。",
+      "basis": "本地战利品表与 JEI 配方确认分别源自首领奖励袋：items/watcher_treasure_bag→ambrosial_flesh_chunk、items/apostle_treasure_bag→sacred_cinnabar 与 ancient_gun_part、items/weaver_treasure_bag→soul_shard、items/hivemind_treasure_bag→flesh_bone、items/crawler_treasure_bag→bone_crawler_molt_piece。",
+      "confidence": "高"
+    },
+    {
+      "namespaces": ["the_deep_void"],
+      "pattern": "^(?:voidrium_gem|refined_bismuth|refined_cinnabar|refined_onyx|grim_gem|voided_heart)$",
+      "category": "高级材料",
+      "rarity": "稀有",
+      "traits": "深暗虚空精炼金属宝石（虚能宝石、重塑铋锭、重塑朱砂锭、重塑磐岩、晦冷晶）与强敌掉落的虚空之心。",
+      "uses": "适合作为中高阶虚空锻造、抗性/暴击/穿甲战斗饰品，或作为终局合金与武器升级的关键中间件。",
+      "basis": "本地配方确认：refined_cinnabar（cinnabar+sulfur）、refined_bismuth（bismuth+lavendite+refined_cinnabar）、refined_onyx（lavendite+onyx+refined_cinnabar）、grim_gem（cinnabar+grim_shard）、voidrium_gem（grim_gem+lavendite+rough_voidrium）；voided_heart 由 entities/voidborn 掉落并用于 void_matter。",
+      "confidence": "高"
+    },
+    {
+      "namespaces": ["the_deep_void"],
+      "pattern": "^(?:void_lens|solid_void|rune_of_void|hexed_doll|esoteric_tome|elytra_piece|golden_eyeball|ambrosia|ambrosial_cure|forbidden_fruit)$",
+      "category": "高级材料",
+      "rarity": "稀有",
+      "traits": "深暗虚空稀有仪式媒介、虚空符文/棱镜、仙馔高级制品、金眼球与鞘翅碎片。",
+      "uses": "适合作为秘术典籍、诅咒/净化、视野感知、滑翔机动或强效恢复主题饰品的稀有副核心。",
+      "basis": "本地掉落与配方确认：void_lens（entities/centigaze、void_dweller）、solid_void（entities/bog_walker、seeker、void_tentacle）、rune_of_void（entities/mad_cultist、deepslate_sarcophagus）、hexed_doll（recipe + items/apostle_treasure_bag）、esoteric_tome（minecraft:book+dark_cloth）、elytra_piece（glutton_jei_elytra_piece）、golden_eyeball（gold_ingot+eyeball）、ambrosia（gold_ingot+bottle_of_ambrosia+flesh_chunk）、ambrosial_cure（bottle_of_ambrosia+grimberry_juice）。",
+      "confidence": "中"
+    },
+    {
+      "namespaces": ["the_deep_void"],
+      "pattern": "^(?:dark_steel_scrap|dark_steel_nugget|dark_steel_chainmail|dark_cloth|simple_gun_part|fly_wing|dark_steel_coin)$",
+      "category": "合成材料",
+      "rarity": "较常见",
+      "traits": "暗钢系列加工件、暗布、简易枪械部件、苍蝇翅膀与暗钢币。",
+      "uses": "适合作为深暗虚空中期装备、枪械改造、潜行披风或轻量飞行/货币交易主题饰品的中间材料。",
+      "basis": "本地配方与掉落确认：dark_steel_ore_blast_furnace→dark_steel_scrap（53 项使用配方），可拆分 dark_steel_nugget 并合成 dark_steel_chainmail；dark_cloth（string+solid_void）与 simple_gun_part 均见 entities/maniac；fly_wing 由 fly_wing_piece 合成；dark_steel_coin 见 chests/void_chest_treasure 与 entities/maniac、prison_guard。",
+      "confidence": "高"
+    },
+    {
+      "namespaces": ["the_deep_void"],
+      "pattern": "^(?:hatching_enzyme|bone_mush|garum|stalker_treat|bone_crawler_feed|sulfur_powder)$",
+      "category": "合成材料",
+      "rarity": "较常见",
+      "traits": "深暗虚空炼金培育催化物与基础加工副料（孵化酶、骨糊、鱼露、追踪者诱饵、髓骨虫饲料、硫磺粉）。",
+      "uses": "适合作为生物驯化/召唤、诱敌/隐匿、炼金发酵或硫磺爆破主题饰品的辅助合成原料。",
+      "basis": "本地配方确认：bone_mush（minecraft:bone+bone_marrow）、hatching_enzyme（bone_mush+goo_ball+grimberry_juice+rotten_bone）、garum（eyefish+rotfish+voidfish+grimberry_juice 等）、stalker_treat（rotten_flesh+bone_mush+rotten_bone）、bone_crawler_feed（bone+bone_marrow+rotten_bone）、sulfur_powder（recipe + blocks/sulfur_powder）。",
+      "confidence": "高"
+    },
+    {
+      "namespaces": ["the_deep_void"],
+      "pattern": "^(?:voidrium_ore|rough_voidrium|dark_steel_ore|dark_steel_deposit|ancient_onyx|grim_shard|misted_bone|misted_remains)$",
+      "category": "原材料",
+      "rarity": "稀有",
+      "traits": "深暗虚空深层高阶原矿、粗虚能、远古磐岩、冷酷碎片与漫雾骨。",
+      "uses": "适合作为深暗虚空进阶采矿、维度探索或高阶冶炼链的原生投入。",
+      "basis": "本地掉落与配方确认：blocks/voidrium_ore→rough_voidrium（用于 voidrium_gem）、blocks/dark_steel_ore→dark_steel_scrap、ancient_onyx 见 blocks/glutton_desolate_soil 并可拆解为 onyx、grim_shard 见 blocks/ancient_pot 与 blocks/glutton_desolate_soil（用于 grim_gem 与 void_matter）、blocks/misted_remains→misted_bone（39 项使用配方）。",
+      "confidence": "高"
+    },
+    {
+      "namespaces": ["the_deep_void"],
+      "pattern": "^(?:bismuth|bismuth_ore|bloodstone|bloodstone_ore|flesh_bloodstone_ore|cinnabar|cinnabar_ore|lavendite|lavendite_ore|lavendite_shard|onyx|onyx_ore|sulfur|sulfur_ore|deep_void_(?:copper|diamond|gold|iron|lapis_lazuli|redstone)_ore|fossilized_flesh|rotten_fossil|grim_soil|block_of_raw_cinnabar|block_of_raw_sulfur)$",
+      "category": "原材料",
+      "rarity": "较常见",
+      "traits": "深暗虚空常规矿物、宝石与硫磺/朱砂/铋/血石/雪青石/磐岩原矿，以及远古版原版金属宝石矿石。",
+      "uses": "适合作为深暗虚空基础锻造、宝石镶嵌、信标支付或炼金冶炼饰品的常规矿石与晶石基材。",
+      "basis": "本地掉落与熔炼配方确认：bismuth_ore_furnace→bismuth、bloodstone_ore_smelting→bloodstone、cinnabar_ore_furnace→cinnabar（亦见 entities/overseer）、lavendite_ore_blast→lavendite、onyx 见 chests/void_chest_common 与 blocks/ancient_pot、sulfur 见 blocks/glutton_soul_soil 与 blocks/golden_regurgitated_matter；远古矿石均带 #ores 标签。",
+      "confidence": "高"
+    },
+    {
+      "namespaces": ["the_deep_void"],
+      "pattern": "^(?:bone_crawler_chitin|bone_crawler_egg|infested_bone_crawler_egg|bone_crawler_embryo|death_vulture_feather|devourer_tendril|fly_wing_piece|hunter_hide|mourner_hide|worm_tooth|bloody_tongue|disturbing_root|lurker_head|pus_ball|goo_ball|eyeball|big_blue_eye|dead_man_hand|opened_dead_man_hand|blessed_pearl|cursed_pearl)$",
+      "category": "原材料",
+      "rarity": "较常见",
+      "traits": "深暗虚空生态生物专属掉落物（虫卵、胚胎、甲壳、羽翼、兽皮、虫齿、舌头、黏球、脓球、巨眼、死人之手与珍珠）。",
+      "uses": "适合作为对应生态怪物特征饰品的特色材料（护甲修补、视野/感知、腐毒/寄生、轻羽机动或运气赌博主题）。",
+      "basis": "本地战利品表确认：bone_crawler_egg（entities/mother_bone_crawler、crawler_treasure_bag）、bone_crawler_embryo（gameplay/nest_fishing）、death_vulture_feather（entities/death_vulture）、devourer_tendril（entities/devourer）、fly_wing_piece（entities/maggot_grow）、hunter_hide（entities/masked_hunter）、mourner_hide（entities/mourner、death_maw，33 项使用配方）、worm_tooth（entities/flesh_worm）、bloody_tongue（entities/licker）、disturbing_root（entities/hollowed、rooted）、lurker_head（entities/lurker）、pus_ball（entities/gore_expectorator）、goo_ball（entities/goo_spitter，30 项使用配方）、eyeball（entities/swarmer、blocks/eye_vine）、big_blue_eye（entities/eyekin）、dead_man_hand（gameplay/void_fishing）、blessed_pearl/cursed_pearl（gameplay/dead_man_hand_open）。",
+      "confidence": "中"
+    },
+    {
+      "namespaces": ["the_deep_void"],
+      "pattern": "^(?:ambrosiafish|bloatfish|bloodfin|eyefish|knightfish|lamprey|needlefish|pusfish|rotfish|voidfish|void_fly|void_fly_maggot|grimberry|flesh_chunk)$",
+      "category": "原材料",
+      "rarity": "较常见",
+      "traits": "深暗虚空特色水产、蝇蛆、浆果与远古血肉（均带 #food、#fishes 或 #glutton_tier* 标签）。",
+      "uses": "适合作为深暗虚空生态钓鱼、暴食者献祭、饱食度联动或血肉恢复类饰品的基础食材原料。",
+      "basis": "本地掉落与配方确认：多数水产由深暗钓鱼与生物战利品产出，并广泛参与 cooked_*、garum 及 glutton_jei_* 配方；flesh_chunk（远古血肉）由 blocks/fossilized_flesh 与 entities/amalgam、everhunger 掉落，共 22 项使用配方。",
+      "confidence": "中"
+    },
+    {
+      "namespaces": ["the_deep_void"],
+      "pattern": "^(?:rotten_bone|rotten_bone_block|flesh_block|pustulent_flesh_block|rotten_flesh_chunk|bone_marrow|hanging_marrow|connected_marrow|protruding_marrow|block_of_bone_pile|block_of_misted_bone_pile|block_of_rotten_bone_pile|compact_bone_pile|teeth_block|tendrils|black_moss|block_of_black_moss|intertwined_black_moss|desolate_soil|desolate_stem|living_gloom_stem|eye_vine_stem|huge_eye_vine_stem|peeping_stem|void_stem|gore_stems|monolithic_stone|seer|ash_pile|void_roots|void_filled_sponge|rotten_log|rotten_wood|stripped_rotten_log|stripped_rotten_wood|infested_rotten_log|infested_rotten_roots|rotten_roots|pus_flower|cut_rotten_bone_block|old_bone_block)$",
+      "category": "原材料",
+      "rarity": "常见",
+      "traits": "深暗虚空基础骨肉、骨髓、黑苔藓、腐木、藤茎、石碑岩与地表采集物料。",
+      "uses": "适合作为深暗虚空常规配方骨架、盾牌修补料、暴食者基础献祭品或低门槛主题填充基材。",
+      "basis": "本地索引确认上述条目均具有实际配方输入用途（recipes_use >= 1）：rotten_bone（84 项使用）、flesh_block（52 项使用）、bone_marrow（13 项使用）、desolate_soil（15 项使用）、black_moss（11 项使用）、monolithic_stone（17 项使用）、seer（13 项使用）、void_stem/desolate_stem/eye_vine_stem（均带 #glutton_tier1 标签）。",
+      "confidence": "高"
+    },
+    {
+      "namespaces": ["the_deep_void"],
+      "pattern": "^(?:bone_loaf|cinnabar_roll|cooked_(?:bloatfish|crawler_egg|eyefish|flesh|lamprey|pusfish|rotfish|void_fly_maggot|voidfish)|crawler_omelette|disgusting_meal|eye_cake_slice|eyeball_soup|gooey_delight|grimberry_juice|grimberry_pie|maggot_stew|rotten_delight)$",
+      "category": "合成材料",
+      "rarity": "较常见",
+      "traits": "深暗虚空加工料理与饮品，多带 #glutton_tier1/2/3 标签并进入暴食者献祭配方。",
+      "uses": "适合作为饱食度/进食触发、烹饪联动或暴食者主题饰品的加工副料。",
+      "basis": "本地配方与标签确认上述料理均有合成/烹饪产出且 recipes_use >= 11（带 #glutton_tier* 献祭标签或用于 ambrosial_cure、garum、hatching_enzyme 等配方）。",
+      "confidence": "高"
+    },
+    {
+      "namespaces": ["the_deep_void"],
+      "pattern": ".*",
+      "category": "排除",
+      "rarity": "待核实",
+      "traits": "其余无配方输入用途的深暗虚空纯装饰建筑块、骨块/苔藓变体、植被花草、刻铭深板岩、崩裂基岩、虚空之花或熟血鳍鱼。",
+      "uses": "默认不纳入饰品材料目录；如需特定装饰块或无用途收藏品作为特殊配方，可在索引/全部物品线索.jsonl 中另行选取。",
+      "basis": "静态索引显示剩余 the_deep_void 候选条目缺少配方消费记录（recipes_use = 0）或为纯装饰地形/植被块（如 cooked_bloodfin、blossoming_desolate_lichen、corpse_blossom、mandrake_roots、void_blossom、crumbling_bedrock、inscribed_ancient_deepslate 等）。",
+      "confidence": "中"
+    }
+  ]
+}

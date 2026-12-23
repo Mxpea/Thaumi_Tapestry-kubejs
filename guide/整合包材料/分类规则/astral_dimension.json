@@ -1,0 +1,234 @@
+{
+  "rules": [
+    {
+      "namespaces": ["astral_dimension"],
+      "pattern": "^(?:amethyst_eye|amethyst_key|amethyst_egg|apocalyptic_bowl|arrow_caller|astral_dimension|cobbledvoidstone|diary|ectoplasm_block_starts_breaking|ectoplasm_projectile|electric_seeds|electrified_saddle|elite_bubble_blower|faded_flame_attack|final_crystal|final_crystal_cooldown_[123]|final_crystal_summoning|gravel_soul_sand_tree_room|library_cactus_storage_room|postrum_star_rod|rose_rod|thunder_clock|totem_of_decay|upgraded_void_eater|void_eater|velka|velka_purifier|villager_pod_empty|villager_pod_full|void_crystal_trap)$",
+      "category": "排除",
+      "rarity": "待核实",
+      "traits": "成品法杖/武器/工具、激活器、地牢钥匙、功能容器与道具、投射物实体物品、终焉水晶内部状态方块或结构生成房间方块。",
+      "uses": "不作为饰品配方原料；其中 elite_bubble_blower 与 void_eater 仅用于模组内升级配方（ice_wand_recipe、upgrade_void_eater），final_crystal_* 与房间生成器严禁写入配方。",
+      "basis": "astral_dimension 静态索引与标签核查：postrum_star_rod（#astral_dimension:astral_wands）、void_eater/upgraded_void_eater（#minecraft:pickaxes）、amethyst_eye（#astral_dimension:activator_amethyst_eye）、apocalyptic_bowl（#astral_dimension:apocalyptic_bowl_activate_cell）、astral_dimension（闪光打火石 #astral_dimension:puffball_ignite）、amethyst_key（entities/amethyst_knight）、villager_pod_*（#astral_dimension:pod_*）、final_crystal*（无配方无战利品输出，为召唤冷却状态方块）。",
+      "confidence": "高"
+    },
+    {
+      "namespaces": ["astral_dimension"],
+      "pattern": "^(?:flower_(?:(?:black|blue|brown|cyan|gray|green|light_blue|light_gray|lime|magenta|orange|pink|purple|red|white|yellow)_)?jelly_glass|(?:(?:blue|lime|purple|white|yellow)_)?ghost_jelly_block|darkness_grids|soul_bookshelf|broken_bone_blocks|soul_growth|zap_flower_stem|(?:void_mushroom_block|void_mushroom_block_bottom|void_mushroom_stem)|(?:flaming|lava)_(?:birch|luminous)_log|fiery_mushroom_block|(?:large_|small_)?fiery_cactus|small_cactus|fiery_roots|dead_kelp|dead_roots|(?:dead_)?twisted_coral_block|(?:large_|small_)?moss_bush|lush_bush|wisteria_(?:roots|vines)|moonfoam|(?:tall_)?oog_fescue|electrified_moss|blooming_dread|harsh_icicle|sludge_eye|sludgy_bone_block|dead_dragon_fruit_plant|dragon_fruit_plant_full|dragon_fruit_stage_[1-4]|harsh_bean_stage_1|lunar_beetroot_stage_0|red_chilli_plant_stage_1|sludge_plant_stage_1|astral_apple|astral_cookie|carrot_ginger_soup|chili_beans|ghoulish_pie|hot_cake|poked_bean|pyrite_potato|sparkly_cake|golden_bone_meal)$",
+      "category": "排除",
+      "rarity": "待核实",
+      "traits": "装饰凝胶玻璃与建筑陈设块、无配方用途的变体原木/植被/蘑菇结构块、作物生长阶段方块及成品料理食物。",
+      "uses": "默认不纳入饰品材料目录；相关生物质、原木与生鲜食材已分别收录为原材料（如 ghost_jelly、void_mushroom、dragon_fruit、harsh_beans、lunar_beetroot、red_chilli 等）。",
+      "basis": "astral_dimension 静态配方索引显示上述条目均无配方输入用途，其中 flower_*_jelly_glass 与 *_ghost_jelly_block 为幽灵凝胶染色玻璃建筑变体，*_stage_* 为作物种植阶段方块，astral_apple/astral_cookie/ghoulish_pie 等为成品食物。",
+      "confidence": "高"
+    },
+    {
+      "namespaces": ["astral_dimension"],
+      "pattern": "^void_shards$",
+      "category": "高级材料",
+      "rarity": "极稀有",
+      "traits": "星界维度虚空泰坦首领击败掉落的核心碎片，共进入 16 项高阶合成配方，贯穿幽暗黑曜石、至高祭坛及多套凛荒/虚空装备链。",
+      "uses": "适合作为终局毕业饰品、跨维或虚空泰坦主题主动技能饰品的顶级核心。",
+      "basis": "本地实体战利品表 astral_dimension:entities/void_titan_defeat 掉落；并作为输入参与 astral_dimension:gloomy_obsidian_recipe、supreme_altar_recipe、levitation_staff_recipe、void_necklace_recipe 及 harsh_leather_*_recipe。",
+      "confidence": "高"
+    },
+    {
+      "namespaces": ["astral_dimension"],
+      "pattern": "^pure_void$",
+      "category": "高级材料",
+      "rarity": "极稀有",
+      "traits": "澄明锭与虚空水晶共同依赖的终阶虚空媒介，连接星界维度后期的澄明武装与至高祭坛合成链。",
+      "uses": "适合作为终局虚空/澄明主题饰品的唯一核心或高门槛升级触媒；选用前建议游戏内核实获取途径。",
+      "basis": "静态配方直接引用：astral_dimension:lucid_ingot_recipe（lucid_rock+pure_void→lucid_ingot）、astral_dimension:lucid_bell_recipe、astral_dimension:void_crystal_recipe（gloomy_obsidian+pure_void→void_crystal）；静态 JSON 无掉落表或产出配方，具体获取来源待游戏内核实。",
+      "confidence": "中"
+    },
+    {
+      "namespaces": ["astral_dimension"],
+      "pattern": "^void_crystal$",
+      "category": "高级材料",
+      "rarity": "极稀有",
+      "traits": "以幽暗黑曜石与纯净虚空合成的终阶虚空水晶方块，也是至高祭坛的核心构件之一。",
+      "uses": "适合作为终局毕业饰品、高阶祭坛/仪式联动饰品的顶级晶体核心。",
+      "basis": "本地配方 astral_dimension:void_crystal_recipe（gloomy_obsidian+pure_void→void_crystal），并用于 astral_dimension:supreme_altar_recipe；亦见方块战利品 astral_dimension:blocks/tower_of_malice_present。",
+      "confidence": "高"
+    },
+    {
+      "namespaces": ["astral_dimension"],
+      "pattern": "^postrum_orb$",
+      "category": "高级材料",
+      "rarity": "极稀有",
+      "traits": "幽珀宝珠，星界维度后期关键高能核心，仅在星界晶牢笼战利品中有静态记录，广泛用于至高祭坛与高阶飞行/净化道具。",
+      "uses": "适合作为高阶/终局飞行、星能爆发、净化或至高祭坛主题饰品的核心。",
+      "basis": "静态掉落仅见 astral_dimension:blocks/astranite_cage；配方用于 astral_dimension:supreme_altar_recipe、velka_purifier_recipe、membrane_of_flight_recipe、postrum_star_rod_recipe 与 enchanted_apple_recipe。",
+      "confidence": "高"
+    },
+    {
+      "namespaces": ["astral_dimension"],
+      "pattern": "^setback$",
+      "category": "高级材料",
+      "rarity": "极稀有",
+      "traits": "纳塔之星（ID: setback），由褪色之星与纳塔珍珠合成的高阶星界复合星核。",
+      "uses": "适合作为高阶/终局星辰主题、回溯或瞬移控制类饰品的稀有核心。",
+      "basis": "本地配方 astral_dimension:nanta_star_recipe（faded_star+nanta_pearl→setback），并偶见于 astral_dimension:chests/flower_pad_loot。",
+      "confidence": "高"
+    },
+    {
+      "namespaces": ["astral_dimension"],
+      "pattern": "^lucid_ingot$",
+      "category": "高级材料",
+      "rarity": "稀有",
+      "traits": "澄明锭，由澄明岩与纯净虚空合成的高阶星界合金，用于升级下界合金全套装备、澄明武器修复及冰霜法杖锻造。",
+      "uses": "适合作为后下界合金阶段攻防强化、寒冰/澄明主题饰品的主体金属。",
+      "basis": "本地配方 astral_dimension:lucid_ingot_recipe（lucid_rock+pure_void→lucid_ingot）及 lucid_block_ore_recipe；用于 astral_dimension:upgrade_netherite_* 全套锻造升级与 ice_wand_recipe。",
+      "confidence": "高"
+    },
+    {
+      "namespaces": ["astral_dimension"],
+      "pattern": "^(?:lucid_rock|lucid_stone)$",
+      "category": "高级材料",
+      "rarity": "稀有",
+      "traits": "澄明岩与澄明石（可互转），连接凛荒神庙、异常礼盒与派拉提斯之心，是澄明锭、泰坦头盔升级模板复制及至高祭坛的必需矿物。",
+      "uses": "适合作为中高阶凛荒/澄明主题、抗性或锻造强化饰品的矿物核心。",
+      "basis": "配方 lucid_rock_stone_recipe / lucid_stone_rock_recipe 互转，并用于 astral_dimension:lucid_ingot_recipe、supreme_altar_recipe、booster_ice_recipe、lucid_bell_recipe 及 duplicate_titan_helmet_upgrade；掉落见 blocks/pyrathis_heart、blocks/anomal_present、entities/dissolved 及 postrum_temple 宝箱。",
+      "confidence": "高"
+    },
+    {
+      "namespaces": ["astral_dimension"],
+      "pattern": "^(?:void_gem|void_block)$",
+      "category": "高级材料",
+      "rarity": "稀有",
+      "traits": "虚空宝石及其储存块，既是虚空泰坦击败奖励，也是虚空矿与凛荒虚空矿产物，用于星界祭坛与终阶武器锻造升级。",
+      "uses": "适合作为虚空/暗影高阶战斗饰品、穿透或祭坛仪式饰品的宝石核心。",
+      "basis": "掉落见 astral_dimension:entities/void_titan_defeat、blocks/void_titan_present、blocks/void_ore 与 blocks/harsh_void_ore；配方用于 astral_dimension:astral_altar_recipe、upgrade_lucid_sword、upgrade_void_eater 及 duplicate_void_eater_upgrade。",
+      "confidence": "高"
+    },
+    {
+      "namespaces": ["astral_dimension"],
+      "pattern": "^gloomy_obsidian$",
+      "category": "高级材料",
+      "rarity": "稀有",
+      "traits": "幽暗黑曜石，由虚空碎片与黑曜石合成，亦由虚空泰坦掉落，是虚空水晶合成及终阶虚空/至尊装备修复材料。",
+      "uses": "适合作为高阶护甲、抗爆/暗影防御或虚空祭坛主题饰品的基底。",
+      "basis": "本地配方 astral_dimension:gloomy_obsidian_recipe（void_shards+obsidian→gloomy_obsidian），并用于 astral_dimension:void_crystal_recipe、blooming_dread_recipe 等；带标签 #astral_dimension:supreme_repair_items 与 #astral_dimension:void_boots_repair_items；掉落见 entities/void_titan_defeat 与 blocks/void_titan_present。",
+      "confidence": "高"
+    },
+    {
+      "namespaces": ["astral_dimension"],
+      "pattern": "^faded_star$",
+      "category": "高级材料",
+      "rarity": "稀有",
+      "traits": "褪色之星，星界维度中高阶星辰媒介，用于合成纳塔之星、浮空法杖、褪色灯笼与残骸玻璃。",
+      "uses": "适合作为星辰、滞空/浮空、微光照明或褪色遗迹主题饰品的稀有核心。",
+      "basis": "掉落见 astral_dimension:entities/dissolved、entities/slurker、blocks/invisible_faded_lantern、blocks/invisible_shade_chest 与 chests/crystal_pool_chest；配方用于 astral_dimension:nanta_star_recipe、levitation_staff_recipe、faded_lantern_recipe、blooming_dread_recipe 与 debris_pane_block_recipe。",
+      "confidence": "高"
+    },
+    {
+      "namespaces": ["astral_dimension"],
+      "pattern": "^(?:void_fang|postrum_scales)$",
+      "category": "高级材料",
+      "rarity": "稀有",
+      "traits": "虚空毒牙与幽珀鳞片，分别为虚空威胁/致命威胁与天灾/重击甲虫掉落的强敌核心素材，均进入虚空吞噬者合成链。",
+      "uses": "适合作为毒蚀/穿透、重甲反伤或高阶狩猎主题饰品的稀有生物核心。",
+      "basis": "void_fang 掉落见 entities/fatal_menace 与 entities/void_menace，用于 astral_altar_recipe、void_eater_recipe、poked_bean_recipe；postrum_scales 掉落见 entities/scourge 与 entities/smash_beetle，用于 apocalyptic_bowl_recipe 与 void_eater_recipe。",
+      "confidence": "高"
+    },
+    {
+      "namespaces": ["astral_dimension"],
+      "pattern": "^(?:astral_ectoplasm|incomplete_velka|nanta_pearl|membrane_of_flight|thunder_shell)$",
+      "category": "高级材料",
+      "rarity": "稀有",
+      "traits": "星界维度特定进度核心：星界灵质（护符/维尔卡净化器）、残缺维尔卡（异常礼盒）、纳塔珍珠（纳塔之星原料）、飞行之膜（三元合成高阶飞行膜）及雷霆之壳（远程星界傀儡掉落）。",
+      "uses": "适合作为灵魂/护符、滑翔飞行、雷击触发或奇异生物召唤主题饰品的稀有核心。",
+      "basis": "astral_ectoplasm 用于 astral_amulet_recipe、velka_purifier_recipe（静态 JSON 无掉落表）；incomplete_velka 见 blocks/anomal_present 并用于 feeding_velka；nanta_pearl 见 entities/nanta 并用于 nanta_star_recipe；membrane_of_flight 由 magma_feather+postrum_orb+solar_membrane 合成；thunder_shell 见 entities/ranged_astral_golem 与 chests/astral_dungeon_loot。",
+      "confidence": "中"
+    },
+    {
+      "namespaces": ["astral_dimension"],
+      "pattern": "^damned_scraps$",
+      "category": "高级材料",
+      "rarity": "待核实",
+      "traits": "诅咒残片（ID: damned_scraps），静态数据中无配方输入/输出、无战利品表与标签记录。",
+      "uses": "暂不建议直接写入主线饰品配方，若计划使用须先在游戏内确认生存获取途径。",
+      "basis": "astral_dimension 解包资源全文检索显示 damned_scraps 0 次引用，无 JSON 掉落与配方记录，获取门槛待游戏内核实。",
+      "confidence": "低"
+    },
+    {
+      "namespaces": ["astral_dimension"],
+      "pattern": "^(?:astral_eye|nost_crystal|pyrite_coin|golden_bone|glowing_obsidian|void_grids)$",
+      "category": "合成材料",
+      "rarity": "稀有",
+      "traits": "星界维度中后阶加工合成物：星界之眼（燃烧碎片+末影珍珠+萤石粉，用于紫水晶之眼）、诺斯特水晶（水晶簇块合成）、黄铁币（黄铁矿合成）、金骨头（#golden_bone_amulet）、发光黑曜石（星界祭坛底座）与虚空网格（虚空菌丝体熔炼）。",
+      "uses": "适合作为维度探索、交易/幸运、水晶共振、骨系护符或祭坛仪式主题饰品的中间核心。",
+      "basis": "分别对应本地配方 astral_eye_recipe（并用于 amethyst_eye_recipe）、nost_crystal_recipe、pyrite_coin_recipe（亦见 blocks/tower_of_malice_present）、golden_bone_recipe（亦见 blocks/crystallized_corpse）、glowing_obsidian_recipe（用于 astral_altar_recipe）及 void_grids_recipe（用于 debris_pane_block_recipe）。",
+      "confidence": "高"
+    },
+    {
+      "namespaces": ["astral_dimension"],
+      "pattern": "^(?:harsh_void_ore|void_ore|harsh_diamond_ore|postrum|faded_stone|crystal_chunk|ectoplasm|ectoplasm_block)$",
+      "category": "原材料",
+      "rarity": "稀有",
+      "traits": "星界维度高阶原矿与核心灵质/石材：虚空矿石与凛荒虚空矿产出虚空宝石，凛荒钻石矿产出钻石，幽珀/褪色石/水晶簇块与灵质则广泛支撑中后期仪式与高阶配方。",
+      "uses": "适合作为高阶采矿、灵体操控、虚空探险或褪色遗迹主题饰品的原生核心投入。",
+      "basis": "掉落表 blocks/harsh_void_ore、blocks/void_ore→void_gem，blocks/harsh_diamond_ore→diamond；postrum 见 chests/moon_attic_loot；faded_stone 用于 apocalyptic_bowl_recipe、faded_lantern_recipe、outer_debris_block_recipe；crystal_chunk 见 entities/nost_3 并用于 glimmering_darkness_recipe、nost_crystal_recipe；ectoplasm 用于 5 项配方（含 apocalyptic_bowl_recipe、feeding_velka），ectoplasm_block 见方块资源。",
+      "confidence": "中"
+    },
+    {
+      "namespaces": ["astral_dimension"],
+      "pattern": "^(?:magma_feather|solar_membrane|solar_sting|shroom_plate|rachor_teeth|electric_tear|night_skin|worm_eye)$",
+      "category": "原材料",
+      "rarity": "稀有",
+      "traits": "星界维度特定生物或精英怪专属掉落素材（熔岩羽毛、烈日之膜、烈日毒刺、魔菇盘、瑞克兽獠牙、雷电之泪、暗夜之皮、蠕虫之眼）。",
+      "uses": "适合作为飞行滑翔、灼热毒刺、护盾反震、雷电加速或潜行/夜行主题饰品的生物特色核心。",
+      "basis": "实体掉落确认：magma_feather（fiery_hummingbird，用于 membrane_of_flight_recipe）、solar_membrane/solar_sting（solar_hornet）、shroom_plate（fatal_menace，用于 rose_shield_recipe）、rachor_teeth（rachor，用于 void_necklace_recipe）、electric_tear（storm_wisp，用于 thunder_clock_recipe 与 electrified_saddle_recipe）、night_skin（ghoul/nost_3，用于 pajama_*_recipe）、worm_eye（tornpillar/void_centipede）。",
+      "confidence": "高"
+    },
+    {
+      "namespaces": ["astral_dimension"],
+      "pattern": "^(?:astranite_ingot|astranite_block|solar_pulp|sludge_brick)$",
+      "category": "合成材料",
+      "rarity": "较常见",
+      "traits": "星界维度主力冶炼合金与常规加工品：星界晶锭/块（主维度基础高韧金属，进入全套星界晶武装与星界傀儡战利品）、烈日果肉（烈日灌木熔炼）与淤泥砖（淤泥块熔炼，用于星界护符）。",
+      "uses": "适合作为星界维度主题常规饰品的主体金属、能源副料或护符底砖。",
+      "basis": "本地配方 astranite_ingot_recipe / astranite_ingot_b_furnace_recipe / astranite_block_recipe（掉落亦见四大 astral_golem 与 14 处宝箱）；smelting_solar_shrub_into_pulp / smelting_large_solar_shrub_into_pulp→solar_pulp；sludge_brick_recipe→sludge_brick（用于 astral_amulet_recipe）。",
+      "confidence": "高"
+    },
+    {
+      "namespaces": ["astral_dimension"],
+      "pattern": "^(?:astranite_ore|raw_astranite|raw_astranite_block|astral_gold_ore|astral_coal_ore|pyrite_cluster|broken_amethyst_shard|burning_shards|rose_quartz|harsh_leather|ghost_jelly|decay_charge|moonbubble)$",
+      "category": "原材料",
+      "rarity": "较常见",
+      "traits": "星界维度常规矿产、晶簇、碎片与生态基础掉落实材：包括星界晶矿/粗矿、黄铁矿簇、碎裂紫水晶、燃烧碎片、玫瑰石英、凛荒皮革、幽灵凝胶、腐朽弹与月泡。",
+      "uses": "适合作为中低阶饰品的常规宝石、金属矿源、火焰/腐朽/雷电元素副料或皮革衬底。",
+      "basis": "矿石掉落 blocks/astranite_ore→raw_astranite、astral_gold_ore→raw_gold、astral_coal_ore→coal；pyrite_cluster 见 blocks/crystallized_corpse（用于 pyrite_coin_recipe）；broken_amethyst_shard 见 entities/healer_astral_golem（用于 amethyst_eye/necklace/lantern）；burning_shards 见 blocks/burning_orb 与 hotel_chest；rose_quartz 见 block_of_rose_quartz 与多处 arboretum；harsh_leather 见 entities/void_centipede；ghost_jelly 见 antender/ghospuff/ghost_jellyfish/pumkase/storm_wisp（用于 17 项凝胶玻璃配方）；decay_charge 见 oog_* 生物；moonbubble 见 entities/lunatic。",
+      "confidence": "高"
+    },
+    {
+      "namespaces": ["astral_dimension"],
+      "pattern": "^(?:pigail_eye|fish_skeleton|dissolved_flesh|sticky_porkchop|void_mycelium|void_magma_block|soul_block|harsh_ice|harsh_vines|electric_vines|fiery_vines|magma_puffball|dark_void_bulbs|twisted_coral)$",
+      "category": "原材料",
+      "rarity": "较常见",
+      "traits": "星界维度常规生物掉落/生肉与特殊群系采集基底（猪螺之眼、鱼骨、溶蚀之肉、黏滑猪排、虚空菌丝体、虚空岩浆块、灵魂块、凛荒冰、三类元素藤蔓、岩浆马勃、暗沉虚空球茎与扭曲珊瑚）。",
+      "uses": "适合作为群系探索、冰火雷元素抗性、灵魂/腐化或生物炼成类饰品的常规副料。",
+      "basis": "实体与方块掉落及配方用途确认：pigail_eye（entities/pigail_no_shell→sludge_eye_recipe）、fish_skeleton（entities/bonefish）、dissolved_flesh（entities/dissolved，#minecraft:meat）、sticky_porkchop（pigail_*，#minecraft:meat）、void_mycelium（instigator/void_menace→void_grids/faded_lantern/void_bulbs）、void_magma_block（→outer_debris_block_recipe）、soul_block（entities/pumkase→astranite_cauldron_recipe）、harsh_ice（→booster_ice/duplicate_lucid_upgrade）、harsh_vines/electric_vines/fiery_vines（均进入配方）、magma_puffball（→scorcher_recipe）、twisted_coral（#astral_dimension:nanta_food）。",
+      "confidence": "高"
+    },
+    {
+      "namespaces": ["astral_dimension"],
+      "pattern": "^(?:astral_marble|astral_stone|harsh_stone|sludge_block|lunar_soil|(?:stripped_)?(?:luminous|soggy|soul|tormented|wisteria)_(?:log|wood)|fiery_birch_(?:log|wood)|sick_log|ronion_stem|ronion_wood)$",
+      "category": "原材料",
+      "rarity": "常见",
+      "traits": "星界维度大宗地形石料、月光土、淤泥块与各生态原木/木头家族（荧辉、浸水、灵魂、苦难、紫藤、炽焰白桦、枯病、罗尼恩）。",
+      "uses": "适合作为星界风格饰品的低权重基础石质/木质底材或主题填充料。",
+      "basis": "本地配方索引确认均参与木材加工、石料加工或熔炼/强化配方（如 astral_marble→reinforced_astral_marble_recipe、lunar_soil→lunar_soil_glass_recipe、sludge_block→sludge_brick_recipe、各类 *_log 带 #forge:*_log 标签并用于 *_planks_recipe）。",
+      "confidence": "高"
+    },
+    {
+      "namespaces": ["astral_dimension"],
+      "pattern": "^(?:amethyst_tulip|(?:black|blue|magenta)_soul_tulip|clematis_crispa|hibiscus|lava_orchid|lush_bulbs|magma_blossom|zap_flower|fiery_mushroom|void_mushroom|(?:tall_)?dead_fescue|ginger_roots|(?:large_)?solar_shrub|berry_of_saturation|dragon_fruit|harsh_beans|lunar_beetroot|red_chilli|ronion|white_(?:carved_)?pumpkin)$",
+      "category": "原材料",
+      "rarity": "常见",
+      "traits": "星界维度原生花卉（大多含 #astral_dimension:valid_astral_flower 与 #minecraft:flowers）、真菌、灌木草本及农作物生鲜原料。",
+      "uses": "适合作为星界植物学、染料/药剂联动、轻量回复或生态主题饰品的基础低门槛原料。",
+      "basis": "本地掉落表与配方索引确认：全部花卉均可合成染料且见于各地表/arboretum 宝箱；fiery_mushroom 与 void_mushroom 用于 astral_mushroom_stew；ginger_roots 用于 astral_cookie/carrot_ginger_soup；solar_shrub 用于 smelting_solar_shrub_into_pulp；berry_of_saturation/dragon_fruit/harsh_beans/lunar_beetroot/red_chilli/ronion/white_pumpkin 均为作物成熟方块或战利品箱直接产出。",
+      "confidence": "高"
+    }
+  ]
+}
