@@ -153,7 +153,7 @@
     return true
   }
 
-  function revertKey(k) {
+  function revertKey(k, noNeighborUpdate) {
     var rec = PLACED.get(k)
     if (!rec) return
     PLACED.delete(k)
@@ -162,10 +162,11 @@
       var cur = rec.lvl.getBlockState(bp)
       // 玩家挖掉后放了别的东西：不动它，避免无条件覆盖成流体
       if (blockIdOf(cur) !== rec.solidId) return
-      if (rec.orig) {
-        rec.lvl.setBlockAndUpdate(bp, rec.orig)
+      var state = rec.orig ? rec.orig : (rec.fluidId === 'block.minecraft.lava' ? $Blocks.LAVA : $Blocks.WATER).defaultBlockState()
+      if (noNeighborUpdate) {
+        rec.lvl.setBlock(bp, state, 2)
       } else {
-        rec.lvl.setBlockAndUpdate(bp, (rec.fluidId === 'block.minecraft.lava' ? $Blocks.LAVA : $Blocks.WATER).defaultBlockState())
+        rec.lvl.setBlockAndUpdate(bp, state)
       }
     } catch (e2) {}
   }
@@ -178,7 +179,7 @@
     })
     var i
     for (i = 0; i < list.length; i++) {
-      revertKey(list[i])
+      revertKey(list[i], false)
     }
   }
 
@@ -251,7 +252,7 @@
       })
       var i
       for (i = 0; i < keys.length; i++) {
-        revertKey(keys[i])
+        revertKey(keys[i], true)
       }
     } catch (eChunk) {}
   })

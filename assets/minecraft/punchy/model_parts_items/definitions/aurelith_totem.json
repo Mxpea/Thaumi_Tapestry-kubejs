@@ -1,0 +1,193 @@
+{
+  "items": [
+    "minecraft:totem_of_undying"
+  ],
+  "geo": "minecraft:punchy/model_parts_items/geo/aurelith_totem.geo.json",
+  "animations": [
+    "minecraft:punchy/model_parts_items/animations/aurelith_totem.animation.json"
+  ],
+  "texture": "minecraft:punchy/model_parts_items/textures/aurelith_totem",
+  "display": {
+    "firstperson_righthand": {
+      "rotation": [
+        -10,
+        -5,
+        0
+      ],
+      "translation": [
+        0,
+        -48,
+        2
+      ],
+      "scale": [
+        0.29,
+        0.29,
+        0.29
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        -10,
+        175,
+        0
+      ],
+      "translation": [
+        0,
+        -48,
+        2
+      ],
+      "scale": [
+        0.29,
+        0.29,
+        0.29
+      ]
+    }
+  },
+  "physicsFeedback": true,
+  "modelPartsAnimation": [
+    {
+      "type": "idle",
+      "name": "aurelith_idle"
+    },
+    {
+      "type": "falling",
+      "name": "aurelith_falling",
+      "keep_looping": "aurelith_falling_loop",
+      "in_water": false
+    },
+    {
+      "type": "hand_in",
+      "name": "aurelith_hand_in"
+    }
+  ],
+  "bone_emission": {
+    "ysmGlowbone19": 15,
+    "ysmGlowbone20": 15,
+    "ysmGlowbone21": 15,
+    "ysmGlowbone22": 15,
+    "ysmGlowbone23": 15,
+    "ysmGlowbone24": 15,
+    "ysmGlowRightPupil2": 15,
+    "ysmGlowLeftPupil2": 15,
+    "ysmGlowbone25": 15,
+    "ysmGlowbone26": 15,
+    "ysmGlowbone27": 15,
+    "ysmGlowbone28": 15,
+    "ysmGlowbone29": 15,
+    "ysmGlowbone30": 15,
+    "ysmGlowbone31": 15,
+    "ysmGlowbone32": 15,
+    "ysmGlowbone33": 15,
+    "ysmGlowbone34": 15,
+    "ysmGlowbone35": 15,
+    "held_totem": 10
+  },
+  "bone_physics": {
+    "AllBody": {
+      "enableCreaturePhysics": true,
+      "impactInclinationPercent": 0,
+      "fallInclinationPercent": 0,
+      "impactTranslationPercent": 10,
+      "fallTranslationPercent": 15
+    },
+    "UpBody": {
+      "pendulum_mode": "full",
+      "limit_deg": 32,
+      "force": 0.9,
+      "speed": 0.78,
+      "camera_sens": -0.11,
+      "motion_sens": -0.18,
+      "gravity": 8.5
+    },
+    "MHead2": {
+      "pendulum_mode": "full",
+      "limit_deg": 20,
+      "force": 0.68,
+      "speed": 0.78,
+      "camera_sens": -0.085,
+      "motion_sens": -0.12,
+      "gravity": 9.5
+    },
+    "LongHair2": {
+      "pendulum_mode": "full",
+      "limit_deg": 45,
+      "force": 1.12,
+      "speed": 0.84,
+      "camera_sens": 0.125,
+      "motion_sens": 0.18,
+      "gravity": 7.2
+    },
+    "hl_side2": {
+      "pendulum_mode": "full",
+      "limit_deg": 38,
+      "force": 0.98,
+      "speed": 0.82,
+      "camera_sens": 0.11,
+      "motion_sens": 0.16,
+      "gravity": 7.8
+    },
+    "Right2": {
+      "pendulum_mode": "full",
+      "limit_deg": 22,
+      "force": 0.85,
+      "speed": 0.8,
+      "camera_sens": 0.095,
+      "motion_sens": 0.14,
+      "gravity": 8.2
+    },
+    "Left2": {
+      "pendulum_mode": "full",
+      "limit_deg": 22,
+      "force": 0.85,
+      "speed": 0.8,
+      "camera_sens": 0.095,
+      "motion_sens": 0.14,
+      "gravity": 8.2
+    },
+    "weiba3": {
+      "pendulum_mode": "full",
+      "limit_deg": 28,
+      "force": 0.76,
+      "speed": 0.8,
+      "camera_sens": 0.085,
+      "motion_sens": 0.13,
+      "gravity": 8.5
+    },
+    "bone47": {
+      "pendulum_mode": "full",
+      "limit_deg": 34,
+      "force": 0.88,
+      "speed": 0.82,
+      "camera_sens": 0.095,
+      "motion_sens": 0.14,
+      "gravity": 8.0
+    },
+    "bone50": {
+      "pendulum_mode": "full",
+      "limit_deg": 40,
+      "force": 1.0,
+      "speed": 0.84,
+      "camera_sens": 0.11,
+      "motion_sens": 0.16,
+      "gravity": 7.5
+    },
+    "weiba4": {
+      "pendulum_mode": "full",
+      "limit_deg": 46,
+      "force": 1.1,
+      "speed": 0.86,
+      "camera_sens": 0.115,
+      "motion_sens": 0.17,
+      "gravity": 7.0
+    },
+    "bone57": {
+      "pendulum_mode": "full",
+      "limit_deg": 52,
+      "force": 1.2,
+      "speed": 0.88,
+      "camera_sens": 0.125,
+      "motion_sens": 0.18,
+      "gravity": 6.6
+    }
+  }
+}
