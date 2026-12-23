@@ -79,7 +79,7 @@
       .incomingDamagePercent(-30)
       .hostileDetectionRangePercent(-80)
       .hideAttribute()
-      .parentModel('naic:item/yunjuxian_wanman_model')
+      .texture('naic:item/yunjuxian_wanman_icon')
       .component($WDataComponents.RARITY, $WRarity.EPIC)
       .tooltip('被剪下来的日子，被运线重新缠成了一整条。')
       .tooltip(wLore('【运线圆满】白线与夜线同时缠住了她。'))
