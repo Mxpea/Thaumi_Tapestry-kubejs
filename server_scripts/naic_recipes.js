@@ -32,14 +32,14 @@ ServerEvents.recipes(event => {
     'naic:yunjuxian_wanman',
     'naic:yunjuxian',
     [
-      'naic:eternal_metal_ingot',
-      'naic:eternal_metal_ingot',
-      'botania:dragonstone',
-      'botania:dragonstone',
       'macabre:dead_god_egg',
       'thaumaturge:primordial_pearl',
       'thaumaturgetinker:ichorium',
-      'upfall:fold_heart'
+      'upfall:fold_heart',
+      'astral_dimension:pure_velka',
+      'the_deep_void:voidrium_alloy',
+      'anvilcraft:transcendium_ingot',
+      'botania:gaia_ingot'
     ],
     {
       'thaumaturge:victus': 666,
