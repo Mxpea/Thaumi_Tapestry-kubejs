@@ -43,27 +43,21 @@
   const KEY_MARTYR = 'naicAbyssMartyr'
   const KEY_MARTYR_AT = 'naicAbyssMartyrAt'
   const KEY_LIGHT_AT = 'naicAbyssLightAt'
-  let dimDiagLogged = false
-  let dimDiagWarned = false
-
+  // KubeJS 8 里 level.dimension 是属性（kjs$getDimension 返回 Identifier），不是方法。
+  // 不能再写 level.dimension()：那是调用一个对象，会直接抛 TypeError。
   function dimId(p) {
     try {
-      var rid = p.level.dimension().identifier()
-      try { return String(rid.getNamespace()) + ':' + String(rid.getPath()) } catch (e0) {}
-      return String(rid)
+      var dim = p.level.dimension
+      if (dim == null) return ''
+      try { return String(dim.getNamespace()) + ':' + String(dim.getPath()) } catch (e0) {}
+      try {
+        var rid = dim.identifier()
+        return String(rid.getNamespace()) + ':' + String(rid.getPath())
+      } catch (e1) {}
+      return String(dim)
     } catch (e) {
-      if (!dimDiagWarned) {
-        dimDiagWarned = true
-        try { console.warn('[naic][abyss] dim identifier error: ' + e) } catch (eLog0) {}
-      }
+      return ''
     }
-    try { return String(p.level.dimension()) } catch (e2) {
-      if (!dimDiagWarned) {
-        dimDiagWarned = true
-        try { console.warn('[naic][abyss] dim fallback error: ' + e2) } catch (eLog1) {}
-      }
-    }
-    return ''
   }
 
   function zoneFactor(p) {
@@ -139,7 +133,6 @@
     if (p == null) return
     clearStates(p)
     try { p.persistentData.putInt(KEY_TIER, tier) } catch (e) {}
-    try { console.info('[naic][abyss] equip tier=' + tier + ' dim=' + dimId(p) + ' zone=' + zoneFactor(p)) } catch (eLog) {}
   }
 
   function onUnequip(p) {
@@ -177,13 +170,6 @@
         var f = zoneFactor(p)
         var light = lightAt(p)
         var g = gazeOf(p)
-
-        if (!dimDiagLogged) {
-          dimDiagLogged = true
-          try {
-            console.info('[naic][abyss] tick p=' + p + ' dim=' + dimId(p) + ' zone=' + f + ' light=' + light + ' level=' + (p.level == null ? 'null' : p.level))
-          } catch (eDiag) {}
-        }
 
         if (light <= 4) {
           if (g < GAZE_MAX) g = g + 1
