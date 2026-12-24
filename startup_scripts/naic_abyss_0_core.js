@@ -45,7 +45,11 @@
   const KEY_LIGHT_AT = 'naicAbyssLightAt'
 
   function dimId(p) {
-    try { return String(p.level.dimension().identifier()) } catch (e) {}
+    try {
+      var rid = p.level.dimension().identifier()
+      try { return String(rid.getNamespace()) + ':' + String(rid.getPath()) } catch (e0) {}
+      return String(rid)
+    } catch (e) {}
     try { return String(p.level.dimension()) } catch (e2) {}
     return ''
   }
@@ -123,6 +127,7 @@
     if (p == null) return
     clearStates(p)
     try { p.persistentData.putInt(KEY_TIER, tier) } catch (e) {}
+    try { console.info('[naic][abyss] equip tier=' + tier + ' dim=' + dimId(p) + ' zone=' + zoneFactor(p)) } catch (eLog) {}
   }
 
   function onUnequip(p) {
