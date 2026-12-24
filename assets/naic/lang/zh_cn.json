@@ -18,5 +18,9 @@
   "death.attack.naic.memory_leak": "%1$s 的内存耗尽了",
   "death.attack.naic.stack_overflow": "%1$s 的栈溢出了",
   "item.naic.pointer": "指针",
-  "death.attack.naic.null_dereference": "%1$s 解引用了一个空指针"
+  "death.attack.naic.null_dereference": "%1$s 解引用了一个空指针",
+  "item.naic.abyss_gaze": "窥渊之眼",
+  "item.naic.abyss_boneprayer": "蚀骨念珠",
+  "item.naic.abyss_martyrrobe": "殉道者披袍",
+  "item.naic.abyss_stigmata": "叛教者圣痕"
 }

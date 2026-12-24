@@ -18,5 +18,9 @@
   "death.attack.naic.memory_leak": "%1$s ran out of memory",
   "death.attack.naic.stack_overflow": "%1$s's stack overflowed",
   "item.naic.pointer": "Pointer",
-  "death.attack.naic.null_dereference": "%1$s dereferenced a null pointer"
+  "death.attack.naic.null_dereference": "%1$s dereferenced a null pointer",
+  "item.naic.abyss_gaze": "Gaze of the Abyss",
+  "item.naic.abyss_boneprayer": "Bone-Eroding Prayer Beads",
+  "item.naic.abyss_martyrrobe": "Martyr's Mantle",
+  "item.naic.abyss_stigmata": "Apostate's Stigmata"
 }
