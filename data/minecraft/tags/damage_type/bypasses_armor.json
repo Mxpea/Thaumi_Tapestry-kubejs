@@ -4,6 +4,8 @@
     "naic:clock_stop",
     "tt:warding_bond_sync",
     "tt:warding_bond_backlash",
-    "prismwing:radiant_magic"
+    "prismwing:radiant_magic",
+    "naic:stack_overflow",
+    "naic:null_dereference"
   ]
 }

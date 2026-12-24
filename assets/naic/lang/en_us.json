@@ -13,5 +13,10 @@
   "item.naic.salvage_ingot": "Salvage Ingot",
   "item.naic.devils_pact": "Devil's Pact",
   "item.naic.devil_bullet": "Bullet",
-  "item.naic.gardening_gloves": "Gardening Gloves"
+  "item.naic.gardening_gloves": "Gardening Gloves",
+  "item.naic.null_pointer": "Null Pointer",
+  "death.attack.naic.memory_leak": "%1$s ran out of memory",
+  "death.attack.naic.stack_overflow": "%1$s's stack overflowed",
+  "item.naic.pointer": "Pointer",
+  "death.attack.naic.null_dereference": "%1$s dereferenced a null pointer"
 }
