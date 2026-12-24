@@ -27,10 +27,11 @@ const POS_HISTORY = new Map()
 
 const W = {}
 
-// 维度名：26.1.2 的 dimension 是属性不是方法，取不到就退回 toString
+// 维度名：统一使用 dimension().identifier()，取不到就退回 toString
 function dimName(level) {
-  try { return String(level.dimension.location()) } catch (e) {}
-  try { return String(level.dimension) } catch (e2) {}
+  if (!level) return '?'
+  try { return String(level.dimension().identifier()) } catch (e) {}
+  try { return String(level.dimension()) } catch (e2) {}
   return '?'
 }
 // 26.1.2 拿不到游戏时间，用现实时间当统一时钟

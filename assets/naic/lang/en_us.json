@@ -16,5 +16,10 @@
   "item.naic.gardening_gloves": "Gardening Gloves",
   "item.naic.yunjuxian_wanman": "Yun's Manifest · Twin · Completion",
   "item.naic.jujian_wanman": "Great Shears \"Zhui\" · Completion",
-  "item.naic.shouqi_wanman": "Scythe \"Shouqi\" · Completion"
+  "item.naic.shouqi_wanman": "Scythe \"Shouqi\" · Completion",
+  "item.naic.null_pointer": "Null Pointer",
+  "death.attack.naic.memory_leak": "%1$s ran out of memory",
+  "death.attack.naic.stack_overflow": "%1$s's stack overflowed",
+  "item.naic.pointer": "Pointer",
+  "death.attack.naic.null_dereference": "%1$s dereferenced a null pointer"
 }

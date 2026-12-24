@@ -1,0 +1,6 @@
+{
+  "message_id": "naic.null_dereference",
+  "exhaustion": 0.0,
+  "scaling": "never",
+  "effects": "hurt"
+}

@@ -12,6 +12,7 @@
   const $ServerPlayer = Java.loadClass('net.minecraft.server.level.ServerPlayer')
   const $Player = Java.loadClass('net.minecraft.world.entity.player.Player')
   const $LivingEntity = Java.loadClass('net.minecraft.world.entity.LivingEntity')
+  const $EndCrystal = Java.loadClass('net.minecraft.world.entity.boss.enderdragon.EndCrystal')
   const $Enemy = Java.loadClass('net.minecraft.world.entity.monster.Enemy')
   const $AbstractArrow = Java.loadClass('net.minecraft.world.entity.projectile.arrow.AbstractArrow')
   const $AbstractArrowPickup = Java.loadClass('net.minecraft.world.entity.projectile.arrow.AbstractArrow$Pickup')
@@ -292,16 +293,42 @@
   }
 
   function getEnchLevel(level, enchKey, stack) {
-    if (level == null || stack == null || stack.isEmpty()) return 0
-    try {
-      var lookupOpt = level.registryAccess().lookup($Registries.ENCHANTMENT)
-      if (!lookupOpt.isPresent()) return 0
-      var holderOpt = lookupOpt.get().get(enchKey)
-      if (!holderOpt.isPresent()) return 0
-      return Number($EnchantmentHelper.getItemEnchantmentLevel(holderOpt.get(), stack))
-    } catch (e) {
-      return 0
+    if (stack == null || stack.isEmpty() || enchKey == null) return 0
+    if (level != null) {
+      try {
+        var lookupOpt = level.registryAccess().lookup($Registries.ENCHANTMENT)
+        if (lookupOpt.isPresent()) {
+          var holderOpt = lookupOpt.get().get(enchKey)
+          if (holderOpt.isPresent()) {
+            var lv = Number($EnchantmentHelper.getItemEnchantmentLevel(holderOpt.get(), stack))
+            if (lv > 0) return lv
+          }
+        }
+      } catch (e) { }
     }
+    try {
+      var enchMap = stack.getEnchantments()
+      if (enchMap != null && !enchMap.isEmpty()) {
+        var entries = enchMap.entrySet().toArray()
+        var targetKeyStr = String(enchKey)
+        var idx
+        var entry
+        var h
+        var hkOpt
+        for (idx = 0; idx < entries.length; idx++) {
+          entry = entries[idx]
+          h = entry.getKey()
+          if (h == null) continue
+          try {
+            hkOpt = h.unwrapKey()
+            if (hkOpt != null && hkOpt.isPresent() && String(hkOpt.get()) === targetKeyStr) {
+              return Number(entry.getIntValue())
+            }
+          } catch (eKey) { }
+        }
+      }
+    } catch (e2) { }
+    return 0
   }
 
   function getEffectiveFullDraw(tier, level, stack) {
@@ -728,6 +755,9 @@
     var arrow = $Items.ARROW.createArrow(level, template, player, stack)
     var pyRot = getPitchYaw(player)
     arrow.shootFromRotation(player, pyRot.pitch, pyRot.yaw, 0.0, cfg.velocity * q, 0.25)
+    // 禁用原版重力并由 synched entity data 同步给客户端，避免客户端按 -0.05/tick 预测下落、服务端每 tick 抬升导致位置闪烁
+    arrow.setNoGravity(true)
+    arrow.hurtMarked = true
     // 基础伤置极小值，实际穿刺伤由 LivingIncomingDamageEvent 精准接管
     arrow.setBaseDamage(0.01)
     if (q >= 0.999) arrow.setCritArrow(true)
@@ -743,6 +773,8 @@
     }
 
     var serverTick = getServerTick(level)
+    var arrowPowerMult = tier === 3 ? (1.0 + 0.25 * powerLevel) : (1.0 + 0.15 * powerLevel)
+    var elemPowerMult = tier === 3 ? arrowPowerMult : 1.0
     TRACKED_ARROWS.set(String(arrow.getUuid()), {
       tier: tier,
       arrow: arrow,
@@ -750,9 +782,9 @@
       level: level,
       chargeScale: chargeScale,
       allowElemental: allowElemental,
-      pierceBase: cfg.pierce * chargeScale * (1.0 + 0.15 * powerLevel),
-      coldBase: allowElemental ? cfg.cold * chargeScale : 0,
-      radiantBase: allowElemental ? cfg.radiant * chargeScale : 0,
+      pierceBase: cfg.pierce * chargeScale * arrowPowerMult,
+      coldBase: allowElemental ? cfg.cold * chargeScale * elemPowerMult : 0,
+      radiantBase: allowElemental ? cfg.radiant * chargeScale * elemPowerMult : 0,
       powerLevel: powerLevel,
       punchLevel: punchLevel,
       flameLevel: flameLevel,
@@ -788,18 +820,52 @@
     var ang
     var offset
     var p
+    var colors = beamColors()
     for (d = step; d < len - 1.5 && ringCount < maxRings; d += step) {
       c = start.add(look.scale(d))
       for (k = 0; k < 6; k++) {
         ang = k * Math.PI * 2.0 / 6.0 + ringCount * 0.35
         offset = side.scale(Math.cos(ang) * 1.15).add(ortho.scale(Math.sin(ang) * 1.15))
         p = c.add(offset)
-        level.sendParticles($ParticleTypes.SNOWFLAKE, p.x(), p.y(), p.z(), 1, 0.02, 0.02, 0.02, 0.0)
+        level.sendParticles(new $DustParticleOptions(sampleRainbowColor((ringCount * 0.7 + k * 0.5) % Math.max(1, colors.length)), 2.0), p.x(), p.y(), p.z(), 1, 0.04, 0.04, 0.04, 0.0)
         if (k % 2 === 0) {
           level.sendParticles($ParticleTypes.END_ROD, p.x(), p.y(), p.z(), 0, offset.x() * 0.08, offset.y() * 0.08, offset.z() * 0.08, 1.0)
         }
       }
       ringCount++
+    }
+  }
+
+  function spawnOverloadRainbowRay(level, muzzle, beamEnd, look) {
+    var colors = beamColors()
+    var dir = safeNormalize(beamEnd.subtract(muzzle), safeNormalize(look, new $Vec3(0, 0, 1)))
+    var upRef = Math.abs(dir.y()) > 0.9 ? new $Vec3(1, 0, 0) : new $Vec3(0, 1, 0)
+    var side = safeNormalize(dir.cross(upRef), new $Vec3(1, 0, 0))
+    var ortho = safeNormalize(side.cross(dir), new $Vec3(0, 1, 0))
+    var strandCount = Math.max(7, colors.length)
+    var ringRadius = 0.48
+    var s
+    var ang
+    var offset
+    var c
+
+    // 明亮白炽内芯
+    CuriosUtils.spawnBeam(level, muzzle, beamEnd, 0xFFFFFF, 0.16, 18, {
+      coreColor: 0xFFFFFF,
+      fadeInTicks: 1,
+      fadeOutTicks: 10
+    })
+
+    // 7 束环形七彩棱镜光带，第一人称与侧面视角均可清晰分辨七色
+    for (s = 0; s < strandCount; s++) {
+      ang = s * Math.PI * 2.0 / strandCount
+      offset = side.scale(Math.cos(ang) * ringRadius).add(ortho.scale(Math.sin(ang) * ringRadius))
+      c = colors[s % colors.length]
+      CuriosUtils.spawnBeam(level, muzzle.add(offset), beamEnd.add(offset), c, 0.20, 22, {
+        coreColor: c,
+        fadeInTicks: 1,
+        fadeOutTicks: 14
+      })
     }
   }
 
@@ -812,7 +878,7 @@
       var upRef = Math.abs(back.y()) > 0.9 ? new $Vec3(1, 0, 0) : new $Vec3(0, 1, 0)
       var side = safeNormalize(back.cross(upRef), new $Vec3(1, 0, 0))
       var ortho = safeNormalize(side.cross(back), new $Vec3(0, 1, 0))
-      var count = 56
+      var count = 120
       var i
       var t
       var color
@@ -838,19 +904,19 @@
             .add(ortho.scale(Math.sin(az) * sinC)),
           back
         )
-        // 光谱越偏向紫色（t 越接近 1），向后喷射速度越快
-        speed = 0.20 + Math.pow(t, 1.35) * 0.85 + Math.random() * 0.08
-        duration = Math.max(8, Math.round(16.0 - t * 5.0 + (Math.random() * 2.0 - 1.0)))
-        start = origin.add(side.scale(Math.cos(az) * 0.25)).add(ortho.scale(Math.sin(az) * 0.25))
+        // 光谱越偏向紫色（t 越接近 1），向后喷射速度越快；寿命固定 5 秒（100 tick）
+        speed = 0.06 + Math.pow(t, 1.35) * 0.22 + Math.random() * 0.03
+        duration = 100
+        start = origin.add(side.scale(Math.cos(az) * 0.3)).add(ortho.scale(Math.sin(az) * 0.3))
         end = start.add(dir.scale(speed * duration))
         level.sendParticles(new $TrailParticleOption(end, color, duration), start.x(), start.y(), start.z(), 1, 0.0, 0.0, 0.0, 0.0)
-        if (i % 4 === 0) {
+        if (i % 2 === 0) {
           level.sendParticles(
-            new $DustParticleOptions(color, 1.25),
-            start.x() + back.x() * (0.35 + Math.random() * 0.9),
-            start.y() + back.y() * (0.35 + Math.random() * 0.9),
-            start.z() + back.z() * (0.35 + Math.random() * 0.9),
-            1, 0.06, 0.06, 0.06, 0.0
+            new $DustParticleOptions(color, 3.0),
+            start.x() + back.x() * (0.35 + Math.random() * 1.4),
+            start.y() + back.y() * (0.35 + Math.random() * 1.4),
+            start.z() + back.z() * (0.35 + Math.random() * 1.4),
+            1, 0.1, 0.1, 0.1, 0.0
           )
         }
       }
@@ -895,12 +961,14 @@
     var eye = player.getEyePosition()
     var look = player.getLookAngle().normalize()
     var maxEnd = eye.add(look.scale(cfg.maxRange))
-    var blockClip = level.clip(new $ClipContext(eye, maxEnd, $ClipBlock.COLLIDER, $ClipFluid.NONE, player))
-    var blockEnd = blockClip.getType() !== $HitType.MISS ? blockClip.getLocation() : maxEnd
+    // 过载射线穿透所有方块，直达最大射程或首个命中的目标/末地水晶
+    var blockClip = isOverload ? null : level.clip(new $ClipContext(eye, maxEnd, $ClipBlock.COLLIDER, $ClipFluid.NONE, player))
+    var blockEnd = (blockClip != null && blockClip.getType() !== $HitType.MISS) ? blockClip.getLocation() : maxEnd
 
-    // 搜索射线沿途可命中目标并按距离排序
+    // 搜索射线沿途可命中目标（生物与末地水晶）并按距离排序
     var searchBox = new $AABB(eye, blockEnd).inflate(0.75)
     var nearby = level.getEntitiesOfClass($LivingEntity, searchBox)
+    var crystals = level.getEntitiesOfClass($EndCrystal, searchBox)
     var candidates = []
     var i
     var cand
@@ -914,7 +982,16 @@
       if (!hitOpt.isPresent()) continue
       hitPos = hitOpt.get()
       d2 = hitPos[POINT_DIST_SQR](eye)
-      candidates.push({ entity: cand, hitPos: hitPos, d2: d2 })
+      candidates.push({ entity: cand, hitPos: hitPos, d2: d2, isCrystal: false })
+    }
+    for (i = 0; i < crystals.size(); i++) {
+      cand = crystals.get(i)
+      if (cand == null || !cand.isAlive() || cand.isRemoved() || cand.level !== level) continue
+      hitOpt = cand.getBoundingBox().inflate(0.35).clip(eye, blockEnd)
+      if (!hitOpt.isPresent()) continue
+      hitPos = hitOpt.get()
+      d2 = hitPos[POINT_DIST_SQR](eye)
+      candidates.push({ entity: cand, hitPos: hitPos, d2: d2, isCrystal: true })
     }
     candidates.sort(function (a, b) { return a.d2 - b.d2 })
 
@@ -942,6 +1019,11 @@
           fadeOutTicks: 7
         })
       } catch (eB0) { }
+    } else if (isOverload) {
+      try {
+        spawnOverloadRainbowRay(level, muzzle, beamEnd, look)
+        spawnRayRings(level, muzzle, beamEnd, look)
+      } catch (eB1) { }
     } else {
       try {
         CuriosUtils.spawnBeam(level, muzzle, beamEnd, 0xE6FFFF, 0.16, 16, {
@@ -959,15 +1041,7 @@
           fadeInTicks: 1,
           fadeOutTicks: 10
         })
-        if (isOverload) {
-          CuriosUtils.spawnBeam(level, muzzle, beamEnd, 0xE8B8FF, 1.10, 14, {
-            coreColor: 0xFFE6A0,
-            fadeInTicks: 1,
-            fadeOutTicks: 10
-          })
-          spawnRayRings(level, muzzle, beamEnd, look)
-        }
-      } catch (eB1) { }
+      } catch (eB2) { }
     }
 
     playSound(level, eye, $Sounds.ARROW_SHOOT, 0.9, 0.85)
@@ -983,23 +1057,33 @@
     var powerLevel = getEnchLevel(level, $Enchantments.POWER, stack)
     var punchLevel = getEnchLevel(level, $Enchantments.PUNCH, stack)
     var flameLevel = getEnchLevel(level, $Enchantments.FLAME, stack)
+    var powerMult = 1.0 + 0.25 * powerLevel
     var basePierce = isOverload ? cfg.overloadPierce : cfg.pierce
-    var baseCold = allowElemental ? (isOverload ? cfg.overloadCold : cfg.cold) : 0
-    var baseRadiant = allowElemental ? (isOverload ? cfg.overloadRadiant : cfg.radiant) : 0
-    var rawPierce = basePierce * (1.0 + 0.15 * powerLevel)
+    var baseCold = allowElemental ? (isOverload ? cfg.overloadCold : cfg.cold) * powerMult : 0
+    var baseRadiant = allowElemental ? (isOverload ? cfg.overloadRadiant : cfg.radiant) * powerMult : 0
+    var rawPierce = basePierce * powerMult
 
     var hitIdSet = new Set()
     var primaryTarget = null
     var primaryHalfMult = 1.0
-    var firstHitTarget = hits.length > 0 ? hits[0].entity : null
+    var firstHitEntry = hits.length > 0 ? hits[0] : null
+    var firstHitTarget = firstHitEntry != null ? firstHitEntry.entity : null
+    var firstIsCrystal = firstHitEntry != null && firstHitEntry.isCrystal === true
     var firstHalfMult = 1.0
     var k
     var target
+    var isCrystal
     var ctx
     var pierceSrc
     for (k = 0; k < hits.length; k++) {
       target = hits[k].entity
+      isCrystal = hits[k].isCrystal === true
       hitIdSet.add(target.getId())
+      pierceSrc = level.damageSources().source($DamageTypes.ARROW, player)
+      if (isCrystal) {
+        try { target.hurtServer(level, pierceSrc, rawPierce) } catch (eCry) { }
+        continue
+      }
       if (primaryTarget == null || (isBoss(target) && !isBoss(primaryTarget))) {
         primaryTarget = target
       }
@@ -1020,7 +1104,6 @@
         preExtMult: 1.0,
         halfExtMult: 1.0
       }
-      pierceSrc = level.damageSources().source($DamageTypes.ARROW, player)
       ACTIVE_PIERCE_CTX = ctx
       try {
         hurtNoFrames(level, target, pierceSrc, rawPierce)
@@ -1040,10 +1123,12 @@
       spawnOverloadRecoilRainbow(level, muzzle, look)
       broadcastCameraShake(level, player.position(), 18.0, 9, 2.0)
       if (firstHitTarget != null) {
-        broadcastCameraShake(level, hits[0].hitPos, 24.0, 9, 2.2)
-        startOverloadBarrage(player, level, firstHitTarget, firstHalfMult)
-        startCurveRibbon(player, level, beamEnd, look, hitIdSet, firstHalfMult)
-      } else if (blockClip.getType() !== $HitType.MISS) {
+        broadcastCameraShake(level, firstHitEntry.hitPos, 24.0, 9, 2.2)
+        if (!firstIsCrystal) {
+          startOverloadBarrage(player, level, firstHitTarget, firstHalfMult * powerMult)
+        }
+        startCurveRibbon(player, level, beamEnd, look, hitIdSet, firstHalfMult * powerMult)
+      } else if (blockClip != null && blockClip.getType() !== $HitType.MISS) {
         broadcastCameraShake(level, blockEnd, 24.0, 8, 1.1)
         level.sendParticles($ParticleTypes.SNOWFLAKE, blockEnd.x(), blockEnd.y(), blockEnd.z(), 24, 0.5, 0.5, 0.5, 0.08)
       }
@@ -1131,7 +1216,6 @@
         playSound(pl.level, pl.getEyePosition(), $Sounds.AMETHYST_BLOCK_CHIME, 0.8, 1.85)
         playSound(pl.level, pl.getEyePosition(), $Sounds.AMETHYST_BLOCK_CHIME, 0.65, 1.35)
         playSound(pl.level, pl.getEyePosition(), $Sounds.BEACON_AMBIENT, 2.0, 1.0)
-        sendActionBar(pl, '虹耀过载已蓄满', 0xE8B8FF)
       } else {
         if (serverTick - ws.lastSustain >= 3) {
           ws.lastSustain = serverTick
@@ -1982,14 +2066,15 @@
             return
           }
           var dm = arrow.getDeltaMovement()
-          if (arrow.tickCount > 2 && dm.lengthSqr() < 1e-4) {
+          if (arrow.onGround() || (arrow.tickCount > 0 && dm.lengthSqr() < 1e-4)) {
             TRACKED_ARROWS.delete(key)
             return
           }
-          if (!arrow.isInWater()) {
-            // 原版 AbstractArrow 重力 ≈ -0.05/tick
-            var comp = (1.0 - st.gravityMult) * 0.05
-            arrow.setMotion(dm.x(), dm.y() + comp, dm.z())
+          // T2/T3 已设 setNoGravity(true)，客户端与服务端均按 0 重力直线飞行，不再服务端单边改速度避免位置闪烁
+          // T1 保留轻度下坠（0.4× 原版重力），通过 hurtMarked 同步速度给客户端
+          if (st.tier === 1 && !arrow.isInWater()) {
+            arrow.setMotion(dm.x(), dm.y() - 0.05 * st.gravityMult, dm.z())
+            arrow.hurtMarked = true
           }
           if (arrow.tickCount % 2 === 0) {
             st.level.sendParticles($ParticleTypes.SNOWFLAKE, arrow.getX(), arrow.getY(), arrow.getZ(), 1, 0.02, 0.02, 0.02, 0.0)

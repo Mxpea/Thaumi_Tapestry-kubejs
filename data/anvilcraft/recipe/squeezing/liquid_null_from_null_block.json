@@ -1,0 +1,14 @@
+{
+  "type": "anvilcraft:squeezing",
+  "fluid": [],
+  "ingredient": {
+    "blocks": "biomesoplenty:null_block"
+  },
+  "result": {
+    "block": "minecraft:air"
+  },
+  "transform": {
+    "amount": 250,
+    "id": "biomesoplenty:liquid_null"
+  }
+}

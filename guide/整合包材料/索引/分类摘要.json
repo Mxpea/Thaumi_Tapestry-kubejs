@@ -1,30 +1,34 @@
 {
-  "materials": 1022,
-  "reviewed_rules_matched": 1005,
+  "materials": 1322,
+  "reviewed_rules_matched": 1305,
   "automatic": 17,
   "unreviewed_candidates": 221,
-  "excluded_by_rules": 6576,
+  "excluded_by_rules": 7654,
   "by_rarity": {
-    "常见": 230,
-    "较常见": 475,
-    "稀有": 197,
-    "极稀有": 61,
-    "待核实": 59
+    "常见": 326,
+    "较常见": 599,
+    "稀有": 257,
+    "极稀有": 80,
+    "待核实": 60
   },
   "rule_counts": {
     "00-复核": 8,
     "adventure": 12,
+    "astral_dimension": 23,
     "biomes-extra": 35,
     "industry": 26,
     "macabre": 26,
     "mana-storage": 20,
     "nature": 32,
-    "thaum": 14
+    "thaum": 14,
+    "the_deep_void": 14
   },
   "by_namespace": {
     "additionaladditions": 16,
+    "astral_dimension": 128,
     "botania": 270,
     "regions_unexplored": 17,
+    "the_deep_void": 172,
     "anvilcraft": 157,
     "enderscape": 25,
     "usefulfood": 62,
