@@ -119,6 +119,14 @@ const prismwingPrismaticBeam = (() => {
   }
 
   function chooseDirection(cast, beam, start) {
+    if (typeof global !== 'undefined' && global.prismwingFrostBow &&
+        typeof global.prismwingFrostBow.getRainbowMarkTarget === 'function') {
+      var marked = global.prismwingFrostBow.getRainbowMarkTarget(cast.player, cast.level, start, maxTargetRange)
+      if (marked != null && canTarget(cast.player, cast.level, marked)) {
+        var markOffset = midpoint(marked).subtract(start)
+        if (markOffset.lengthSqr() > 1e-8) return markOffset.normalize()
+      }
+    }
     const nearby = cast.level.getEntitiesOfClass(LivingEntity, new AABB(start, start).inflate(maxTargetRange))
     const closeTargets = []
     const fartherTargets = []
@@ -440,7 +448,8 @@ const prismwingPrismaticBeam = (() => {
         markDamage, markArmorDuration / 20).withColor(tooltipTextColor))
   }
 
-  return { activate, normalCooldown, linkedCooldown, outerItem, innerItem, tooltip, markProjectileHit, markTooltip }
+  return { activate, normalCooldown, linkedCooldown, outerItem, innerItem, tooltip, markProjectileHit, markTooltip,
+    colors, hurtWithoutFrames, midpoint, canTarget }
 })()
 
 StartupEvents.registry('item', event => {

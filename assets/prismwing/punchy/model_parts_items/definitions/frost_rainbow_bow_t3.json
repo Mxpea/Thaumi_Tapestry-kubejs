@@ -1,0 +1,171 @@
+{
+  "items": [
+    "prismwing:frost_rainbow_bow_t3"
+  ],
+  "geo": "prismwing:punchy/model_parts_items/geo/frost_rainbow_bow_t3.geo.json",
+  "texture": "prismwing:punchy/model_parts_items/textures/frost_rainbow_bow",
+  "animations": [
+    "prismwing:punchy/model_parts_items/animations/frost_rainbow_bow.animation.json"
+  ],
+  "modelPartsAnimation": [
+    {
+      "type": "idle",
+      "name": "frost_bow_idle"
+    },
+    {
+      "type": "use_item",
+      "name": "frost_bow_draw_t3",
+      "keep_looping": "frost_bow_overcharge"
+    },
+    {
+      "type": "bow_release",
+      "name": "frost_bow_release"
+    },
+    {
+      "type": "bow_cancel",
+      "name": "frost_bow_cancel"
+    }
+  ],
+  "bone_physics": {
+    "crystal_1_tether": {
+      "pendulum_mode": "full_pendulum",
+      "invert": true,
+      "limit_deg": 11.5,
+      "force": 0.064,
+      "speed": 0.58,
+      "camera_sens": 0.53,
+      "motion_sens": 0.38,
+      "gravity": 16.0
+    },
+    "crystal_2_tether": {
+      "pendulum_mode": "full_pendulum",
+      "invert": true,
+      "limit_deg": 9.8,
+      "force": 0.092,
+      "speed": 0.82,
+      "camera_sens": 0.42,
+      "motion_sens": 0.3,
+      "gravity": 26.0
+    },
+    "crystal_3_tether": {
+      "pendulum_mode": "full_pendulum",
+      "invert": true,
+      "limit_deg": 8.2,
+      "force": 0.124,
+      "speed": 1.1,
+      "camera_sens": 0.34,
+      "motion_sens": 0.25,
+      "gravity": 37.0
+    },
+    "crystal_4_tether": {
+      "pendulum_mode": "full_pendulum",
+      "invert": true,
+      "limit_deg": 7.0,
+      "force": 0.155,
+      "speed": 1.35,
+      "camera_sens": 0.28,
+      "motion_sens": 0.2,
+      "gravity": 48.0
+    },
+    "crystal_5_tether": {
+      "pendulum_mode": "full_pendulum",
+      "invert": true,
+      "limit_deg": 8.2,
+      "force": 0.124,
+      "speed": 1.1,
+      "camera_sens": 0.34,
+      "motion_sens": 0.25,
+      "gravity": 37.0
+    },
+    "crystal_6_tether": {
+      "pendulum_mode": "full_pendulum",
+      "invert": true,
+      "limit_deg": 9.8,
+      "force": 0.092,
+      "speed": 0.82,
+      "camera_sens": 0.42,
+      "motion_sens": 0.3,
+      "gravity": 26.0
+    },
+    "crystal_7_tether": {
+      "pendulum_mode": "full_pendulum",
+      "invert": true,
+      "limit_deg": 11.5,
+      "force": 0.064,
+      "speed": 0.58,
+      "camera_sens": 0.53,
+      "motion_sens": 0.38,
+      "gravity": 16.0
+    }
+  },
+  "display": {
+    "thirdperson_righthand": {
+      "rotation": [
+        5,
+        0,
+        10
+      ],
+      "translation": [
+        0.0,
+        -1.0,
+        0.5
+      ],
+      "scale": [
+        0.82,
+        0.82,
+        0.82
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        5,
+        0,
+        10
+      ],
+      "translation": [
+        0.0,
+        -1.0,
+        0.5
+      ],
+      "scale": [
+        0.82,
+        0.82,
+        0.82
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        5,
+        0,
+        10
+      ],
+      "translation": [
+        0.0,
+        -1.0,
+        0.5
+      ],
+      "scale": [
+        0.82,
+        0.82,
+        0.82
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        5,
+        0,
+        10
+      ],
+      "translation": [
+        0.0,
+        -1.0,
+        0.5
+      ],
+      "scale": [
+        0.82,
+        0.82,
+        0.82
+      ]
+    }
+  }
+}

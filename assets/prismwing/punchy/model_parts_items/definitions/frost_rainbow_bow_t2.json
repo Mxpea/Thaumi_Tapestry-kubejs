@@ -1,0 +1,131 @@
+{
+  "items": [
+    "prismwing:frost_rainbow_bow_t2"
+  ],
+  "geo": "prismwing:punchy/model_parts_items/geo/frost_rainbow_bow_t2.geo.json",
+  "texture": "prismwing:punchy/model_parts_items/textures/frost_rainbow_bow",
+  "animations": [
+    "prismwing:punchy/model_parts_items/animations/frost_rainbow_bow.animation.json"
+  ],
+  "modelPartsAnimation": [
+    {
+      "type": "idle",
+      "name": "frost_bow_idle"
+    },
+    {
+      "type": "use_item",
+      "name": "frost_bow_draw",
+      "keep_looping": "frost_bow_hold_full"
+    },
+    {
+      "type": "bow_release",
+      "name": "frost_bow_release"
+    },
+    {
+      "type": "bow_cancel",
+      "name": "frost_bow_cancel"
+    }
+  ],
+  "bone_physics": {
+    "crystal_1_tether": {
+      "pendulum_mode": "full_pendulum",
+      "invert": true,
+      "limit_deg": 11.0,
+      "force": 0.07,
+      "speed": 0.62,
+      "camera_sens": 0.5,
+      "motion_sens": 0.36,
+      "gravity": 18.0
+    },
+    "crystal_4_tether": {
+      "pendulum_mode": "full_pendulum",
+      "invert": true,
+      "limit_deg": 7.5,
+      "force": 0.145,
+      "speed": 1.28,
+      "camera_sens": 0.3,
+      "motion_sens": 0.22,
+      "gravity": 44.0
+    },
+    "crystal_7_tether": {
+      "pendulum_mode": "full_pendulum",
+      "invert": true,
+      "limit_deg": 11.0,
+      "force": 0.07,
+      "speed": 0.62,
+      "camera_sens": 0.5,
+      "motion_sens": 0.36,
+      "gravity": 18.0
+    }
+  },
+  "display": {
+    "thirdperson_righthand": {
+      "rotation": [
+        5,
+        0,
+        10
+      ],
+      "translation": [
+        0.0,
+        -1.0,
+        0.5
+      ],
+      "scale": [
+        0.66,
+        0.66,
+        0.66
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        5,
+        0,
+        10
+      ],
+      "translation": [
+        0.0,
+        -1.0,
+        0.5
+      ],
+      "scale": [
+        0.66,
+        0.66,
+        0.66
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        5,
+        0,
+        10
+      ],
+      "translation": [
+        0.0,
+        -1.0,
+        0.5
+      ],
+      "scale": [
+        0.66,
+        0.66,
+        0.66
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        5,
+        0,
+        10
+      ],
+      "translation": [
+        0.0,
+        -1.0,
+        0.5
+      ],
+      "scale": [
+        0.66,
+        0.66,
+        0.66
+      ]
+    }
+  }
+}

@@ -1,0 +1,99 @@
+{
+  "items": [
+    "prismwing:frost_rainbow_bow_t1"
+  ],
+  "geo": "prismwing:punchy/model_parts_items/geo/frost_rainbow_bow_t1.geo.json",
+  "texture": "prismwing:punchy/model_parts_items/textures/frost_rainbow_bow",
+  "animations": [
+    "prismwing:punchy/model_parts_items/animations/frost_rainbow_bow.animation.json"
+  ],
+  "modelPartsAnimation": [
+    {
+      "type": "idle",
+      "name": "frost_bow_idle"
+    },
+    {
+      "type": "use_item",
+      "name": "frost_bow_draw",
+      "keep_looping": "frost_bow_hold_full"
+    },
+    {
+      "type": "bow_release",
+      "name": "frost_bow_release"
+    },
+    {
+      "type": "bow_cancel",
+      "name": "frost_bow_cancel"
+    }
+  ],
+  "display": {
+    "thirdperson_righthand": {
+      "rotation": [
+        5,
+        0,
+        10
+      ],
+      "translation": [
+        0.0,
+        -1.0,
+        0.5
+      ],
+      "scale": [
+        0.55,
+        0.55,
+        0.55
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        5,
+        0,
+        10
+      ],
+      "translation": [
+        0.0,
+        -1.0,
+        0.5
+      ],
+      "scale": [
+        0.55,
+        0.55,
+        0.55
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        5,
+        0,
+        10
+      ],
+      "translation": [
+        0.0,
+        -1.0,
+        0.5
+      ],
+      "scale": [
+        0.55,
+        0.55,
+        0.55
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        5,
+        0,
+        10
+      ],
+      "translation": [
+        0.0,
+        -1.0,
+        0.5
+      ],
+      "scale": [
+        0.55,
+        0.55,
+        0.55
+      ]
+    }
+  }
+}

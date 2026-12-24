@@ -1,0 +1,10 @@
+{
+  "frost_bow_overload_release": {
+    "sounds": [
+      {
+        "name": "prismwing:frost_bow_overload_release",
+        "stream": false
+      }
+    ]
+  }
+}

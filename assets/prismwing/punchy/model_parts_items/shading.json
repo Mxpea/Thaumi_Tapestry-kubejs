@@ -1,0 +1,21 @@
+{
+  "rules": [
+    {
+      "item": "prismwing:frost_rainbow_bow_t1",
+      "fullbright": true,
+      "shading": false
+    },
+    {
+      "item": "prismwing:frost_rainbow_bow_t2",
+      "fullbright": true,
+      "shading": false,
+      "additive": true
+    },
+    {
+      "item": "prismwing:frost_rainbow_bow_t3",
+      "fullbright": true,
+      "shading": false,
+      "additive": true
+    }
+  ]
+}

@@ -31,6 +31,45 @@
     return styled('[' + label + '] ', color, false).append(styled(text, C_INFO, false))
   }
 
+  function clientState() {
+    if (typeof global !== 'undefined' && global) {
+      if (typeof global.thiefbellGetClientState === 'function') return global.thiefbellGetClientState()
+      if (typeof global.get === 'function') {
+        var getter = global.get('thiefbellGetClientState')
+        if (typeof getter === 'function') return getter()
+      }
+    }
+    return null
+  }
+
+  function clientRemTicks(st, key, player) {
+    if (!st || !player || !player.level) return 0
+    var base = st[key] || 0
+    if (base <= 0) return 0
+    var elapsed = Number(player.level.getLevelData().getGameTime()) - (st.recvTick || 0)
+    if (elapsed < 0) elapsed = 0
+    return Math.max(0, base - elapsed)
+  }
+
+  function fmtSec(ticks) {
+    return (ticks / 20.0).toFixed(1) + ' 秒'
+  }
+
+  function fmtMinSec(ticks) {
+    var total = Math.ceil(ticks / 20.0)
+    var m = Math.floor(total / 60)
+    var s = total % 60
+    if (m <= 0) return s + ' 秒'
+    return m + ' 分 ' + (s < 10 ? '0' : '') + s + ' 秒'
+  }
+
+  function fmtBadgeSec(ticks) {
+    var sec = Math.ceil(ticks / 20.0)
+    if (sec <= 0) return null
+    if (sec >= 100) return Math.ceil(sec / 60.0) + 'm'
+    return sec + 's'
+  }
+
   StartupEvents.registry('item', event => {
     // 第二个参数 'kubecurios:curio' 表示使用 KubeCurios 的饰品 Builder
     event.create('thiefbell:thief_bell_ring', 'kubecurios:curio')
@@ -41,10 +80,65 @@
       // 自定义贴图：assets/thiefbell/textures/item/thief_bell_ring.png
       // KubeJS 会自动生成 items/ 下的物品模型定义和 models/item/ 下的模型
       .texture('thiefbell:item/thief_bell_ring')
-      // 默认折叠：只显示 2 行精简摘要 + KubeCurios 自动生成的「按住 Shift 查看 详细说明」
+      // 接入 KubeCurios 屏幕战斗 HUD（左下角常驻图标，配合下方角标/进度条/就绪描边显示冷却）
+      .hudDisplay()
+      .slotGlow(0x45E3FF, 'ready')
+      .slotBadge(ctx => {
+        var player = ctx.player()
+        var st = clientState()
+        if (ctx.equipped() && st) {
+          var carryRem = clientRemTicks(st, 'carryRem', player)
+          if (carryRem > 0) return '扒' + Math.ceil(carryRem / 20.0)
+          var veilRem = clientRemTicks(st, 'veilRem', player)
+          if (veilRem > 0) return '隐'
+        }
+        if (st) {
+          var penRem = clientRemTicks(st, 'penRem', player)
+          if (penRem > 0) return '罚'
+        }
+        if (ctx.onCooldown()) return fmtBadgeSec(ctx.cooldownTicks())
+        return null
+      }, 0xFBBF24)
+      .slotBar(ctx => {
+        var player = ctx.player()
+        var st = clientState()
+        if (ctx.equipped() && st) {
+          var carryRem = clientRemTicks(st, 'carryRem', player)
+          if (carryRem > 0) return Math.min(1, carryRem / 60.0)
+          var veilRem = clientRemTicks(st, 'veilRem', player)
+          if (veilRem > 0) return Math.min(1, veilRem / 300.0)
+        }
+        if (st) {
+          var penRem = clientRemTicks(st, 'penRem', player)
+          if (penRem > 0) return Math.min(1, penRem / 200.0)
+        }
+        if (ctx.onCooldown()) return ctx.cooldownProgress()
+        return -1
+      }, 0xFBBF24)
+      // 默认折叠：精简摘要 + 实时冷却状态 + KubeCurios 自动生成的「按住 Shift 查看 详细说明」
       .dynamicTooltip(ctx => {
         ctx.line(styled('佩戴：移速 +15% · 敌对察觉 -50%', C_GOOD, false))
         ctx.line(styled('偷取：击落携带物 25% · 掷战利品 30%', C_GOLD, false))
+        var player = ctx.player()
+        var st = clientState()
+        var carryRem = (ctx.equipped() && st) ? clientRemTicks(st, 'carryRem', player) : 0
+        var veilRem = (ctx.equipped() && st) ? clientRemTicks(st, 'veilRem', player) : 0
+        var penRem = st ? clientRemTicks(st, 'penRem', player) : 0
+        var activeTicks = ctx.onCooldown() ? ctx.cooldownTicks() : 0
+        if (veilRem > 0) {
+          ctx.line(styled('主动 [V]：隐身生效中 · 剩余 ' + fmtSec(veilRem), C_CYAN, false))
+        } else if (penRem > 0) {
+          ctx.line(styled('主动 [V]：代价窗口 ' + fmtSec(penRem) + (activeTicks > 0 ? ' · 冷却 ' + fmtMinSec(activeTicks) : ''), C_BAD, false))
+        } else if (activeTicks > 0) {
+          ctx.line(styled('主动 [V]：冷却中 · ' + fmtMinSec(activeTicks), C_WARN, false))
+        } else {
+          ctx.line(styled('主动 [V]：已就绪', C_GOOD, false))
+        }
+        if (carryRem > 0) {
+          ctx.line(styled('扒窃冷却：' + fmtSec(carryRem) + '（连点重置）', C_WARN, false))
+        } else {
+          ctx.line(styled('扒窃冷却：已就绪', C_GOOD, false))
+        }
       })
       // 按住 Shift 展开：每类信息只占一行，标签不重复，长句自动换行
       .holdDynamicTooltip('shift', SHIFT_TITLE, ctx => {
@@ -54,7 +148,7 @@
         ctx.line(detail(C_GOOD, '潜行', '自身隐身 + 失明 III，受到伤害 -10%'))
         ctx.line(detail(C_GOOD, '描边', '周围 20 格生物白色高亮（仅自己可见）'))
         ctx.line(detail(C_GOLD, '偷取', '25% 携带物 · 30% 战利品 · 10% 特殊物品（村民/猪灵/女巫/容器）'))
-        ctx.line(detail(C_WARN, '上限', '每只生物最多 2 次；最大生命 ≥200 无效'))
+        ctx.line(detail(C_WARN, '上限', '战利品与携带物每只生物各最多 2 次；战利品对最大生命 ≥200 无效；扒窃尝试间隔 3 秒（连点重置）'))
         ctx.line(detail(C_BAD, '背刺', '背后潜行伤害 ×2，击杀非 Boss 掉落翻倍'))
         ctx.line(detail(C_CYAN, '主动', '默认 V：隐身 + 迅捷 II 15 秒，清 32 格仇恨并压低追击范围'))
         ctx.line(detail(C_BAD, '代价', '结束后 10 秒：造成伤害 -50%，受到伤害 +20%'))

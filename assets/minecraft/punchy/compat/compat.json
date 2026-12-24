@@ -1,0 +1,32 @@
+{
+  "itemSpecific": {
+    "minecraft:totem_of_undying": {
+      "transforms": {
+        "right": {
+          "scale": 1.0,
+          "offX": 0.0,
+          "offY": -0.045,
+          "offZ": 0.07,
+          "rotX": -46.0,
+          "rotY": 144.0,
+          "rotZ": 7.0,
+          "pivotX": 0.0,
+          "pivotY": 0.0,
+          "pivotZ": 0.11
+        },
+        "left": {
+          "scale": 1.0,
+          "offX": 0.0,
+          "offY": -0.045,
+          "offZ": 0.07,
+          "rotX": -18.5,
+          "rotY": 37.0,
+          "rotZ": -7.0,
+          "pivotX": 0.0,
+          "pivotY": 0.0,
+          "pivotZ": 0.11
+        }
+      }
+    }
+  }
+}
