@@ -43,14 +43,26 @@
   const KEY_MARTYR = 'naicAbyssMartyr'
   const KEY_MARTYR_AT = 'naicAbyssMartyrAt'
   const KEY_LIGHT_AT = 'naicAbyssLightAt'
+  let dimDiagLogged = false
+  let dimDiagWarned = false
 
   function dimId(p) {
     try {
       var rid = p.level.dimension().identifier()
       try { return String(rid.getNamespace()) + ':' + String(rid.getPath()) } catch (e0) {}
       return String(rid)
-    } catch (e) {}
-    try { return String(p.level.dimension()) } catch (e2) {}
+    } catch (e) {
+      if (!dimDiagWarned) {
+        dimDiagWarned = true
+        try { console.warn('[naic][abyss] dim identifier error: ' + e) } catch (eLog0) {}
+      }
+    }
+    try { return String(p.level.dimension()) } catch (e2) {
+      if (!dimDiagWarned) {
+        dimDiagWarned = true
+        try { console.warn('[naic][abyss] dim fallback error: ' + e2) } catch (eLog1) {}
+      }
+    }
     return ''
   }
 
@@ -165,6 +177,13 @@
         var f = zoneFactor(p)
         var light = lightAt(p)
         var g = gazeOf(p)
+
+        if (!dimDiagLogged) {
+          dimDiagLogged = true
+          try {
+            console.info('[naic][abyss] tick p=' + p + ' dim=' + dimId(p) + ' zone=' + f + ' light=' + light + ' level=' + (p.level == null ? 'null' : p.level))
+          } catch (eDiag) {}
+        }
 
         if (light <= 4) {
           if (g < GAZE_MAX) g = g + 1
