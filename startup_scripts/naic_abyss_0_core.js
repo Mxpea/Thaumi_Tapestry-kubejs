@@ -10,7 +10,9 @@
   const $Priority = Java.loadClass('net.neoforged.bus.api.EventPriority')
   const $LightLayer = Java.loadClass('net.minecraft.world.level.LightLayer')
 
-  const DEEP = { 'the_deep_void:deep_void': true, 'the_deep_void:the_pit': true }
+  // The Deep Void 1.99.3.1.11 当前注册的维度只有 deep_void、the_pit 两个；
+  // 用该模组的命名空间判定，后续若再加子维度不用回来补 hardcode。
+  const DEEP_NAMESPACE = 'the_deep_void:'
   const GAZE_MAX = 6
   const GAZE_DMG = 0.02
   const GAZE_HURT = 0.02
@@ -49,7 +51,7 @@
   }
 
   function zoneFactor(p) {
-    return DEEP[dimId(p)] === true ? 1 : 0.5
+    return dimId(p).indexOf(DEEP_NAMESPACE) === 0 ? 1 : 0.5
   }
 
   // 方块光等级（LightLayer.BLOCK）；改客户端 gamma 不会改变这个值。
