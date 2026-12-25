@@ -19,6 +19,7 @@
   const $AttrMod = Java.loadClass('net.minecraft.world.entity.ai.attributes.AttributeModifier')
   const $Op = Java.loadClass('net.minecraft.world.entity.ai.attributes.AttributeModifier$Operation')
   const $Pose = Java.loadClass('net.minecraft.world.entity.Pose')
+  const $Component = Java.loadClass('net.minecraft.network.chat.Component')
 
   // 这些 mod 类不能在 server_scripts 顶层 Java.loadClass：这时数据组件尚未绑定，
   // MCreator 实体类的静态初始化会抛 "Components not bound yet"。等到第一次运行时事件再加载。
@@ -102,6 +103,7 @@
   const HERESY_SHOT = new Map()     // uuid -> { tick, volley, golden, full }
   const HERESY_EXPOSE = new Map()   // uuid -> clock
   const HERESY_RELOAD = new Map()   // uuid -> { before }
+  const HERESY_WARN = new Map()     // uuid -> 上次显示“暴露中，无法潜行”的 clock
   const PERIL_HEAL_UNTIL = new Map()
   const PERIL_RAGE_UNTIL = new Map() // uuid -> clock：自射幸存后的 8 秒 +30% 伤害
   const MAW_RELOAD_UNTIL = new Map()
@@ -275,6 +277,7 @@
         var target = rd.before - Math.ceil(rd.before * 0.25)
         if (p.getHealth() < target) { try { p.setHealth(target) } catch (eH) {} }
         HERESY_RELOAD.delete(key)
+      HERESY_WARN.delete(key)
       }
     }
   }
@@ -287,8 +290,18 @@
     try {
       var pe = event.player
       if (pe == null) return
-      var pu = HERESY_EXPOSE.get(String(pe.uuid))
+      var pkey = String(pe.uuid)
+      var pu = HERESY_EXPOSE.get(pkey)
       if (pu !== undefined && clock < pu) {
+        try {
+          if (pe.isShiftKeyDown() || pe.isCrouching()) {
+            var hwLast = HERESY_WARN.get(pkey)
+            if (hwLast === undefined || clock - hwLast >= 20) {
+              HERESY_WARN.set(pkey, clock)
+              pe.sendOverlayMessage($Component.literal('暴露中：无法潜行（' + Math.ceil((pu - clock) / 20) + ' 秒）').withColor(0xff8f8f))
+            }
+          }
+        } catch (eHW) {}
         try { pe.setShiftKeyDown(false) } catch (eS1) {}
         try { pe.setPose($Pose.STANDING) } catch (eP1) {}
       }
@@ -816,6 +829,7 @@
     HERESY_SHOT.clear()
     HERESY_EXPOSE.clear()
     HERESY_RELOAD.clear()
+    HERESY_WARN.clear()
     PERIL_HEAL_UNTIL.clear()
     PERIL_RAGE_UNTIL.clear()
     MAW_RELOAD_UNTIL.clear()
