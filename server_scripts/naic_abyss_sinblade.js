@@ -19,6 +19,7 @@
   const K_BLEED_AT = 'naicSinBleedAt'
   const K_DEATH_AT = 'naicSinDeathAt'
   const K_NEXT_AT = 'naicSinNextAt'
+  const K_WARD_UNTIL = 'naicSinWardUntil'
   const K_AID_UNTIL = 'naicSinAidUntil'
 
   const BLOOD_LOSS_KEY = $ResourceKey.create($Registries.DAMAGE_TYPE, $Identifier.parse('naic:blood_loss'))
@@ -150,6 +151,7 @@
       overlay(p, '第二钉入眼。 2/3', 0xff8f8f)
     } else if (n === 3) {
       pd.putLong(K_DEATH_AT, now + 900)
+      pd.putLong(K_WARD_UNTIL, now + 300)  // 锁 1 血只在前 15 秒；45 秒倒计时仍会必死
       var allies = p.level.getEntities(p, p.getBoundingBox().inflate(AID_RADIUS), e => e instanceof $Player && e !== p)
       for (var ai = 0; ai < allies.size(); ai++) {
         try { allies.get(ai).persistentData.putLong(K_AID_UNTIL, now + 300) } catch (eAid) {}
@@ -167,6 +169,7 @@
       pd.putLong(K_BLEED_AT, 0)
       pd.putLong(K_DEATH_AT, 0)
       pd.putLong(K_NEXT_AT, 0)
+      pd.putLong(K_WARD_UNTIL, 0)
       pd.putLong(K_AID_UNTIL, 0)
       slowMod(p, 0.0)
       clearVision(p, String(p.uuid))
@@ -189,7 +192,7 @@
         var aidUntil = getLong(victim, K_AID_UNTIL)
         if (aidUntil > 0 && nowTicks(victim) < aidUntil) dmg = dmg * 0.90
         // 第三钉 · 生命无法低于 1（只是钉刑期间；血流尽结算用 naic:blood_loss，已在此前跳过）。
-        if (vn >= 3) {
+        if (vn >= 3 && nowTicks(victim) < getLong(victim, K_WARD_UNTIL)) {
           var cap = Math.max(0, victim.getHealth() - 1)
           if (dmg > cap) dmg = cap
         }
@@ -250,7 +253,7 @@
         if (now >= bleedAt) {
           try {
             var nh = Number(p.getHealth()) * 0.95
-            if (n >= 3 && nh < 1) nh = 1
+            if (n >= 3 && now < getLong(p, K_WARD_UNTIL) && nh < 1) nh = 1
             if (!isNaN(nh) && nh > 0) p.setHealth(nh)
             p.persistentData.putLong(K_BLEED_AT, now + 100)
           } catch (eBleed) {}
