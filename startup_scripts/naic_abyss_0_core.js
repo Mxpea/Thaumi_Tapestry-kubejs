@@ -264,11 +264,21 @@
       },
 
       onHit(ctx) {
-        if (tier < 4) return
         var p = ctx.entity()
         if (p == null) return
         var dmg = ctx.damage()
-        if (dmg > 0) {
+        if (!(dmg > 0)) return
+        // 用户改：蚀骨念珠从“击杀叠层”改为“攻击命中叠层”。
+        if (tier >= 2) {
+          var now = nowTicks(p)
+          var b = boneOf(p, now)
+          if (b < BONE_MAX) b = b + 1
+          try {
+            p.persistentData.putInt(KEY_BONE, b)
+            p.persistentData.putLong(KEY_BONE_AT, now)
+          } catch (eHitBone) {}
+        }
+        if (tier >= 4) {
           try { p.heal(dmg * STIG_LEECH * zoneFactor(p)) } catch (eHit) {}
         }
       },
@@ -277,15 +287,6 @@
         var p = ctx.entity()
         if (p == null) return
         var now = nowTicks(p)
-
-        if (tier >= 2) {
-          var b = boneOf(p, now)
-          if (b < BONE_MAX) b = b + 1
-          try {
-            p.persistentData.putInt(KEY_BONE, b)
-            p.persistentData.putLong(KEY_BONE_AT, now)
-          } catch (eKill) {}
-        }
 
         if (tier >= 4) {
           try { p.heal(p.getMaxHealth() * STIG_KILL_HEAL * zoneFactor(p)) } catch (eKillHeal) {}

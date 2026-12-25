@@ -57,7 +57,7 @@
       .tooltip(t('骨头会在夜里记住你杀过谁。', COL.lore))
       .holdTooltip('shift', t('蚀骨念珠 · 效果', COL.light),
         t('【继承】保留窥渊之眼的全部效果。', COL.lore),
-        t('【蚀骨】每击杀 1 个生物叠 1 层（最多 5 层、8 秒）：每层伤害 +3%；受伤 −1 层。', COL.bone),
+        t('【蚀骨】每次攻击命中叠 1 层（最多 5 层、8 秒）：每层伤害 +3%；受伤 −1 层。', COL.bone),
         t('深暗虚空 / 深坑全额；其他维度数值减半。升阶保留此阶全部效果。', COL.lore))
       .script('naic:abyss_boneprayer')
     hookLifecycle(b2, 2)
