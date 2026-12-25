@@ -256,6 +256,18 @@
       }
       var lk = LOCK_UNTIL.get(key)
       if (lk !== undefined && clock >= lk) LOCK_UNTIL.delete(key)
+      if (lk !== undefined && clock < lk) {
+        // 禁射的真实手段：给背包里的其它枪也挂原版冷却，右键不会进入 use（不会吞弹）。
+        try {
+          var inv = p.getInventory()
+          for (var gi = 0; gi < inv.getContainerSize(); gi++) {
+            var gs = inv.getItem(gi); if (gs == null || gs.isEmpty()) continue
+            if (GUNS.indexOf(idOf(gs)) < 0) continue
+            if (p.getCooldowns().getCooldownPercent(gs, 0) <= 0) p.getCooldowns().addCooldown(gs, lk - clock)
+          }
+        } catch (eGunCd) {}
+        try { if (clock % 10 === 0 && GUNS.indexOf(idOf(p.mainHandItem)) >= 0) p.sendOverlayMessage($Component.literal('禁射中：' + Math.ceil((lk - clock) / 20) + ' 秒').withColor(0xff8f8f)) } catch (eLockMsg2) {}
+      }
       var su = SLOW_UNTIL.get(key)
       if (su !== undefined) {
         if (clock < su + 4) slowMod(p, -0.10)
