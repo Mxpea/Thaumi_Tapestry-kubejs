@@ -231,9 +231,12 @@
   }
 
   function isExemptDamageSource(source) {
+    var srcEntity = null
+    try { srcEntity = source.getEntity() } catch (e0) { }
+
     var msgId = ''
     try { msgId = String(source.getMsgId() || '').toLowerCase() } catch (e) { }
-    if (msgId && INSTANT_KILL_IDS[msgId] === true) return true
+    if (srcEntity == null && msgId && INSTANT_KILL_IDS[msgId] === true) return true
 
     var typeId = ''
     try {
@@ -249,7 +252,7 @@
     var path = typeId
     var colon = path.indexOf(':')
     if (colon >= 0) path = path.substring(colon + 1)
-    if (path && INSTANT_KILL_IDS[path] === true) return true
+    if (srcEntity == null && path && INSTANT_KILL_IDS[path] === true) return true
 
     try {
       if (Boolean(source['is(net.minecraft.tags.TagKey)'](BYPASS_DMG_TAG))) return true
@@ -381,8 +384,9 @@
     try {
       var pd = player.persistentData
       if (pd == null) return
-      var map = pd.getCompoundOrEmpty(KILLED_BOSSES_KEY)
-      if (map == null) map = new $CompoundTag()
+      var map = Boolean(pd.contains(KILLED_BOSSES_KEY))
+        ? pd.getCompoundOrEmpty(KILLED_BOSSES_KEY).copy()
+        : new $CompoundTag()
       map.putBoolean(bossTypeId, true)
       pd.put(KILLED_BOSSES_KEY, map)
     } catch (e) {
@@ -459,9 +463,10 @@
       veteranCacheByBoss[bossUUID] = cached
     }
 
-    // 64 格内无有效玩家（如超远狙击）：严禁默认放行，改为检查本次攻击者本人
+    // 64 格内无有效玩家（如超远狙击）：严禁默认放行，改为检查本次攻击者本人（含召唤物/宠物主人）
     if (cached.empty) {
-      return (attacker instanceof $Player) && hasKilledBoss(attacker, bossId)
+      var owner = resolvePlayerOwner(attacker)
+      return owner != null && hasKilledBoss(owner, bossId)
     }
     return cached.allKilled === true
   }
@@ -573,7 +578,8 @@
       dpsCap = dpsCap * 1.5
     }
 
-    var attackerKey = (attacker instanceof $Player) ? uuidOf(attacker) : 'env'
+    var ownerPlayer = resolvePlayerOwner(attacker)
+    var attackerKey = ownerPlayer != null ? uuidOf(ownerPlayer) : 'env'
     if (!attackerKey) attackerKey = 'env'
 
     var bossMap = bucketsByBoss[bossUUID]
@@ -619,11 +625,38 @@
     if (!isBossEntity(target, bossId)) return
 
     var dealt = 0
+    var anyOk = false
+    var lastErr = null
     try {
-      dealt = Number(event.getHealthDamage())
-      if (!(dealt > 0)) dealt = Number(event.getInflictedDamage())
-    } catch (e2) {
-      warnOnce('postDamage', '读取 LivingDamageEvent$Post 伤害失败: ' + e2)
+      if (typeof event.getNewDamage === 'function') {
+        dealt = Number(event.getNewDamage())
+        anyOk = true
+      }
+    } catch (e1) {
+      lastErr = e1
+    }
+    if (!(dealt > 0)) {
+      try {
+        if (typeof event.getHealthDamage === 'function') {
+          dealt = Number(event.getHealthDamage())
+          anyOk = true
+        }
+      } catch (e2) {
+        lastErr = e2
+      }
+    }
+    if (!(dealt > 0)) {
+      try {
+        if (typeof event.getInflictedDamage === 'function') {
+          dealt = Number(event.getInflictedDamage())
+          anyOk = true
+        }
+      } catch (e3) {
+        lastErr = e3
+      }
+    }
+    if (!anyOk) {
+      warnOnce('postDamage', '读取 LivingDamageEvent$Post 伤害失败: ' + lastErr)
       return
     }
     if (!(dealt > 0)) return

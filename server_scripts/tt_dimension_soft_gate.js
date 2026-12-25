@@ -709,11 +709,30 @@
     if (entityTypeIdOf(entity) !== ABDUCTOR_ENTITY_ID) return
 
     var spawnReason = ''
+    var gotReason = false
+    var reasonErr = null
     try {
-      var rt = event.getSpawnType()
-      if (rt != null) spawnReason = String(rt)
+      if (typeof event.getSpawnType === 'function') {
+        var rt = event.getSpawnType()
+        if (rt != null) spawnReason = String(rt)
+        gotReason = true
+      }
     } catch (e) {
-      warnOnce('abductorReason', '读取 FinalizeSpawnEvent spawnType 失败: ' + e)
+      reasonErr = e
+    }
+    if (!gotReason) {
+      try {
+        if (typeof event.getSpawnReason === 'function') {
+          var rr = event.getSpawnReason()
+          if (rr != null) spawnReason = String(rr)
+          gotReason = true
+        }
+      } catch (e1) {
+        reasonErr = e1
+      }
+    }
+    if (!gotReason) {
+      warnOnce('abductorReason', '读取 FinalizeSpawnEvent 生成原因失败: ' + reasonErr)
       return
     }
     if (GATED_SPAWN_REASONS[spawnReason] !== true) return
