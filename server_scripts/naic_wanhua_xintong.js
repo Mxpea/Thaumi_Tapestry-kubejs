@@ -28,7 +28,7 @@
     'the_deep_void:ichor_flare': { shot: 'the_deep_void:ichor_flare_shot', dmg: 3.0, speed: 2.7, inacc: 4.0, cd: 40 }
   }
   const EXTRA_MAX = 8
-  const COOLDOWN_PER_KIND = 40  // 用户改：每多带1种信号弹，冷却额外 +2 秒
+  const COOLDOWN_PER_KIND = 40  // 用户改：每额外发射1颗弹体，武器冷却额外 +2 秒（包括2颗同种散弹）
   const GUNS = ['the_deep_void:onyx_flare_gun', 'the_deep_void:apostasy', 'the_deep_void:heresy', 'the_deep_void:misanthropy', 'the_deep_void:peril', 'the_deep_void:eldritch_maw', 'the_deep_void:double_barrel_shotgun']
   const SLOW_TICKS = 100  // 散射后至少 5 秒不能再开火，移速 −10% 同步持续
   const PENDING = new Map() // uuid -> { tick, main, extras, cd }
@@ -130,7 +130,9 @@
         }
       } catch (eInv) {}
       var key = String(p.uuid)
-      PENDING.set(key, { tick: clock, main: main, extras: extras, cd: Math.max(FLARES[main].cd + extras.length * COOLDOWN_PER_KIND, 100) })
+      // 每额外发射一颗（主弹散出的另外 2 颗 + 额外的每一种各 1 颗）都 +2 秒武器冷却。
+      var extraShots = 2 + extras.length
+      PENDING.set(key, { tick: clock, main: main, extras: extras, cd: Math.max(FLARES[main].cd + extraShots * COOLDOWN_PER_KIND, 100) })
       VOLLEY_UNTIL.set(key, clock + 60)
       SLOW_UNTIL.set(key, clock + SLOW_TICKS)
       LOCK_UNTIL.set(key, clock + SLOW_TICKS)
