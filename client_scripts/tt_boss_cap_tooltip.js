@@ -1,13 +1,11 @@
 // 秘术织锦 — Boss 伤害额度破限 / 准破限武器动态 Tooltip
 (function () {
   var TOOLTIP_KEY = 'tt:boss_cap_tip'
-  var $Registries = Java.loadClass('net.minecraft.core.registries.Registries')
   var $Identifier = Java.loadClass('net.minecraft.resources.Identifier')
-  var $TagKey = Java.loadClass('net.minecraft.tags.TagKey')
   var $Component = Java.loadClass('net.minecraft.network.chat.Component')
 
-  var BYPASS_TAG = $TagKey.create($Registries.ITEM, $Identifier.parse('tt:boss_cap_bypass'))
-  var RELAXED_TAG = $TagKey.create($Registries.ITEM, $Identifier.parse('tt:boss_cap_relaxed'))
+  var BYPASS_TAG_ID = $Identifier.parse('tt:boss_cap_bypass')
+  var RELAXED_TAG_ID = $Identifier.parse('tt:boss_cap_relaxed')
 
   var BYPASS_LINE = '§d[破限] 无视 Boss 伤害额度限制'
   var RELAXED_LINE = '§b[准破限] 对 Boss 伤害额度上限提升 50%'
@@ -19,25 +17,30 @@
     console.warn('[tt_boss_cap_tooltip] ' + msg)
   }
 
-  function hasItemTag(stack, tagKey) {
+  function hasItemTag(stack, tagId) {
     if (!stack) return false
     try {
       if (stack.isEmpty()) return false
     } catch (e) {
       return false
     }
+    // KubeJS 8 中 ItemStack.typeHolder() 与 Holder.is(TagKey) 均为 @HideFromJS
     try {
-      var holder = stack.typeHolder()
-      if (holder != null) {
-        return Boolean(holder['is(net.minecraft.tags.TagKey)'](tagKey))
+      if (typeof stack.hasTag === 'function') {
+        return Boolean(stack.hasTag(tagId))
       }
     } catch (e2) {
-      warnOnce('holderIs', 'holder.is(TagKey) 失败: ' + e2)
+      warnOnce('hasTag', 'stack.hasTag(Identifier) 失败: ' + e2)
     }
     try {
-      return Boolean(stack['is(net.minecraft.tags.TagKey)'](tagKey))
+      if (typeof stack.asHolder === 'function') {
+        var holder = stack.asHolder()
+        if (holder != null && typeof holder.isTag === 'function') {
+          return Boolean(holder.isTag(tagId))
+        }
+      }
     } catch (e3) {
-      warnOnce('stackIs', 'stack.is(TagKey) 失败: ' + e3)
+      warnOnce('holderIsTag', 'stack.asHolder().isTag(Identifier) 失败: ' + e3)
     }
     return false
   }
@@ -51,11 +54,11 @@
   ItemEvents.dynamicTooltips(TOOLTIP_KEY, function (event) {
     var stack = event.item
     if (!stack) return
-    if (hasItemTag(stack, BYPASS_TAG)) {
+    if (hasItemTag(stack, BYPASS_TAG_ID)) {
       event.add([$Component.literal(BYPASS_LINE)])
       return
     }
-    if (hasItemTag(stack, RELAXED_TAG)) {
+    if (hasItemTag(stack, RELAXED_TAG_ID)) {
       event.add([$Component.literal(RELAXED_LINE)])
     }
   })

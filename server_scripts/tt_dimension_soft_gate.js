@@ -167,12 +167,19 @@
 
   function uuidOf(player) {
     if (player == null) return ''
+    // KubeJS 8 EntityMixin 将 getStringUUID/getUUID 重命名为 getStringUuid/getUuid
     try {
-      if (typeof player.getStringUUID === 'function') return String(player.getStringUUID())
+      if (typeof player.getStringUuid === 'function') return String(player.getStringUuid())
     } catch (e) { }
     try {
-      if (typeof player.getUUID === 'function') return String(player.getUUID())
+      if (typeof player.getUuid === 'function') return String(player.getUuid())
     } catch (e2) { }
+    try {
+      if (typeof player.getStringUUID === 'function') return String(player.getStringUUID())
+    } catch (e3) { }
+    try {
+      if (typeof player.getUUID === 'function') return String(player.getUUID())
+    } catch (e4) { }
     return ''
   }
 
@@ -491,6 +498,28 @@
     syncPlayerModifiers(player, false)
   })
 
+  function sourceEntityOf(source) {
+    if (source == null) return null
+    try {
+      if (typeof source.getActual === 'function') return source.getActual()
+    } catch (e) { }
+    try {
+      if (typeof source.getEntity === 'function') return source.getEntity()
+    } catch (e2) { }
+    return null
+  }
+
+  function sourceMsgIdOf(source) {
+    if (source == null) return ''
+    try {
+      if (typeof source.getType === 'function') return String(source.getType() || '').toLowerCase()
+    } catch (e) { }
+    try {
+      if (typeof source.getMsgId === 'function') return String(source.getMsgId() || '').toLowerCase()
+    } catch (e2) { }
+    return ''
+  }
+
   // 输出压制 & 怪物增伤（EventPriority.NORMAL）
   NativeEvents.onEvent($EventPriority.NORMAL, $LivingIncomingDamageEvent, function (event) {
     var target = event.getEntity()
@@ -503,10 +532,9 @@
     var amount = Number(event.getAmount())
     if (amount <= 0) return
 
-    var attacker = null
-    try { attacker = source.getEntity() } catch (e) { }
+    var attacker = sourceEntityOf(source)
 
-    // 1. 玩家输出压制（含直接攻击与投射物/召唤物归属 source.getEntity()）
+    // 1. 玩家输出压制（含直接攻击与投射物/召唤物归属 source.getActual()）
     if (attacker instanceof $Player && !(target instanceof $Player)) {
       var atkCfg = getActivePenaltyConfig(attacker)
       if (atkCfg != null && atkCfg.playerDamageMult < 1.0) {
@@ -531,8 +559,7 @@
       var defCfg = getActivePenaltyConfig(target)
       if (defCfg != null && defCfg.mobDamageMult > 1.0) {
         if (!(attacker instanceof $LivingEntity) || (attacker instanceof $Player)) return
-        var msgId = ''
-        try { msgId = String(source.getMsgId() || '').toLowerCase() } catch (e2) { }
+        var msgId = sourceMsgIdOf(source)
         if (ENV_MSG_IDS[msgId] === true) return
         event.setAmount(amount * defCfg.mobDamageMult)
       }
@@ -569,12 +596,11 @@
   }
 
   function resolveKiller(target, source) {
-    var direct = null
-    try { if (source != null) direct = source.getEntity() } catch (e) { }
+    var direct = sourceEntityOf(source)
     // 若直接击杀者是玩家或其召唤物/宠物，优先以其为准（保障联机已解锁玩家击杀不误清）
     var directPlayer = resolvePlayerOwner(direct)
     if (directPlayer != null) return directPlayer
-    // 兜底：处理火焰、药水、DOT、摔落等 source.getEntity() 为空的间接击杀
+    // 兜底：处理火焰、药水、DOT、摔落等 source.getActual() 为空的间接击杀
     try {
       if (target != null && typeof target.getLastHurtByPlayer === 'function') {
         var lastP = target.getLastHurtByPlayer()
@@ -658,9 +684,18 @@
   function entityTypeIdOf(entity) {
     if (entity == null) return ''
     try {
-      var key = $BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType())
-      if (key != null) return String(key)
+      if (typeof entity.getEntityType === 'function') {
+        var key = $BuiltInRegistries.ENTITY_TYPE.getKey(entity.getEntityType())
+        if (key != null) return String(key)
+      }
     } catch (e) { }
+    // KubeJS 8 EntityKJS.kjs$getType() 暴露为 entity.getType()，直接返回字符串 ID
+    try {
+      if (typeof entity.getType === 'function') {
+        var s = entity.getType()
+        if (s != null) return String(s)
+      }
+    } catch (e2) { }
     return ''
   }
 

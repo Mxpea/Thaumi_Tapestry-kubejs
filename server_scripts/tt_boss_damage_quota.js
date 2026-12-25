@@ -10,6 +10,7 @@
   var $ServerStoppingEvent = Java.loadClass('net.neoforged.neoforge.event.server.ServerStoppingEvent')
   var $CompoundTag = Java.loadClass('net.minecraft.nbt.CompoundTag')
   var $UUID = Java.loadClass('java.util.UUID')
+  var $JavaString = Java.loadClass('java.lang.String')
   var $BuiltInRegistries = Java.loadClass('net.minecraft.core.registries.BuiltInRegistries')
   var $Registries = Java.loadClass('net.minecraft.core.registries.Registries')
   var $Identifier = Java.loadClass('net.minecraft.resources.Identifier')
@@ -29,12 +30,13 @@
   var VETERAN_CHECK_INTERVAL_TICKS = 20
   var VETERAN_QUOTA_MULT = 2.0
 
-  var BOSS_TAG_C = $TagKey.create($Registries.ENTITY_TYPE, $Identifier.parse('c:bosses'))
-  var BOSS_TAG_MC = $TagKey.create($Registries.ENTITY_TYPE, $Identifier.parse('minecraft:bosses'))
-  var BOSS_TAG_DEEP_VOID = $TagKey.create($Registries.ENTITY_TYPE, $Identifier.parse('the_deep_void:boss'))
-  var BYPASS_DMG_TAG = $TagKey.create($Registries.DAMAGE_TYPE, $Identifier.parse('tt:bypasses_boss_quota'))
-  var BYPASS_WEAPON_TAG = $TagKey.create($Registries.ITEM, $Identifier.parse('tt:boss_cap_bypass'))
-  var RELAXED_WEAPON_TAG = $TagKey.create($Registries.ITEM, $Identifier.parse('tt:boss_cap_relaxed'))
+  var BOSS_TAG_C_ID = $Identifier.parse('c:bosses')
+  var BOSS_TAG_MC_ID = $Identifier.parse('minecraft:bosses')
+  var BOSS_TAG_DEEP_VOID_ID = $Identifier.parse('the_deep_void:boss')
+  var BYPASS_DMG_ID = $Identifier.parse('tt:bypasses_boss_quota')
+  var BYPASS_DMG_TAG = $TagKey.create($Registries.DAMAGE_TYPE, BYPASS_DMG_ID)
+  var BYPASS_WEAPON_ID = $Identifier.parse('tt:boss_cap_bypass')
+  var RELAXED_WEAPON_ID = $Identifier.parse('tt:boss_cap_relaxed')
 
   // 显式 Boss 白名单 / 额度覆写表（例：'mod:boss_id': { singleHitCap: 120, dpsCap: 80 }）
   var BOSS_OVERRIDES = {
@@ -143,6 +145,39 @@
     return null
   }
 
+  function isClientLevel(lvl) {
+    if (lvl == null) return true
+    try {
+      if (typeof lvl.isClientSide === 'function') return Boolean(lvl.isClientSide())
+      return Boolean(lvl.isClientSide)
+    } catch (e) {
+      warnOnce('isClientSide', '读取 isClientSide 失败: ' + e)
+      return true
+    }
+  }
+
+  function sourceEntityOf(source) {
+    if (source == null) return null
+    try {
+      if (typeof source.getActual === 'function') return source.getActual()
+    } catch (e) { }
+    try {
+      if (typeof source.getEntity === 'function') return source.getEntity()
+    } catch (e2) { }
+    return null
+  }
+
+  function sourceMsgIdOf(source) {
+    if (source == null) return ''
+    try {
+      if (typeof source.getType === 'function') return String(source.getType() || '').toLowerCase()
+    } catch (e) { }
+    try {
+      if (typeof source.getMsgId === 'function') return String(source.getMsgId() || '').toLowerCase()
+    } catch (e2) { }
+    return ''
+  }
+
   function getGameTime(lvl) {
     if (lvl != null) {
       try {
@@ -166,21 +201,54 @@
 
   function uuidOf(entity) {
     if (entity == null) return ''
+    // KubeJS 8 EntityMixin 将 getStringUUID/getUUID 重命名为 getStringUuid/getUuid
     try {
-      if (typeof entity.getStringUUID === 'function') return String(entity.getStringUUID())
+      if (typeof entity.getStringUuid === 'function') return String(entity.getStringUuid())
     } catch (e) { }
     try {
-      if (typeof entity.getUUID === 'function') return String(entity.getUUID())
+      if (typeof entity.getUuid === 'function') return String(entity.getUuid())
     } catch (e2) { }
+    try {
+      if (typeof entity.getStringUUID === 'function') return String(entity.getStringUUID())
+    } catch (e3) { }
+    try {
+      if (typeof entity.getUUID === 'function') return String(entity.getUUID())
+    } catch (e4) { }
     return ''
+  }
+
+  function entityTypeOf(entity) {
+    if (entity == null) return null
+    try {
+      if (typeof entity.getEntityType === 'function') return entity.getEntityType()
+    } catch (e) { }
+    try {
+      if (typeof entity.getType === 'function') {
+        var t = entity.getType()
+        if (t != null && typeof t !== 'string' && !(t instanceof $JavaString)) {
+          return t
+        }
+      }
+    } catch (e2) { }
+    return null
   }
 
   function entityTypeIdOf(entity) {
     if (entity == null) return ''
+    var et = entityTypeOf(entity)
+    if (et != null) {
+      try {
+        var key = $BuiltInRegistries.ENTITY_TYPE.getKey(et)
+        if (key != null) return String(key)
+      } catch (e) { }
+    }
+    // KubeJS 8 EntityKJS.kjs$getType() 暴露为 entity.getType()，直接返回字符串 ID
     try {
-      var key = $BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType())
-      if (key != null) return String(key)
-    } catch (e) { }
+      if (typeof entity.getType === 'function') {
+        var s = entity.getType()
+        if (s != null) return String(s)
+      }
+    } catch (e2) { }
     return ''
   }
 
@@ -201,25 +269,30 @@
     if (entityId && BOSS_OVERRIDES[entityId] !== undefined) return true
     if (entityId && EXTRA_BOSS_IDS[entityId] === true) return true
 
-    try {
-      var holder = entity.typeHolder()
-      if (holder != null && (
-        Boolean(holder['is(net.minecraft.tags.TagKey)'](BOSS_TAG_C)) ||
-        Boolean(holder['is(net.minecraft.tags.TagKey)'](BOSS_TAG_MC)) ||
-        Boolean(holder['is(net.minecraft.tags.TagKey)'](BOSS_TAG_DEEP_VOID))
-      )) return true
-    } catch (e) {
-      warnOnce('entityHolderIs', 'entity.typeHolder().is(TagKey) 失败: ' + e)
+    // KubeJS 8 中 Holder.is(TagKey) 为 @HideFromJS，需走 EntityType.hasTag(Identifier) 或 Holder.isTag(Identifier)
+    var et = entityTypeOf(entity)
+    if (et != null) {
+      try {
+        if (typeof et.hasTag === 'function' && (
+          Boolean(et.hasTag(BOSS_TAG_C_ID)) ||
+          Boolean(et.hasTag(BOSS_TAG_MC_ID)) ||
+          Boolean(et.hasTag(BOSS_TAG_DEEP_VOID_ID))
+        )) return true
+      } catch (e) {
+        warnOnce('entityTypeHasTag', 'entityType.hasTag(Identifier) 失败: ' + e)
+      }
     }
 
     try {
-      var et = entity.getType()
-      if (et != null && (
-        Boolean(et['is(net.minecraft.tags.TagKey)'](BOSS_TAG_C)) ||
-        Boolean(et['is(net.minecraft.tags.TagKey)'](BOSS_TAG_MC)) ||
-        Boolean(et['is(net.minecraft.tags.TagKey)'](BOSS_TAG_DEEP_VOID))
+      var holder = entity.typeHolder()
+      if (holder != null && typeof holder.isTag === 'function' && (
+        Boolean(holder.isTag(BOSS_TAG_C_ID)) ||
+        Boolean(holder.isTag(BOSS_TAG_MC_ID)) ||
+        Boolean(holder.isTag(BOSS_TAG_DEEP_VOID_ID))
       )) return true
-    } catch (e2) { }
+    } catch (e2) {
+      warnOnce('entityHolderIsTag', 'entity.typeHolder().isTag(Identifier) 失败: ' + e2)
+    }
 
     if (ENABLE_HP_FALLBACK) {
       try {
@@ -231,16 +304,15 @@
   }
 
   function isExemptDamageSource(source) {
-    var srcEntity = null
-    try { srcEntity = source.getEntity() } catch (e0) { }
+    var srcEntity = sourceEntityOf(source)
 
-    var msgId = ''
-    try { msgId = String(source.getMsgId() || '').toLowerCase() } catch (e) { }
+    var msgId = sourceMsgIdOf(source)
     if (srcEntity == null && msgId && INSTANT_KILL_IDS[msgId] === true) return true
 
     var typeId = ''
+    var th = null
     try {
-      var th = source.typeHolder()
+      th = source.typeHolder()
       if (th != null) {
         var optKey = th.unwrapKey()
         if (optKey != null && optKey.isPresent()) {
@@ -253,6 +325,12 @@
     var colon = path.indexOf(':')
     if (colon >= 0) path = path.substring(colon + 1)
     if (srcEntity == null && path && INSTANT_KILL_IDS[path] === true) return true
+
+    try {
+      if (th != null && typeof th.isTag === 'function' && Boolean(th.isTag(BYPASS_DMG_ID))) return true
+    } catch (eTag) {
+      warnOnce('sourceHolderIsTag', 'source.typeHolder().isTag(Identifier) 失败: ' + eTag)
+    }
 
     try {
       if (Boolean(source['is(net.minecraft.tags.TagKey)'](BYPASS_DMG_TAG))) return true
@@ -271,25 +349,30 @@
     return false
   }
 
-  function hasItemTag(stack, tagKey) {
+  function hasItemTag(stack, tagId) {
     if (stack == null) return false
     try {
       if (stack.isEmpty()) return false
     } catch (e) {
       return false
     }
+    // KubeJS 8 中 ItemStack.typeHolder() 与 Holder.is(TagKey) 均为 @HideFromJS
     try {
-      var holder = stack.typeHolder()
-      if (holder != null) {
-        return Boolean(holder['is(net.minecraft.tags.TagKey)'](tagKey))
+      if (typeof stack.hasTag === 'function') {
+        return Boolean(stack.hasTag(tagId))
       }
     } catch (e2) {
-      warnOnce('itemHolderIs', 'stack.typeHolder().is(TagKey) 失败: ' + e2)
+      warnOnce('itemHasTag', 'stack.hasTag(Identifier) 失败: ' + e2)
     }
     try {
-      return Boolean(stack['is(net.minecraft.tags.TagKey)'](tagKey))
+      if (typeof stack.asHolder === 'function') {
+        var holder = stack.asHolder()
+        if (holder != null && typeof holder.isTag === 'function') {
+          return Boolean(holder.isTag(tagId))
+        }
+      }
     } catch (e3) {
-      warnOnce('itemStackIs', 'stack.is(TagKey) 失败: ' + e3)
+      warnOnce('itemHolderIsTag', 'stack.asHolder().isTag(Identifier) 失败: ' + e3)
     }
     return false
   }
@@ -297,14 +380,13 @@
   function getWeaponTier(attacker) {
     if (attacker == null) return 0
     var mainStack = null
-    var offStack = null
     try { mainStack = attacker.getMainHandItem() } catch (e) { }
-    try { offStack = attacker.getOffhandItem() } catch (e2) { }
 
-    if (hasItemTag(mainStack, BYPASS_WEAPON_TAG) || hasItemTag(offStack, BYPASS_WEAPON_TAG)) {
+    // 仅判定主手，防止副手挂载破限/准破限武器替其他武器破限
+    if (hasItemTag(mainStack, BYPASS_WEAPON_ID)) {
       return 2 // 完全破限
     }
-    if (hasItemTag(mainStack, RELAXED_WEAPON_TAG) || hasItemTag(offStack, RELAXED_WEAPON_TAG)) {
+    if (hasItemTag(mainStack, RELAXED_WEAPON_ID)) {
       return 1 // 准破限（+50%）
     }
     return 0
@@ -483,8 +565,7 @@
   function creditKilledParticipants(boss) {
     if (boss == null) return
     var lvl = levelOf(boss)
-    if (lvl == null) return
-    try { if (lvl.isClientSide()) return } catch (e) { return }
+    if (isClientLevel(lvl)) return
 
     var bossId = entityTypeIdOf(boss)
     if (!isBossEntity(boss, bossId)) return
@@ -534,8 +615,7 @@
     var target = event.getEntity()
     if (target == null) return
     var lvl = levelOf(target)
-    if (lvl == null) return
-    try { if (lvl.isClientSide()) return } catch (e) { return }
+    if (isClientLevel(lvl)) return
 
     var rawDmg = Number(event.getAmount())
     if (rawDmg <= 0) return
@@ -547,9 +627,7 @@
     if (source == null) return
     if (isExemptDamageSource(source)) return
 
-    var attacker = null
-    try { attacker = source.getEntity() } catch (e2) { }
-
+    var attacker = sourceEntityOf(source)
     var weaponTier = getWeaponTier(attacker)
     if (weaponTier === 2) return // #tt:boss_cap_bypass：完全跳过单次上限与额度限制
 
@@ -618,8 +696,7 @@
     var target = event.getEntity()
     if (target == null) return
     var lvl = levelOf(target)
-    if (lvl == null) return
-    try { if (lvl.isClientSide()) return } catch (e) { return }
+    if (isClientLevel(lvl)) return
 
     var bossId = entityTypeIdOf(target)
     if (!isBossEntity(target, bossId)) return
@@ -663,8 +740,7 @@
 
     var source = event.getSource()
     if (source == null) return
-    var directAttacker = null
-    try { directAttacker = source.getEntity() } catch (e3) { }
+    var directAttacker = sourceEntityOf(source)
     var ownerPlayer = resolvePlayerOwner(directAttacker)
     if (ownerPlayer == null) return
 
@@ -709,8 +785,7 @@
   NativeEvents.onEvent($EntityLeaveLevelEvent, function (event) {
     var lvl = null
     try { lvl = event.getLevel() } catch (e) { }
-    if (lvl == null) return
-    try { if (lvl.isClientSide()) return } catch (e2) { return }
+    if (isClientLevel(lvl)) return
     clearBossState(event.getEntity())
   })
 
