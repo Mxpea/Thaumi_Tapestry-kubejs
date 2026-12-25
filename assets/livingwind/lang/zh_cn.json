@@ -1,0 +1,12 @@
+{
+  "block.livingwind.bird_wind_vane": "风向标（旧版）",
+  "block.livingwind.redstone_wind_vane": "红石风向标",
+  "block.livingwind.redstone_windmill": "红石风车",
+  "block.livingwind.wind_vane": "风向标",
+  "block.livingwind.windmill": "风车",
+  "item.livingwind.bird_wind_vane": "风向标（旧版）",
+  "item.livingwind.redstone_wind_vane": "红石风向标",
+  "item.livingwind.redstone_windmill": "红石风车",
+  "item.livingwind.wind_vane": "风向标",
+  "item.livingwind.windmill": "风车"
+}
