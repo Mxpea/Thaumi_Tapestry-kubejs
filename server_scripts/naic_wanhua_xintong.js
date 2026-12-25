@@ -28,7 +28,7 @@
   }
   const EXTRA_MAX = 3
   const COOLDOWN_PER_KIND = 20
-  const SLOW_TICKS = 20
+  const SLOW_TICKS = 100  // 散射后至少 5 秒不能再开火，移速 −10% 同步持续
   const PENDING = new Map() // uuid -> { tick, main, extras, cd }
   const SLOW_UNTIL = new Map()
   const LAST_MARK = new Map()
@@ -58,6 +58,23 @@
     var a = deg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a)
     return { x: look.x * c - look.z * s, y: look.y, z: look.x * s + look.z * c }
   }
+  // EntityEvents.spawned 在 tm4 里没有收到信号弹的生成事件（诊断日志证实）；下一 tick 兜底自行补发。
+  function fallbackSpread(owner, pend) {
+    var info = FLARES[pend.main]; if (!info) return
+    try {
+      var list = owner.level.getEntities(owner, owner.getBoundingBox().inflate(12.0), e => e !== owner && e.getOwner && e.getOwner() === owner && typeId(e) === info.shot)
+      for (var i = 0; i < list.size(); i++) {
+        var cand = list.get(i); if (cand == null || cand.isRemoved()) continue
+        try { cand.setBaseDamage(info.dmg * 0.6); break } catch (eA) {}
+      }
+    } catch (eFind) {}
+    spawnFlare(owner, pend.main, 9)
+    spawnFlare(owner, pend.main, -9)
+    var angles = [18, -18, 27]
+    for (var j = 0; j < pend.extras.length; j++) spawnFlare(owner, pend.extras[j], angles[j])
+    try { console.info('[naic][wanhua] fallback spread: main=' + pend.main + ' extras=' + pend.extras.length) } catch (eLog) {}
+  }
+
   function spawnFlare(owner, itemId, deg) {
     var info = FLARES[itemId]; if (!info) return
     try {
@@ -75,10 +92,12 @@
   ItemEvents.rightClicked(event => {
     try {
       var p = event.player
+      try { console.info('[naic][wanhua] rightClicked p=' + (p != null) + ' worn=' + (p != null ? worn(p) : false) + ' main=' + (p != null ? idOf(p.mainHandItem) : '') + ' off=' + (p != null ? idOf(p.getOffhandItem()) : '')) } catch (eDbg) {}
       if (!p || !worn(p)) return
       if (idOf(p.mainHandItem) !== GUN) return
       var main = idOf(p.getOffhandItem())
       if (!FLARES[main]) return
+      try { console.info('[naic][wanhua] rightClicked accepted main=' + main) } catch (eDbg2) {}
       var extras = []
       try {
         var inv = p.getInventory()
@@ -91,7 +110,7 @@
         }
       } catch (eInv) {}
       var key = String(p.uuid)
-      PENDING.set(key, { tick: clock, main: main, extras: extras, cd: FLARES[main].cd + extras.length * COOLDOWN_PER_KIND })
+      PENDING.set(key, { tick: clock, main: main, extras: extras, cd: Math.max(FLARES[main].cd + extras.length * COOLDOWN_PER_KIND, 100) })
       SLOW_UNTIL.set(key, clock + SLOW_TICKS)
     } catch (e) { try { console.warn('[naic][wanhua] rightClicked failed: ' + e) } catch (eL) {} }
   })
@@ -102,6 +121,7 @@
       var e = event.entity; if (e == null) return
       if (!typeId(e).endsWith('_flare_shot')) return
       var owner = e.getOwner()
+      try { console.info('[naic][wanhua] flare spawned type=' + typeId(e) + ' owner=' + (owner instanceof $Player ? String(owner.uuid) : 'nonplayer') + ' pending=' + (owner instanceof $Player ? PENDING.has(String(owner.uuid)) : false)) } catch (eDbg3) {}
       if (!(owner instanceof $Player)) return
       var key = String(owner.uuid)
       var pend = PENDING.get(key)
@@ -177,6 +197,7 @@
       var pend = PENDING.get(key)
       if (pend != null && clock >= pend.tick + 1) {
         PENDING.delete(key)
+        if (!pend.done) { pend.done = true; try { fallbackSpread(p, pend) } catch (eFb) {} }
         var gun = p.mainHandItem
         if (idOf(gun) === GUN) {
           try { p.getCooldowns().addCooldown(gun, pend.cd) } catch (eCd) {}
