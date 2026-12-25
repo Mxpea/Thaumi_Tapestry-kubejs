@@ -115,10 +115,10 @@
   const BURN_PENDING = new Map()    // entity uuid -> { target, n }
   const SELF_BURN_NEXT = new Map()  // player uuid -> clock
 
-  // Ⅴ「叛教者罪刃」：按当前主手自动视为装备那把枪的专属 ring（终铸只适配自己，同源负面照常）。
-  function wornBySinblade(p, itemId) {
+  // 枪械零件袋（hands）：按当前主手自动视为装备那把枪的专属 ring。Ⅴ 不再兼管六环。
+  function wornByGunBag(p, itemId) {
     try {
-      if (CuriosUtils.findEquipped(p, 'naic:apostate_sinblade').isEmpty()) return false
+      if (CuriosUtils.findEquipped(p, 'naic:gun_parts_bag').isEmpty()) return false
       var held = heldId(p.mainHandItem)
       if (held === GUN_APOS) return itemId === RING_APOS
       if (held === GUN_HERESY) return itemId === RING_HERESY
@@ -132,7 +132,7 @@
 
   function worn(p, itemId) {
     try { if (!CuriosUtils.findEquipped(p, itemId).isEmpty()) return true } catch (eDirect) {}
-    return wornBySinblade(p, itemId)
+    return wornByGunBag(p, itemId)
   }
 
   function heldId(stack) {

@@ -101,7 +101,19 @@
         t('【积怨】你身上所有负面效果的持续时间 +30%。', COL.bad),
         t('仅主手持有 怨恨 且佩戴本戒时生效。', COL.lore))
 
-    // Ⅴ · 叛教者罪刃（charm；三枚钉）
+        // 枪械零件袋 · hands 集成饰品：枪线六环的集成件
+    event.create('naic:gun_parts_bag', 'kubecurios:curio')
+      .slot('hands')
+      .displayName('枪械零件袋')
+      .texture('naic:item/gun_parts_bag')
+      .component($DC.RARITY, $Rarity.EPIC)
+      .hideAttribute()
+      .tooltip(t('六件枪械零件收进一只袋子。', COL.lore))
+      .holdTooltip('shift', t('枪械零件袋 · 效果', COL.light),
+        t('【集成】按当前主手自动启用对应枪的专属改件；终铸只适配叛教者，其他枪同理。', COL.body),
+        t('【独立】Ⅴ「叛教者罪刃」不再兼管六环；万花信筒仍在 belt 槽独立生效。', COL.lore))
+
+// Ⅴ · 叛教者罪刃（charm；三枚钉）
     var b5 = event.create('naic:apostate_sinblade', 'kubecurios:curio')
       .slot('charm')
       .displayName('叛教者罪刃')
@@ -110,8 +122,8 @@
       .hideAttribute()
       .tooltip(t('三枚钉，钉死一个伪神。', COL.lore))
       .holdTooltip('shift', t('叛教者罪刃 · 效果', COL.light),
-        t('【继承】通用 charm Ⅰ→Ⅳ 全部继承；终铸只适配自己，同源负面照常生效。', COL.body),
-        t('【适配】只按当前主手适配那把枪的专属改件或不匹配则不生效；手持腐烂信号枪时自动适配「万花信筒」。', COL.body),
+        t('【继承】通用 charm Ⅰ→Ⅳ 全部继承。', COL.body),
+        t('【独立】不再按主手适配枪械改件；六件改件改由「枪械零件袋」在 hands 槽集成。', COL.body),
         t('【主动·三钉自钉】按一次主动键，三枚钉每 1 秒依次钉入自己，不可拔出：', COL.gold),
         t('第一钉：伤害 +25%，受到伤害 −25%，立刻失去当前生命的 66%。', COL.bad),
         t('第二钉：失明至钉刑结束；每 5 秒流失 5% 当前生命；获得 50 格金色灵视与 +25% 弹射物伤害。', COL.bad),

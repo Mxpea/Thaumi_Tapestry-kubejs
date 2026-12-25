@@ -33,6 +33,12 @@
       'the_deep_void:bone_crawler_molt_piece', 'the_deep_void:bone_crawler_molt_piece'
     ]).id('naic:abyss_ring_spite')
 
+    // 枪械零件袋：六件枪械改件收拢为一件 hands 集成饰品（主手哪把枪就启用对应改件）。
+    event.shapeless('naic:gun_parts_bag', [
+      'naic:abyss_ring_apostasy', 'naic:abyss_ring_heresy', 'naic:abyss_ring_misanthropy',
+      'naic:abyss_ring_peril', 'naic:abyss_ring_maw', 'naic:abyss_ring_spite'
+    ]).id('naic:gun_parts_bag')
+
     // Ⅴ「叛教者罪刃」——注魔祭坛「三钉刑」：中心Ⅳ圣痕，16 个基座（6 ring + 终局材）。
     // 源质各 100：感官/工具/移动对应三钉，死亡/监禁/虚空作受刑；不稳定度 12（占位）。
     try {
