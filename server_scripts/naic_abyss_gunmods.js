@@ -11,6 +11,7 @@
   const $CustomData = Java.loadClass('net.minecraft.world.item.component.CustomData')
   const $CompoundTag = Java.loadClass('net.minecraft.nbt.CompoundTag')
   const $MobEffectInstance = Java.loadClass('net.minecraft.world.effect.MobEffectInstance')
+  const $MobEffects = Java.loadClass('net.minecraft.world.effect.MobEffects')
   const $MobEffectApplicable = Java.loadClass('net.neoforged.neoforge.event.entity.living.MobEffectEvent$Applicable')
   const $ApplicableResult = Java.loadClass('net.neoforged.neoforge.event.entity.living.MobEffectEvent$Applicable$Result')
   const $LivingHealEvent = Java.loadClass('net.neoforged.neoforge.event.entity.living.LivingHealEvent')
@@ -20,6 +21,8 @@
   const $Op = Java.loadClass('net.minecraft.world.entity.ai.attributes.AttributeModifier$Operation')
   const $Pose = Java.loadClass('net.minecraft.world.entity.Pose')
   const $Component = Java.loadClass('net.minecraft.network.chat.Component')
+  const $AABB = Java.loadClass('net.minecraft.world.phys.AABB')
+  const $ParticleTypes = Java.loadClass('net.minecraft.core.particles.ParticleTypes')
 
   // 这些 mod 类不能在 server_scripts 顶层 Java.loadClass：这时数据组件尚未绑定，
   // MCreator 实体类的静态初始化会抛 "Components not bound yet"。等到第一次运行时事件再加载。
@@ -101,6 +104,20 @@
   const HERESY_B_INACC = 0.5        // 普通血弹 1.0 的一半；齐射原 12.0 → 近一条线
   const HERESY_B_SHOT_CD = 50       // 齐射后冷却 25→50 tick
   const HERESY_B_RELOAD_CD = 40     // 装填完成后另挂 40 tick 冷却，换弹更慢、不能连射
+  const MISA_B_CD_TICKS = 16        // 半自动点射：每发后 0.8 秒冷却（原版按住可连喷）
+  const MISA_B_FOG_TICKS = 160     // 毒雾持续 8 秒
+  const MISA_B_FOG_RADIUS = 3.5    // 毒雾半径（格）
+  const MISA_B_FOG_SCAN = 5        // 每 5 tick 扫一次雾内目标；DOT 计时器仍每 tick 检查
+  const MISA_B_STACK_TICKS = 20    // 雾内每秒 +1 层圣露烧伤
+  const MISA_B_BURN_MAX = 5
+  const MISA_B_ICHOR_TICK = 10     // 原版圣露烧伤每 10 tick 一跳（duration % 10 == 0）
+  const MISA_B_POISON_TICK = 25    // 原版中毒 I 每 25 tick 一跳
+  const MISA_B_WITHER_TICK = 40    // 原版凋零 I 每 40 tick 一跳
+  const MISA_B_ICHOR_LINGER = 60   // 离开雾后剩余圣露烧伤最多再烧 3 秒
+  const MISA_B_POISON_LINGER = 60  // 离开雾后剩余中毒最多再跳 3 秒
+  const MISA_B_WITHER_LINGER = 40  // 离开雾后剩余凋零最多再跳 2 秒
+  const MISA_B_SLOW_EVERY = 10
+  const MISA_B_SLOW_DUR = 30       // 缓慢 I 每次刷新 1.5 秒，离开雾后自然到期
 
   let SOUL_FUSED_TYPE = null, SHOTGUN_PELLET_TYPE = null
 
@@ -129,6 +146,10 @@
   const MAW_WATCH = new Map()       // entity uuid -> clock (直到何时允许把印记钳到上限)
   const SPITE_LAST_PELLET = new Map()
   const MAW_LAST_PELLET = new Map()   // player uuid -> clock（每轮只补一次弹丸）
+  const MISA_B_CD = new Map()       // player uuid -> clock：半自动冷却挂到枪上的时刻
+  const MISA_B_FOGS = []            // { level, owner, x, y, z, r2, due }
+  const MISA_B_AIR = new Map()      // IchorSpit entity id -> { level, owner, x, y, z, hit }
+  const MISA_B_VICTIMS = new Map()  // entity uuid -> 独立 DOT 状态（nextIchor/nextPoison/nextWither 等）
   const BURN_STACKS = new Map()     // entity uuid -> { stacks, expireAt }
   const BURN_PENDING = new Map()    // entity uuid -> { target, n }
   const SELF_BURN_NEXT = new Map()  // player uuid -> clock
@@ -524,6 +545,152 @@
   }
 
   // =========================================================================
+  // 3b) 不厌 B · 毒雾阵地
+  // =========================================================================
+  // B 面慢点射：开火后下一 tick 才给枪挂冷却，避免在本次 use 之前把自己卡住。
+  function tickMisanthropyB(p, key) {
+    var due = MISA_B_CD.get(key)
+    if (due === undefined || clock < due) return
+    MISA_B_CD.delete(key)
+    var stack = p.mainHandItem
+    if (heldId(stack) !== GUN_MISA) return
+    try { p.getCooldowns().addCooldown(stack, MISA_B_CD_TICKS) } catch (eMcd) {}
+  }
+
+  // 命中/落点：同一点附近 2 格内的旧雾合并并续到 8 秒，避免连射堆出一堆重叠雾团。
+  function addMisaFog(level, owner, x, y, z) {
+    try {
+      for (var i = 0; i < MISA_B_FOGS.length; i++) {
+        var old = MISA_B_FOGS[i]
+        if (old.level !== level) continue
+        var dx = old.x - x, dy = old.y - y, dz = old.z - z
+        if (dx * dx + dy * dy + dz * dz <= 4.0) {
+          old.x = x; old.y = y; old.z = z; old.owner = owner; old.due = clock + MISA_B_FOG_TICKS
+          return
+        }
+      }
+    } catch (eMf) {}
+    MISA_B_FOGS.push({ level: level, owner: owner, x: x, y: y, z: z, r2: MISA_B_FOG_RADIUS * MISA_B_FOG_RADIUS, due: clock + MISA_B_FOG_TICKS })
+  }
+
+  // 给雾内目标续上“剩余 DOT 时长”，只延长离雾后的结算窗口；三条 next* 计时器原样保留。
+  function fogTouch(level, target, f) {
+    var key = String(target.uuid)
+    var st = MISA_B_VICTIMS.get(key)
+    if (st == null) {
+      st = {
+        target: target, level: level, ichorStacks: 1,
+        nextStack: clock + MISA_B_STACK_TICKS,
+        nextIchor: clock, nextPoison: clock, nextWither: clock, nextSlow: clock,
+        ichorUntil: clock + MISA_B_ICHOR_LINGER,
+        poisonUntil: clock + MISA_B_POISON_LINGER,
+        witherUntil: clock + MISA_B_WITHER_LINGER,
+        fogSeenAt: clock, expireAt: clock + MISA_B_ICHOR_LINGER
+      }
+      MISA_B_VICTIMS.set(key, st)
+    } else {
+      st.target = target; st.level = level
+      if (clock >= st.expireAt) {
+        // 上一轮已经烧完才再次进雾：层数从头叠。
+        st.ichorStacks = 1
+        st.nextStack = clock + MISA_B_STACK_TICKS
+        st.nextIchor = clock; st.nextPoison = clock; st.nextWither = clock; st.nextSlow = clock
+      }
+    }
+    st.fogSeenAt = clock
+    st.ichorUntil = clock + MISA_B_ICHOR_LINGER
+    st.poisonUntil = clock + MISA_B_POISON_LINGER
+    st.witherUntil = clock + MISA_B_WITHER_LINGER
+    st.expireAt = clock + Math.max(MISA_B_ICHOR_LINGER, Math.max(MISA_B_POISON_LINGER, MISA_B_WITHER_LINGER))
+  }
+
+  function tickMisaBFog() {
+    // 1) 雾到期消失
+    for (var fi = MISA_B_FOGS.length - 1; fi >= 0; fi--) {
+      if (clock >= MISA_B_FOGS[fi].due) MISA_B_FOGS.splice(fi, 1)
+    }
+
+    // 2) IchorSpit 追踪：弹体消失（撞方块/寿命到）时用最后坐标补一个落点雾。
+    //    命中实体的情况已由 afterHurt 直接放雾，并标记 hit，避免重复。
+    if (MISA_B_AIR.size > 0) {
+      var airIds = Array.from(MISA_B_AIR.keys())
+      for (var ai = 0; ai < airIds.length; ai++) {
+        var aid = airIds[ai], tr = MISA_B_AIR.get(aid)
+        if (tr == null) continue
+        var te = null
+        try { te = tr.level.getEntity(aid) } catch (eGet) {}
+        if (te != null && !te.isRemoved()) {
+          tr.x = te.getX(); tr.y = te.getY(); tr.z = te.getZ()
+          continue
+        }
+        MISA_B_AIR.delete(aid)
+        if (!tr.hit) addMisaFog(tr.level, tr.owner, tr.x, tr.y, tr.z)
+      }
+    }
+
+    // 3) 每 5 tick 扫描雾内目标；只续“剩余时长”和叠层，不重置三条 DOT 计时器。
+    if (MISA_B_FOGS.length > 0 && clock % MISA_B_FOG_SCAN === 0) {
+      for (var fj = 0; fj < MISA_B_FOGS.length; fj++) {
+        var f = MISA_B_FOGS[fj]
+        if (clock >= f.due) continue
+        try {
+          var r = MISA_B_FOG_RADIUS
+          var box = new $AABB(f.x - r, f.y - r, f.z - r, f.x + r, f.y + r, f.z + r)
+          var list = f.level.getEntities(null, box, function (t) { return t instanceof $LivingEntity && t.isAlive() && t !== f.owner })
+          for (var li = 0; li < list.size(); li++) {
+            var t = list.get(li)
+            if (t == null || t.isRemoved()) continue
+            var dx = t.getX() - f.x, dy = t.getY() - f.y, dz = t.getZ() - f.z
+            if (dx * dx + dy * dy + dz * dz > f.r2) continue
+            fogTouch(f.level, t, f)
+          }
+        } catch (eScan) {}
+        try {
+          f.level.sendParticles($ParticleTypes.SPORE_BLOSSOM_AIR, f.x, f.y + 0.8, f.z, 6, 1.8, 0.5, 1.8, 0.01)
+        } catch (ePart) {}
+      }
+    }
+
+    // 4) 每个目标自己的 DOT 时钟：nextIchor / nextPoison / nextWither 各自到点才挂一次效果。
+    //    每次挂的 duration 正好等于该效果的一跳间隔（ICHOR 10 / POISON 25 / WITHER 40），
+    //    所以一跳都不会因为刷新雾而被重置吞掉；离开雾只是不再续窗口。
+    if (MISA_B_VICTIMS.size > 0) {
+      MISA_B_VICTIMS.forEach(function (st, key) {
+        var target = st.target
+        if (target == null || target.isRemoved() || !target.isAlive()) { MISA_B_VICTIMS.delete(key); return }
+        var inFog = (clock - st.fogSeenAt) <= MISA_B_FOG_SCAN
+        if (inFog && clock >= st.nextStack) {
+          if (st.ichorStacks < MISA_B_BURN_MAX) st.ichorStacks++
+          st.nextStack = clock + MISA_B_STACK_TICKS
+        }
+        if (clock >= st.nextIchor) {
+          if (clock < st.ichorUntil) {
+            try { target.addEffect(new $MobEffectInstance(ICHOR, MISA_B_ICHOR_TICK, st.ichorStacks - 1, false, true)) } catch (eI) {}
+          }
+          st.nextIchor += MISA_B_ICHOR_TICK
+        }
+        if (clock >= st.nextPoison) {
+          if (clock < st.poisonUntil) {
+            try { target.addEffect(new $MobEffectInstance($MobEffects.POISON, MISA_B_POISON_TICK, 0, false, true)) } catch (ePo) {}
+          }
+          st.nextPoison += MISA_B_POISON_TICK
+        }
+        if (clock >= st.nextWither) {
+          if (clock < st.witherUntil) {
+            try { target.addEffect(new $MobEffectInstance($MobEffects.WITHER, MISA_B_WITHER_TICK, 0, false, true)) } catch (eWi) {}
+          }
+          st.nextWither += MISA_B_WITHER_TICK
+        }
+        if (inFog && clock >= st.nextSlow) {
+          try { target.addEffect(new $MobEffectInstance($MobEffects.SLOWNESS, MISA_B_SLOW_DUR, 0, false, true)) } catch (eSl) {}
+          st.nextSlow = clock + MISA_B_SLOW_EVERY
+        }
+        if (clock >= st.expireAt) MISA_B_VICTIMS.delete(key)
+      })
+    }
+  }
+
+  // =========================================================================
   // 5) 张开的巨口 — 额外 AoE 爆裂
   // =========================================================================
   function mawBurstAround(victim, source, dmg) {
@@ -670,6 +837,12 @@
         }
       }
 
+      // 不厌 B · 毒雾阵地：每次真正开火后下一 tick 挂 0.8 秒冷却，按住右键不再连喷。
+      if (id === GUN_MISA && bagB(p, RING_MISA)) {
+        var mbTag = readTag(stack)
+        if (num(mbTag.getDoubleOr('shot', 0.0), 0) > 0) MISA_B_CD.set(key, clock + 1)
+      }
+
       if (id === GUN_MAW && worn(p, RING_MAW)) {
         var mtag = readTag(stack)
         var ms = num(mtag.getDoubleOr('shot', 0.0), 0)
@@ -762,8 +935,14 @@
       if (e instanceof $IchorSpit) {
         owner = e.getOwner()
         if (owner instanceof $Player && worn(owner, RING_MISA)) {
-          var look = owner.getLookAngle()
-          e.shoot(look.x, look.y, look.z, 3.0, 1.0)
+          var ilook = owner.getLookAngle()
+          e.shoot(ilook.x, ilook.y, ilook.z, 3.0, 1.0)
+        }
+        // 不厌 B：登记自己的弹体，由 server tick 追踪坐标，落点补雾。
+        if (owner instanceof $Player && bagB(owner, RING_MISA) && heldId(owner.mainHandItem) === GUN_MISA) {
+          try {
+            MISA_B_AIR.set(e.id, { level: e.level, owner: owner, x: e.getX(), y: e.getY(), z: e.getZ(), hit: false })
+          } catch (eTr) {}
         }
         return
       }
@@ -897,6 +1076,14 @@
           if (v == null) BURN_PENDING.set(key, { target: victim, n: 1 })
           else v.n = v.n + 1
         }
+        // 不厌 B：吐沫命中活体即在其位置留下毒雾。
+        if (mOwner instanceof $Player && bagB(mOwner, RING_MISA) && heldId(mOwner.mainHandItem) === GUN_MISA && victim !== mOwner) {
+          try {
+            var hitAir = MISA_B_AIR.get(de.id)
+            if (hitAir != null) hitAir.hit = true
+            addMisaFog(mOwner.level, mOwner, victim.getX(), victim.getY(), victim.getZ())
+          } catch (eFogHit) {}
+        }
       }
 
       if (de instanceof $ShotgunPellet) {
@@ -937,6 +1124,7 @@
         try { tickHeresy(p, key) } catch (eH) {}
         try { tickHeresyB(p, key) } catch (eHB) {}
         if (clock % 10 === 0) try { tickMisanthropy(p, key) } catch (eM) {}
+        try { tickMisanthropyB(p, key) } catch (eMB) {}
         if (clock % 5 === 0) try { tickPerilAdrenaline(p, key) } catch (ePA2) {}
         try {
           var pu = PERIL_HEAL_UNTIL.get(key)
@@ -945,6 +1133,7 @@
           if (mu !== undefined && clock >= mu) MAW_RELOAD_UNTIL.delete(key)
         } catch (eC) {}
       }
+      try { tickMisaBFog() } catch (eFog) {}
       processBurnPending()
       if (BURN_STACKS.size > 0) {
         BURN_STACKS.forEach(function (v, k) { if (v == null || clock >= v.expireAt) BURN_STACKS.delete(k) })
@@ -1050,6 +1239,7 @@
       SPITE_LAST_PELLET.delete(key)
       MAW_LAST_PELLET.delete(key)
       SELF_BURN_NEXT.delete(key)
+      MISA_B_CD.delete(key)
     } catch (e) {}
   })
 
@@ -1076,5 +1266,9 @@
     BURN_STACKS.clear()
     BURN_PENDING.clear()
     SELF_BURN_NEXT.clear()
+    MISA_B_CD.clear()
+    MISA_B_FOGS.length = 0
+    MISA_B_AIR.clear()
+    MISA_B_VICTIMS.clear()
   })
 })()
