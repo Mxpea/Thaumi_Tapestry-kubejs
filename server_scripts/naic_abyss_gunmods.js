@@ -107,6 +107,7 @@
   const HERESY_WARN = new Map()     // uuid -> 上次显示“暴露中，无法潜行”的 clock
   const PERIL_HEAL_UNTIL = new Map()
   const PERIL_ADR_SPEED = new Map() // uuid -> 当前已加移速比例（仅3层+）
+  const PERIL_DEVIL_LEFT = new Map() // uuid -> 到达5层后剩余“恶魔自射”（自身伤害×6.66）次数
   const MAW_RELOAD_UNTIL = new Map()
   const MAW_WATCH = new Map()       // entity uuid -> clock (直到何时允许把印记钳到上限)
   const SPITE_LAST_PELLET = new Map()
@@ -388,6 +389,10 @@
       if (adr >= 5) next = 0.20
       else if (adr >= 3) next = 0.10
     }
+    var adrNow = worn(p, RING_PERIL) ? perilAdrenalineOf(p) : 0
+    if (adrNow >= 5) {
+      if (!PERIL_DEVIL_LEFT.has(key)) PERIL_DEVIL_LEFT.set(key, 3)
+    } else PERIL_DEVIL_LEFT.delete(key)
     var prev = PERIL_ADR_SPEED.get(key)
     if (prev === undefined && next === 0) return
     if (prev === next) return
@@ -666,6 +671,15 @@
         // 危难自持：0–2 层自射致死仍锁 1 血；达到 3 层起不再免死（原版肾上腺素照样增加）。
         if (srcKey === 'the_deep_void:suicide' && worn(victim, RING_PERIL)) {
           var adrNow = Math.floor(num(readTag(victim.mainHandItem).getDoubleOr('adrenaline', 0.0), 0))
+          if (adrNow >= 5) {
+            var devilLeft = PERIL_DEVIL_LEFT.get(key)
+            if (devilLeft === undefined) { devilLeft = 3; PERIL_DEVIL_LEFT.set(key, 3) }
+            if (devilLeft > 0) {
+              dmg = dmg * 6.66
+              event.setDamage(dmg)
+              PERIL_DEVIL_LEFT.set(key, devilLeft - 1)
+            }
+          }
           if (adrNow < 3) {
             var hp = victim.getHealth()
             if (dmg >= hp) event.setDamage(Math.max(0, hp - 1))
@@ -842,6 +856,7 @@
       }
       PERIL_HEAL_UNTIL.delete(key)
       PERIL_ADR_SPEED.delete(key)
+      PERIL_DEVIL_LEFT.delete(key)
       MAW_RELOAD_UNTIL.delete(key)
       SPITE_LAST_PELLET.delete(key)
       MAW_LAST_PELLET.delete(key)
@@ -858,6 +873,7 @@
     HERESY_WARN.clear()
     PERIL_HEAL_UNTIL.clear()
     PERIL_ADR_SPEED.clear()
+    PERIL_DEVIL_LEFT.clear()
     MAW_RELOAD_UNTIL.clear()
     MAW_WATCH.clear()
     SPITE_LAST_PELLET.clear()
