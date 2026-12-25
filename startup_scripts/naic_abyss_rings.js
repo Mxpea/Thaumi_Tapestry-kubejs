@@ -69,7 +69,7 @@
       .hideAttribute()
       .tooltip(t('枪口对着自己，才有活路。', COL.lore))
       .holdTooltip('shift', t('危难自持 · 效果', COL.light),
-        t('【强化】潜行自射不会直接致死，至少保留 1 点生命；自射成功后肾上腺素额外 +1 级。', COL.body),
+        t('【强化】潜行自射不会直接致死，至少保留 1 点生命；自射成功后 8 秒内，你造成的伤害 +30%。', COL.body),
         t('【透支】自射后 3 秒内，受到的治疗 −100%。', COL.bad),
         t('仅主手持有 危难 且佩戴本戒时生效。', COL.lore))
 
@@ -109,8 +109,8 @@
       .tooltip(t('三枚钉，钉死一个伪神。', COL.lore))
       .holdTooltip('shift', t('叛教者罪刃 · 效果', COL.light),
         t('【继承】通用 charm Ⅰ→Ⅳ 全部继承；终铸只适配自己，同源负面照常生效。', COL.body),
-        t('【适配】只按当前主手适配那把枪的专属改件；手持腐烂信号枪自动获得「万花信筒」。', COL.body),
-        t('【主动·三钉自钉】按主动键依次把三枚钉钉入自己，不可拔出：', COL.gold),
+        t('【适配】只按当前主手适配那把枪的专属改件；换成不匹配的枪则不生效。', COL.body),
+        t('【主动·三钉自钉】按一次主动键，三枚钉每 1 秒依次钉入自己，不可拔出：', COL.gold),
         t('第一钉：伤害 +25%，受到伤害 −25%，立刻失去当前生命的 66%。', COL.bad),
         t('第二钉：失明；每 5 秒流失 5% 当前生命；获得 50 格金色灵视与 +25% 弹射物伤害。', COL.bad),
         t('第三钉：移速 −80%；生命无法低于 1；周围其他玩家获得 10% 减伤，持续 15 秒。', COL.bad),
@@ -134,30 +134,17 @@
         if (p == null) return
         var pd = p.persistentData
         var n = pd.getInt('naicSinNails').orElse(0)
+        var nextAt = pd.getLong('naicSinNextAt').orElse(0)
         if (n >= 3) {
           try { p.sendOverlayMessage(t('三枚钉都已钉入。', COL.bad)) } catch (eMsg0) {}
           return
         }
+        if (nextAt > 0) return  // 已在钉刑序列中，按一次即可，不再手动逐钉
         var now = 0
         try { now = Number(p.level.getLevelData().getGameTime()) } catch (e0) { now = Math.floor(Date.now() / 50) }
-        n = n + 1
-        pd.putInt('naicSinNails', n)
-        if (n === 1) {
-          var hp = p.getHealth()
-          try { p.setHealth(hp * 0.34) } catch (eHp1) {}
-          try { p.sendOverlayMessage(t('第一钉入肉。', COL.bad)) } catch (eMsg1) {}
-        } else if (n === 2) {
-          pd.putLong('naicSinBleedAt', now + 100)
-          try { p.addEffect(new $MobEffectInstance($MobEffects.BLINDNESS, 40, 0, true, false, false)) } catch (eBl) {}
-          try { p.sendOverlayMessage(t('第二钉入眼。', COL.bad)) } catch (eMsg2) {}
-        } else {
-          pd.putLong('naicSinDeathAt', now + 400)
-          var allies = p.level.getEntities(p, p.getBoundingBox().inflate(16.0), e => e instanceof $Player && e !== p)
-          for (var ai = 0; ai < allies.size(); ai++) {
-            try { allies.get(ai).persistentData.putLong('naicSinAidUntil', now + 300) } catch (eAid) {}
-          }
-          try { p.sendOverlayMessage(t('第三钉入足。', COL.bad)) } catch (eMsg3) {}
-        }
+        pd.putLong('naicSinNextAt', now)
+        try { p.sendOverlayMessage(t(n > 0 ? '继续钉刑。' : '钉刑开始，三枚钉依次落下。', COL.bad)) } catch (eMsg1) {}
+        try { console.info('[naic][sinblade] active start by ' + String(p.uuid) + ' nails=' + n) } catch (eL0) {}
       } catch (eAct) {
         try { console.warn('[naic][sinblade] onActivate failed: ' + eAct) } catch (eL) {}
       }

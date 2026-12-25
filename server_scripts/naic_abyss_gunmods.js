@@ -78,6 +78,7 @@
 
   const HEAL_BLOCK_APOS = 60
   const HEAL_BLOCK_PERIL = 60
+  const PERIL_RAGE_TICKS = 160  // 用户 2026-12-25 改：自射成功（未死）后 8 秒伤害 +30%；不再改肾上腺素 NBT
   const HERESY_EXPOSE_TICKS = 200  // 用户 2026-12-24 改：全弹齐射后至少 10 秒不能潜行
   const MAW_MARK_MAX = 9   // 层数上限 10 层 = amplifier 0..9
   const BURN_TICKS = 220
@@ -101,7 +102,7 @@
   const HERESY_EXPOSE = new Map()   // uuid -> clock
   const HERESY_RELOAD = new Map()   // uuid -> { before }
   const PERIL_HEAL_UNTIL = new Map()
-  const PERIL_PENDING = new Map()   // uuid -> { base, due } 自射后的额外肾上腺素补差
+  const PERIL_RAGE_UNTIL = new Map() // uuid -> clock：自射幸存后的 8 秒 +30% 伤害
   const MAW_RELOAD_UNTIL = new Map()
   const MAW_WATCH = new Map()       // entity uuid -> clock (直到何时允许把印记钳到上限)
   const SPITE_LAST_PELLET = new Map()
@@ -110,8 +111,24 @@
   const BURN_PENDING = new Map()    // entity uuid -> { target, n }
   const SELF_BURN_NEXT = new Map()  // player uuid -> clock
 
+  // Ⅴ「叛教者罪刃」：按当前主手自动视为装备那把枪的专属 ring（终铸只适配自己，同源负面照常）。
+  function wornBySinblade(p, itemId) {
+    try {
+      if (CuriosUtils.findEquipped(p, 'naic:apostate_sinblade').isEmpty()) return false
+      var held = heldId(p.mainHandItem)
+      if (held === GUN_APOS) return itemId === RING_APOS
+      if (held === GUN_HERESY) return itemId === RING_HERESY
+      if (held === GUN_MISA) return itemId === RING_MISA
+      if (held === GUN_PERIL) return itemId === RING_PERIL
+      if (held === GUN_MAW) return itemId === RING_MAW
+      if (held === GUN_SPITE) return itemId === RING_SPITE
+    } catch (eW) {}
+    return false
+  }
+
   function worn(p, itemId) {
-    try { return !CuriosUtils.findEquipped(p, itemId).isEmpty() } catch (e) { return false }
+    try { if (!CuriosUtils.findEquipped(p, itemId).isEmpty()) return true } catch (eDirect) {}
+    return wornBySinblade(p, itemId)
   }
 
   function heldId(stack) {
@@ -552,6 +569,19 @@
       var de = directOf(event.source)
       var dmg = num(event.getDamage(), 0)
 
+      // 危难自持（改）：自射幸存后 8 秒内造成的伤害 +30%（排除打自己）。
+      if (PERIL_RAGE_UNTIL.size > 0) {
+        var rageAtk = null
+        try { rageAtk = event.source.getEntity() } catch (eRA) {}
+        if (rageAtk instanceof $Player && rageAtk !== victim) {
+          var rageUntil = PERIL_RAGE_UNTIL.get(String(rageAtk.uuid))
+          if (rageUntil !== undefined && clock < rageUntil) {
+            dmg = dmg * 1.30
+            event.setDamage(dmg)
+          }
+        }
+      }
+
       // 巨口：在伤害事件（早于弹丸的 doPostHurtEffects 添加印记）就登记 watch，
       // 这样下面的 MobEffectEvent.Applicable 才能把无上限的印记钳到 10 层。
       if (de instanceof $VoidPellet) {
@@ -578,16 +608,10 @@
           var hp = victim.getHealth()
           if (dmg >= hp) event.setDamage(Math.max(0, hp - 1))
           PERIL_HEAL_UNTIL.set(key, clock + HEAL_BLOCK_PERIL)
-          var pstack = victim.mainHandItem
-          if (heldId(pstack) === GUN_PERIL) {
-            var ptag = readTag(pstack)
-            var adr = num(ptag.getDoubleOr('adrenaline', 0.0), 0)
-            ptag.putDouble('adrenaline', adr + 1.0)
-            writeTag(pstack, ptag)
-            // 原版 hurt() 返回后会自己再 +1（读到的是上面写进去的 adr+1，最终 adr+2）。
-            // 为防它持有的 itemstack 不是同一个对象/写入未生效，下个 tick 再按 base+2 补一次差额。
-            PERIL_PENDING.set(key, { base: adr, due: clock + 1 })
-            try { console.info('[naic][abyss] peril self-shot base=' + adr + ' hp=' + hp + ' dmg=' + dmg) } catch (eL1) {}
+          // 2026-12-25 用户改：不再写肾上腺素 NBT（实测看不到“额外 +1”）；自射幸存后 8 秒伤害 +30%。
+          if (heldId(victim.mainHandItem) === GUN_PERIL) {
+            PERIL_RAGE_UNTIL.set(key, clock + PERIL_RAGE_TICKS)
+            try { console.info('[naic][abyss] peril self-shot -> rage +30% for ' + PERIL_RAGE_TICKS + 't') } catch (eL1) {}
           }
         }
 
@@ -661,26 +685,11 @@
         try {
           var pu = PERIL_HEAL_UNTIL.get(key)
           if (pu !== undefined && clock >= pu) PERIL_HEAL_UNTIL.delete(key)
+          var pr = PERIL_RAGE_UNTIL.get(key)
+          if (pr !== undefined && clock >= pr) PERIL_RAGE_UNTIL.delete(key)
           var mu = MAW_RELOAD_UNTIL.get(key)
           if (mu !== undefined && clock >= mu) MAW_RELOAD_UNTIL.delete(key)
         } catch (eC) {}
-        try {
-          var pp = PERIL_PENDING.get(key)
-          if (pp !== undefined && clock >= pp.due) {
-            var gstack = p.mainHandItem
-            if (heldId(gstack) === GUN_PERIL) {
-              var gtag = readTag(gstack)
-              var curAdr = num(gtag.getDoubleOr('adrenaline', 0.0), 0)
-              var targetAdr = pp.base + 2
-              if (curAdr < targetAdr) {
-                gtag.putDouble('adrenaline', targetAdr)
-                writeTag(gstack, gtag)
-              }
-              try { console.info('[naic][abyss] peril extra adrenaline ' + curAdr + ' -> ' + Math.max(curAdr, targetAdr)) } catch (eL2) {}
-            }
-            PERIL_PENDING.delete(key)
-          }
-        } catch (eP) {}
       }
       processBurnPending()
       if (MAW_WATCH.size > 0) {
@@ -772,7 +781,7 @@
         heresyExposeMod(p, 0.0)
       }
       PERIL_HEAL_UNTIL.delete(key)
-      PERIL_PENDING.delete(key)
+      PERIL_RAGE_UNTIL.delete(key)
       MAW_RELOAD_UNTIL.delete(key)
       SPITE_LAST_PELLET.delete(key)
       MAW_LAST_PELLET.delete(key)
@@ -787,7 +796,7 @@
     HERESY_EXPOSE.clear()
     HERESY_RELOAD.clear()
     PERIL_HEAL_UNTIL.clear()
-    PERIL_PENDING.clear()
+    PERIL_RAGE_UNTIL.clear()
     MAW_RELOAD_UNTIL.clear()
     MAW_WATCH.clear()
     SPITE_LAST_PELLET.clear()

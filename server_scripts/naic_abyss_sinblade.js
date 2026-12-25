@@ -11,10 +11,14 @@
   const $Identifier = Java.loadClass('net.minecraft.resources.Identifier')
   const $ResourceKey = Java.loadClass('net.minecraft.resources.ResourceKey')
   const $Registries = Java.loadClass('net.minecraft.core.registries.Registries')
+  const $Component = Java.loadClass('net.minecraft.network.chat.Component')
+  const $SoundEvents = Java.loadClass('net.minecraft.sounds.SoundEvents')
+  const $SoundSource = Java.loadClass('net.minecraft.sounds.SoundSource')
 
   const K_NAILS = 'naicSinNails'
   const K_BLEED_AT = 'naicSinBleedAt'
   const K_DEATH_AT = 'naicSinDeathAt'
+  const K_NEXT_AT = 'naicSinNextAt'
   const K_AID_UNTIL = 'naicSinAidUntil'
 
   const BLOOD_LOSS_KEY = $ResourceKey.create($Registries.DAMAGE_TYPE, $Identifier.parse('naic:blood_loss'))
@@ -23,6 +27,7 @@
   const VISION_LIFE = 40
   const VISION_REFRESH = 5
   const AID_RADIUS = 16.0
+  const NAIL_GAP = 20   // 三钉之间各间隔 1 秒
 
   const VISION_LAST = new Map()
   let clock = 0
@@ -125,12 +130,43 @@
     VISION_LAST.set(key, next)
   }
 
+  function overlay(p, msg, color) {
+    try { p.sendOverlayMessage($Component.literal(msg).withColor(color)) } catch (e) {}
+  }
+  function nailSound(p, n) {
+    try { p.level.playSound(null, p.getX(), p.getY(), p.getZ(), $SoundEvents.NOTE_BLOCK_BASEDRUM.value(), $SoundSource.PLAYERS, 0.9, 0.55 + n * 0.12) } catch (e1) {}
+    try { p.level.playSound(null, p.getX(), p.getY(), p.getZ(), $SoundEvents.NOTE_BLOCK_BELL.value(), $SoundSource.PLAYERS, 0.45, 0.7 - n * 0.08) } catch (e2) {}
+  }
+
+  function applyNailStage(p, n, now) {
+    var pd = p.persistentData
+    if (n === 1) {
+      var hp = p.getHealth()
+      try { p.setHealth(hp * 0.34) } catch (eHp1) {}
+      overlay(p, '第一钉入肉。 1/3', 0xff8f8f)
+    } else if (n === 2) {
+      pd.putLong(K_BLEED_AT, now + 100)
+      try { p.addEffect(new $MobEffectInstance($MobEffects.BLINDNESS, 40, 0, true, false, false)) } catch (eBl) {}
+      overlay(p, '第二钉入眼。 2/3', 0xff8f8f)
+    } else if (n === 3) {
+      pd.putLong(K_DEATH_AT, now + 400)
+      var allies = p.level.getEntities(p, p.getBoundingBox().inflate(AID_RADIUS), e => e instanceof $Player && e !== p)
+      for (var ai = 0; ai < allies.size(); ai++) {
+        try { allies.get(ai).persistentData.putLong(K_AID_UNTIL, now + 300) } catch (eAid) {}
+      }
+      overlay(p, '第三钉入足。 3/3', 0xff8f8f)
+    }
+    nailSound(p, n)
+    try { console.info('[naic][sinblade] nail ' + n + '/3 applied to ' + String(p.uuid) + ' at ' + now) } catch (eL) {}
+  }
+
   function resetState(p) {
     try {
       var pd = p.persistentData
       pd.putInt(K_NAILS, 0)
       pd.putLong(K_BLEED_AT, 0)
       pd.putLong(K_DEATH_AT, 0)
+      pd.putLong(K_NEXT_AT, 0)
       pd.putLong(K_AID_UNTIL, 0)
       slowMod(p, 0.0)
       clearVision(p, String(p.uuid))
@@ -183,12 +219,26 @@
       if (p == null) continue
       var n = nailsOf(p)
       var key = String(p.uuid)
-      if (n <= 0) {
+      var now = nowTicks(p)
+      var nextAt = getLong(p, K_NEXT_AT)
+      if (n <= 0 && nextAt <= 0) {
         if (VISION_LAST.has(key)) clearVision(p, key)
         continue
       }
       if (!p.isAlive()) continue
-      var now = nowTicks(p)
+
+      // 一次主动后自动依次钉三枚：每 20 tick 落一钉；旧存档 n=1/2 但无 nextAt 时按主动可继续。
+      if (nextAt > 0 && now >= nextAt) {
+        if (n < 3) {
+          n = n + 1
+          try { p.persistentData.putInt(K_NAILS, n) } catch (eN1) {}
+          try { applyNailStage(p, n, now) } catch (eN2) {}
+          try { p.persistentData.putLong(K_NEXT_AT, n < 3 ? now + NAIL_GAP : 0) } catch (eN3) {}
+        } else {
+          try { p.persistentData.putLong(K_NEXT_AT, 0) } catch (eN4) {}
+        }
+      }
+      if (n <= 0) continue
 
       if (n >= 2) {
         try { p.addEffect(new $MobEffectInstance($MobEffects.BLINDNESS, 30, 0, true, false, false)) } catch (eBl) {}
