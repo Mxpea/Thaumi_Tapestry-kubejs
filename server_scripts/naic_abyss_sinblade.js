@@ -149,7 +149,7 @@
       try { p.addEffect(new $MobEffectInstance($MobEffects.BLINDNESS, 40, 0, true, false, false)) } catch (eBl) {}
       overlay(p, '第二钉入眼。 2/3', 0xff8f8f)
     } else if (n === 3) {
-      pd.putLong(K_DEATH_AT, now + 400)
+      pd.putLong(K_DEATH_AT, now + 900)
       var allies = p.level.getEntities(p, p.getBoundingBox().inflate(AID_RADIUS), e => e instanceof $Player && e !== p)
       for (var ai = 0; ai < allies.size(); ai++) {
         try { allies.get(ai).persistentData.putLong(K_AID_UNTIL, now + 300) } catch (eAid) {}
@@ -261,7 +261,7 @@
       }
 
       if (n >= 3) {
-        slowMod(p, -0.80)
+        slowMod(p, -0.40)
         var deathAt = getLong(p, K_DEATH_AT)
         if (deathAt > 0 && now >= deathAt) {
           clearVision(p, key)

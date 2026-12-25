@@ -113,8 +113,8 @@
         t('【主动·三钉自钉】按一次主动键，三枚钉每 1 秒依次钉入自己，不可拔出：', COL.gold),
         t('第一钉：伤害 +25%，受到伤害 −25%，立刻失去当前生命的 66%。', COL.bad),
         t('第二钉：失明；每 5 秒流失 5% 当前生命；获得 50 格金色灵视与 +25% 弹射物伤害。', COL.bad),
-        t('第三钉：移速 −80%；生命无法低于 1；周围其他玩家获得 10% 减伤，持续 15 秒。', COL.bad),
-        t('三钉全部钉入 20 秒后，血流尽而亡。', COL.bad))
+        t('第三钉：移速 −40%；生命无法低于 1；周围其他玩家获得 10% 减伤，持续 15 秒。', COL.bad),
+        t('三钉全部钉入 45 秒后，血流尽而亡。', COL.bad))
       .activeSkillCooldown(1)
       .script('naic:apostate_sinblade')
     b5.onEquip(ctx => { try { global.naicAbyssCore.equip(ctx.entity(), 4) } catch (eEq) {} })
