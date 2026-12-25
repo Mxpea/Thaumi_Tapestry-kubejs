@@ -42,6 +42,7 @@
   const LAST_MARK = new Map()
   const VOLLEY_UNTIL = new Map() // 玩家 uuid -> clock：这轮万花弹体命中期间不读受伤无敌帧
   const LIGHTS = []
+  const TRACKED = new Map() // 万花弹体 id → 上一 tick 位置；消失时即落点兜底
   let clock = 0
   let wxBusy = false
   let warned = false
@@ -67,6 +68,10 @@
     var a = deg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a)
     return { x: look.x * c - look.z * s, y: look.y, z: look.x * s + look.z * c }
   }
+  function trackFlare(e) {
+    try { if (e != null) TRACKED.set(e.id, { level: e.level, x: e.getX(), y: e.getY(), z: e.getZ() }) } catch (eTr) {}
+  }
+
   // EntityEvents.spawned 在 tm4 里没有收到信号弹的生成事件（诊断日志证实）；下一 tick 兜底自行补发。
   function fallbackSpread(owner, pend) {
     var info = FLARES[pend.main]; if (!info) return
@@ -74,7 +79,8 @@
       var list = owner.level.getEntities(owner, owner.getBoundingBox().inflate(12.0), e => e !== owner && e.getOwner && e.getOwner() === owner && typeId(e) === info.shot)
       for (var i = 0; i < list.size(); i++) {
         var cand = list.get(i); if (cand == null || cand.isRemoved()) continue
-        try { cand.setBaseDamage(info.dmg * 0.6); break } catch (eA) {}
+        try { cand.setBaseDamage(info.dmg * 0.6) } catch (eA) {}
+        trackFlare(cand); break
       }
     } catch (eFind) {}
     spawnFlare(owner, pend.main, 9)
@@ -95,6 +101,7 @@
       e.setPos(owner.getX(), owner.getEyeY() - 0.1, owner.getZ())
       e.shoot(look.x, look.y, look.z, info.speed, deg === 0 ? info.inacc : Math.min(info.inacc, 1.5))
       owner.level.addFreshEntity(e)
+      trackFlare(e)
     } catch (eSp) { try { console.warn('[naic][wanhua] spawnFlare failed: ' + eSp) } catch (eL) {} }
   }
 
@@ -293,6 +300,31 @@
       } catch (eL) {}
       LIGHTS.splice(li, 1)
     }
+    // 兜底落点：每 tick 记录万花弹体位置；弹体消失（撞方块/撞实体）后用最后位置放临时光并标记敌人。
+    var trIds = Array.from(TRACKED.keys())
+    for (var ti = 0; ti < trIds.length; ti++) {
+      var tid = trIds[ti], tr = TRACKED.get(tid); if (!tr) continue
+      var te = null
+      try { te = tr.level.getEntity(tid) } catch (eTe) {}
+      if (te != null && !te.isRemoved()) { tr.x = te.getX(); tr.y = te.getY(); tr.z = te.getZ(); continue }
+      TRACKED.delete(tid)
+      try {
+        var lx = Math.floor(tr.x), ly = Math.floor(tr.y) + 1, lz = Math.floor(tr.z)
+        var lpos = new $BlockPos(lx, ly, lz)
+        if (tr.level.getBlockState(lpos).isAir()) {
+          tr.level.setBlock(lpos, $Blocks.LIGHT.defaultBlockState(), 3)
+          LIGHTS.push({ level: tr.level, pos: lpos, due: clock + 60 })
+        }
+        var tdeep = false
+        try { tdeep = String(tr.level.dimension.getNamespace()) === 'the_deep_void' } catch (eTd) {}
+        var trad = tdeep ? 16.0 : 12.0, tdur = tdeep ? 240 : 160
+        var tlist = tr.level.getEntities(null, new $AABB(lx - trad, ly - trad, lz - trad, lx + trad, ly + trad, lz + trad), t => t instanceof $Enemy && t.isAlive())
+        for (var tj = 0; tj < tlist.size(); tj++) {
+          try { tlist.get(tj).addEffect(new $MobEffectInstance($MobEffects.GLOWING, tdur, 0, true, false, true)) } catch (eTAdd) {}
+        }
+        try { console.info('[naic][wanhua] flare gone at ' + lx + ',' + ly + ',' + lz + ' light=1 marked=' + tlist.size()) } catch (eTLog) {}
+      } catch (eTL) {}
+    }
     var arr
     try { arr = event.server.players } catch (e0) { return }
     for (var i = 0; i < arr.size(); i++) {
@@ -333,6 +365,6 @@
   PlayerEvents.loggedOut(event => { try { var k = String(event.player.uuid); PENDING.delete(k); SLOW_UNTIL.delete(k); LOCK_UNTIL.delete(k); } catch (e) {} })
   ServerEvents.unloaded(event => {
     for (var li = 0; li < LIGHTS.length; li++) { try { var lit = LIGHTS[li]; if (lit.level.getBlockState(lit.pos).is($Blocks.LIGHT)) lit.level.setBlock(lit.pos, $Blocks.AIR.defaultBlockState(), 3) } catch (e) {} }
-    LIGHTS.length = 0; PENDING.clear(); SLOW_UNTIL.clear(); LOCK_UNTIL.clear(); LAST_MARK.clear(); VOLLEY_UNTIL.clear()
+    LIGHTS.length = 0; PENDING.clear(); SLOW_UNTIL.clear(); LOCK_UNTIL.clear(); LAST_MARK.clear(); VOLLEY_UNTIL.clear(); TRACKED.clear()
   })
 })()
