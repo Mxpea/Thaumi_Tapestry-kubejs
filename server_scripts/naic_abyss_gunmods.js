@@ -90,6 +90,13 @@
   const SPITE_EXTRA_PELLETS = 6
   const MAW_EXTRA_PELLETS = 4  // 用户 2026-12-24：深渊巨口每发 6→10 颗，方便打满 10 层印记
 
+  // B 面「实验化改件」只在 bagB(...) 为真时生效，A 面路径保持原样。
+  const APOS_B_FRAGMENTS = 9        // 每发合计 9 枚残片（不含主弹）；满仓时原版自己会给 4 枚，只补差额
+  const APOS_B_MAIN_SPEED = 4.0     // 主弹 8.0 → 4.0（射程减半）
+  const APOS_B_FRAG_SPEED = 0.5     // 残片 1.0 → 0.5（射程减半）
+  const APOS_B_FRAG_INACC = 6.0
+  const APOS_B_RELOAD_CD = 2        // 弹仓补满后再挂 2 tick 冷却：整段 25 tick → 约 12 tick
+
   let SOUL_FUSED_TYPE = null, SHOTGUN_PELLET_TYPE = null
 
   let clock = 0
@@ -98,9 +105,12 @@
   let mawBusy = false
   let spiteAdding = false
   let mawAdding = false
+  let aposBBusy = false
 
   const APOS_STATE = new Map()      // uuid -> { kind:'reload'|'shot', due, before, extra }
   const APOS_HEAL_UNTIL = new Map() // uuid -> clock
+  const APOS_B_SHOT = new Map()     // uuid -> { tick, mainSeen }
+  const APOS_B_RELOAD = new Map()   // uuid -> { tick }
   const HERESY_SHOT = new Map()     // uuid -> { tick, volley, golden, full }
   const HERESY_EXPOSE = new Map()   // uuid -> clock
   const HERESY_RELOAD = new Map()   // uuid -> { before }
@@ -226,6 +236,45 @@
         p.level.addFreshEntity(e)
       } catch (eSp) {}
     }
+  }
+
+  // 终铸 B：同样的融魂残片，但无穿透、弹速减半（射程约减半）。
+  function spawnAposBFragments(p, count) {
+    if (!ensureMod() || SOUL_FUSED_TYPE == null) return
+    var look = p.getLookAngle()
+    var dmg = num($Config.APOSTASYSOULFUSEDSHOT.get(), 3.8)
+    for (var i = 0; i < count; i++) {
+      try {
+        var e = p.level.createEntity(SOUL_FUSED_TYPE)
+        if (e == null) continue
+        e.setOwner(p)
+        e.setBaseDamage(dmg)
+        e.setSilent(true)
+        e.setPierceLevel(0)
+        e.setPos(p.getX(), p.getEyeY() - 0.1, p.getZ())
+        e.shoot(look.x, look.y, look.z, APOS_B_FRAG_SPEED, APOS_B_FRAG_INACC)
+        p.level.addFreshEntity(e)
+      } catch (eSp) {}
+    }
+  }
+
+  // 终铸 B：原版补弹 lambda 在 +10 tick 把 rounds 写回 4 后，把余下冷却压到 2 tick。
+  // A 面（worn 为真）不走这里；B 面也不享受 A 面的 25% 血量折扣，仍付原版 50%。
+  function tickAposB(p, key) {
+    var rd = APOS_B_RELOAD.get(key)
+    if (rd !== undefined) {
+      var stack = p.mainHandItem
+      if (heldId(stack) !== GUN_APOS) { APOS_B_RELOAD.delete(key); return }
+      var rounds = num(readTag(stack).getDoubleOr('deep_void:rounds', 0.0), 0)
+      if (rounds > 0) {
+        try { p.getCooldowns().addCooldown(stack, APOS_B_RELOAD_CD) } catch (eCd) {}
+        APOS_B_RELOAD.delete(key)
+      } else if (clock - rd.tick > 200) {
+        APOS_B_RELOAD.delete(key)
+      }
+    }
+    var sb = APOS_B_SHOT.get(key)
+    if (sb !== undefined && clock > sb.tick + 2) APOS_B_SHOT.delete(key)
   }
 
   function tickApos(p, key) {
@@ -552,6 +601,14 @@
         }
       }
 
+      // 终铸 B · 近判处刑：记住这一发（供 spawned 里补残片/调弹道），空仓时记下短换弹。
+      if (id === GUN_APOS && bagB(p, RING_APOS)) {
+        var abTag = readTag(stack)
+        var abRounds = num(abTag.getDoubleOr('deep_void:rounds', 0.0), 0)
+        if (abRounds > 0) APOS_B_SHOT.set(key, { tick: clock, mainSeen: false })
+        else APOS_B_RELOAD.set(key, { tick: clock })
+      }
+
       if (id === GUN_HERESY && worn(p, RING_HERESY)) {
         var htag = readTag(stack)
         var hr = num(htag.getDoubleOr('deep_void:rounds', 0.0), 0)
@@ -602,12 +659,38 @@
   EntityEvents.spawned(event => {
     try {
       if (!ensureMod()) return
-      if (spiteAdding || mawAdding) return
+      if (spiteAdding || mawAdding || aposBBusy) return
       var e = event.entity
       if (e == null) return
       var owner = null
 
-      if (e instanceof $SoulFusedShot) return
+      if (e instanceof $SoulFusedShot) {
+        owner = e.getOwner()
+        if (!(owner instanceof $Player)) return
+        if (!bagB(owner, RING_APOS) || heldId(owner.mainHandItem) !== GUN_APOS) return
+        var abKey = String(owner.uuid)
+        var abSt = APOS_B_SHOT.get(abKey)
+        if (abSt == null || abSt.tick !== clock) return
+        var abLook = owner.getLookAngle()
+        if (!abSt.mainSeen) {
+          // 本发第一枚生成的融魂弹是主弹：无穿透、弹速 8→4。
+          abSt.mainSeen = true
+          e.setPierceLevel(0)
+          e.shoot(abLook.x, abLook.y, abLook.z, APOS_B_MAIN_SPEED, 0.0)
+          var abNowRounds = num(readTag(owner.mainHandItem).getDoubleOr('deep_void:rounds', 0.0), 0)
+          var abModFrags = Math.floor(abNowRounds) === 4 ? 4 : 0
+          var abExtra = APOS_B_FRAGMENTS - abModFrags
+          if (abExtra > 0) {
+            aposBBusy = true
+            try { spawnAposBFragments(owner, abExtra) } finally { aposBBusy = false }
+          }
+        } else {
+          // 原版在满仓（rounds==4）时自己生的 4 枚残片：同样取消穿透、弹速 1→0.5。
+          e.setPierceLevel(0)
+          e.shoot(abLook.x, abLook.y, abLook.z, APOS_B_FRAG_SPEED, APOS_B_FRAG_INACC)
+        }
+        return
+      }
 
       if (e instanceof $Bloodshot || e instanceof $GoldenBloodshot) {
         owner = e.getOwner()
@@ -792,6 +875,7 @@
         if (p == null) continue
         var key = String(p.uuid)
         try { tickApos(p, key) } catch (eA) {}
+        try { tickAposB(p, key) } catch (eAB) {}
         try { tickHeresy(p, key) } catch (eH) {}
         if (clock % 10 === 0) try { tickMisanthropy(p, key) } catch (eM) {}
         if (clock % 5 === 0) try { tickPerilAdrenaline(p, key) } catch (ePA2) {}
@@ -888,6 +972,8 @@
       var key = String(p.uuid)
       APOS_STATE.delete(key)
       APOS_HEAL_UNTIL.delete(key)
+      APOS_B_SHOT.delete(key)
+      APOS_B_RELOAD.delete(key)
       HERESY_SHOT.delete(key)
       HERESY_RELOAD.delete(key)
       if (HERESY_EXPOSE.has(key)) {
@@ -908,6 +994,8 @@
   ServerEvents.unloaded(event => {
     APOS_STATE.clear()
     APOS_HEAL_UNTIL.clear()
+    APOS_B_SHOT.clear()
+    APOS_B_RELOAD.clear()
     HERESY_SHOT.clear()
     HERESY_EXPOSE.clear()
     HERESY_RELOAD.clear()
