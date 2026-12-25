@@ -54,7 +54,7 @@
       .texture('naic:item/abyss_boneprayer')
       .component($DC.RARITY, $Rarity.RARE)
       .hideAttribute()
-      .tooltip(t('它不超度亡魂。每响一声，它只替你数——自己还剩几分像人。', COL.lore))
+      .tooltip(t('取仇人的指骨，磨成三枚小铃，挂在枕边。\n每逢恶梦，便替自己摇一声——那时你还信，响声能把人唤回来。\n后来铃越摇越轻。你才听清，它数的不是亡魂，是你。', COL.lore))
       .holdTooltip('shift', t('蚀骨骨铃 · 效果', COL.light),
         t('【继承】保留窥渊之眼的全部效果。', COL.lore),
         t('【蚀骨】每次攻击命中叠 1 层（最多 5 层、8 秒）：每层伤害 +3%；受伤 −1 层。', COL.bone),
