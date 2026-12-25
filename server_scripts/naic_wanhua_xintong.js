@@ -312,7 +312,7 @@
       if (clock < lit.due) continue
       var litLoaded = false
       try { litLoaded = lit.level.hasChunkAt(lit.pos) } catch (eLc) {}
-      if (!litLoaded) { LIGHTS.splice(li, 1); continue }
+      if (!litLoaded) continue // 区块未加载：不碰方块也不丢回收记录，等区块回来再撤灯
       try {
         if (lit.level.getBlockState(lit.pos).is($Blocks.LIGHT)) lit.level.setBlock(lit.pos, $Blocks.AIR.defaultBlockState(), 3)
       } catch (eL) {}
