@@ -135,10 +135,11 @@
       var key = String(p.uuid)
       // 每额外发射一颗（主弹散出的另外 2 颗 + 额外的每一种各 1 颗）都 +2 秒武器冷却。
       var extraShots = 2 + extras.length
-      PENDING.set(key, { tick: clock, main: main, extras: extras, cd: Math.max(FLARES[main].cd + extraShots * COOLDOWN_PER_KIND, 100) })
+      var cdTicks = Math.max(FLARES[main].cd + extraShots * COOLDOWN_PER_KIND, 100)
+      PENDING.set(key, { tick: clock, main: main, extras: extras, cd: cdTicks })
       VOLLEY_UNTIL.set(key, clock + 60)
       SLOW_UNTIL.set(key, clock + SLOW_TICKS)
-      LOCK_UNTIL.set(key, clock + SLOW_TICKS)
+      LOCK_UNTIL.set(key, clock + cdTicks)  // 禁射倒计时 = 本次武器冷却（不再固定5秒）
     } catch (e) { try { console.warn('[naic][wanhua] rightClicked failed: ' + e) } catch (eL) {} }
   })
 
