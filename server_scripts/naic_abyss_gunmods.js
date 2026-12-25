@@ -1,0 +1,799 @@
+// naic_abyss_gunmods.js — 深暗虚空 · 枪械专属改件（A 案：有代价的强化）
+// 六件 ring：叛教者-终铸 / 七重圣礼 / 不厌 / 危难自持 / 张开的巨口 / 同罪。
+// 原版枪的 NBT 与触发点见 the_deep_void 1.99.3.1.11 的 procedure 类。
+(function () {
+  const $Player = Java.loadClass('net.minecraft.world.entity.player.Player')
+  const $LivingEntity = Java.loadClass('net.minecraft.world.entity.LivingEntity')
+  const $AbstractArrow = Java.loadClass('net.minecraft.world.entity.projectile.arrow.AbstractArrow')
+  const $Identifier = Java.loadClass('net.minecraft.resources.Identifier')
+  const $BuiltInRegistries = Java.loadClass('net.minecraft.core.registries.BuiltInRegistries')
+  const $DataComponents = Java.loadClass('net.minecraft.core.component.DataComponents')
+  const $CustomData = Java.loadClass('net.minecraft.world.item.component.CustomData')
+  const $CompoundTag = Java.loadClass('net.minecraft.nbt.CompoundTag')
+  const $MobEffectInstance = Java.loadClass('net.minecraft.world.effect.MobEffectInstance')
+  const $MobEffectApplicable = Java.loadClass('net.neoforged.neoforge.event.entity.living.MobEffectEvent$Applicable')
+  const $ApplicableResult = Java.loadClass('net.neoforged.neoforge.event.entity.living.MobEffectEvent$Applicable$Result')
+  const $LivingHealEvent = Java.loadClass('net.neoforged.neoforge.event.entity.living.LivingHealEvent')
+  const $Priority = Java.loadClass('net.neoforged.bus.api.EventPriority')
+  const $Attributes = Java.loadClass('net.minecraft.world.entity.ai.attributes.Attributes')
+  const $AttrMod = Java.loadClass('net.minecraft.world.entity.ai.attributes.AttributeModifier')
+  const $Op = Java.loadClass('net.minecraft.world.entity.ai.attributes.AttributeModifier$Operation')
+
+  // 这些 mod 类不能在 server_scripts 顶层 Java.loadClass：这时数据组件尚未绑定，
+  // MCreator 实体类的静态初始化会抛 "Components not bound yet"。等到第一次运行时事件再加载。
+  let $SoulFusedShot = null, $Bloodshot = null, $GoldenBloodshot = null
+  let $IchorSpit = null, $VoidPellet = null, $ShotgunPellet = null
+  let $DeepEffects = null, $Config = null
+  let modReady = false, modWarned = false, modAttempted = false
+
+  function ensureMod() {
+    if (modReady) return true
+    // 每次 JVM 只尝试一次：类初始化失败（Error）在 Rhino 里可能冒到 tick 外，
+    // 不要每个 tick 重复抛 NoClassDefFoundError 刷日志。新开游戏会重置。
+    if (modAttempted) return false
+    modAttempted = true
+    try {
+      if ($SoulFusedShot == null) $SoulFusedShot = Java.loadClass('net.sombrius.thedeepvoid.entity.SoulFusedShotEntity')
+      if ($Bloodshot == null) $Bloodshot = Java.loadClass('net.sombrius.thedeepvoid.entity.BloodshotEntity')
+      if ($GoldenBloodshot == null) $GoldenBloodshot = Java.loadClass('net.sombrius.thedeepvoid.entity.GoldenBloodshotEntity')
+      if ($IchorSpit == null) $IchorSpit = Java.loadClass('net.sombrius.thedeepvoid.entity.IchorSpitEntity')
+      if ($VoidPellet == null) $VoidPellet = Java.loadClass('net.sombrius.thedeepvoid.entity.VoidPelletEntity')
+      if ($ShotgunPellet == null) $ShotgunPellet = Java.loadClass('net.sombrius.thedeepvoid.entity.ShotgunPelletEntity')
+      if ($DeepEffects == null) {
+        $DeepEffects = Java.loadClass('net.sombrius.thedeepvoid.init.TheDeepVoidModMobEffects')
+        ICHOR = $DeepEffects.ICHOR_BURN.holder()
+        ABYSS_MARK = $DeepEffects.ABYSSAL_MARK.holder()
+        HEXED = $DeepEffects.HEXED.holder()
+      }
+      if ($Config == null) $Config = Java.loadClass('net.sombrius.thedeepvoid.configuration.DeepVoidConfigConfiguration')
+      if (SOUL_FUSED_TYPE == null) SOUL_FUSED_TYPE = $BuiltInRegistries.ENTITY_TYPE.getValue($Identifier.parse('the_deep_void:soul_fused_shot'))
+      if (SHOTGUN_PELLET_TYPE == null) SHOTGUN_PELLET_TYPE = $BuiltInRegistries.ENTITY_TYPE.getValue($Identifier.parse('the_deep_void:shotgun_pellet'))
+      modReady = true
+      try { console.info('[naic][abyss] gunmod classes ready') } catch (eLog2) {}
+      return true
+    } catch (eLoad) {
+      if (!modWarned) {
+        modWarned = true
+        try { console.warn('[naic][abyss] gunmod lazy init failed: ' + eLoad) } catch (eLog) {}
+      }
+      return false
+    }
+  }
+
+  const RING_APOS = 'naic:abyss_ring_apostasy'
+  const RING_HERESY = 'naic:abyss_ring_heresy'
+  const RING_MISA = 'naic:abyss_ring_misanthropy'
+  const RING_PERIL = 'naic:abyss_ring_peril'
+  const RING_MAW = 'naic:abyss_ring_maw'
+  const RING_SPITE = 'naic:abyss_ring_spite'
+
+  const GUN_APOS = 'the_deep_void:apostasy'
+  const GUN_HERESY = 'the_deep_void:heresy'
+  const GUN_MISA = 'the_deep_void:misanthropy'
+  const GUN_PERIL = 'the_deep_void:peril'
+  const GUN_MAW = 'the_deep_void:eldritch_maw'
+  const GUN_SPITE = 'the_deep_void:double_barrel_shotgun'
+
+  let ICHOR = null, ABYSS_MARK = null, HEXED = null
+
+  const HEAL_BLOCK_APOS = 60
+  const HEAL_BLOCK_PERIL = 60
+  const HERESY_EXPOSE_TICKS = 200  // 用户 2026-12-24 改：全弹齐射后至少 10 秒不能潜行
+  const MAW_MARK_MAX = 9   // 层数上限 10 层 = amplifier 0..9
+  const BURN_TICKS = 220
+  const BURN_MAX = 5
+  const SELF_BURN_EVERY = 80
+  const SPITE_EXTRA_PELLETS = 6
+  const MAW_EXTRA_PELLETS = 4  // 用户 2026-12-24：深渊巨口每发 6→10 颗，方便打满 10 层印记
+
+  let SOUL_FUSED_TYPE = null, SHOTGUN_PELLET_TYPE = null
+
+  let clock = 0
+  let burstBusy = false
+  let scaleBusy = false
+  let mawBusy = false
+  let spiteAdding = false
+  let mawAdding = false
+
+  const APOS_STATE = new Map()      // uuid -> { kind:'reload'|'shot', due, before, extra }
+  const APOS_HEAL_UNTIL = new Map() // uuid -> clock
+  const HERESY_SHOT = new Map()     // uuid -> { tick, volley, golden, full }
+  const HERESY_EXPOSE = new Map()   // uuid -> clock
+  const HERESY_RELOAD = new Map()   // uuid -> { before }
+  const PERIL_HEAL_UNTIL = new Map()
+  const PERIL_PENDING = new Map()   // uuid -> { base, due } 自射后的额外肾上腺素补差
+  const MAW_RELOAD_UNTIL = new Map()
+  const MAW_WATCH = new Map()       // entity uuid -> clock (直到何时允许把印记钳到上限)
+  const SPITE_LAST_PELLET = new Map()
+  const MAW_LAST_PELLET = new Map()   // player uuid -> clock（每轮只补一次弹丸）
+  const BURN_STACKS = new Map()     // entity uuid -> { stacks, expireAt }
+  const BURN_PENDING = new Map()    // entity uuid -> { target, n }
+  const SELF_BURN_NEXT = new Map()  // player uuid -> clock
+
+  function worn(p, itemId) {
+    try { return !CuriosUtils.findEquipped(p, itemId).isEmpty() } catch (e) { return false }
+  }
+
+  function heldId(stack) {
+    try {
+      if (stack == null || stack.isEmpty()) return ''
+      var it = stack.getItem()
+      var key = $BuiltInRegistries.ITEM.getKey(it)
+      return key == null ? '' : String(key)
+    } catch (e) { return '' }
+  }
+
+  function readTag(stack) {
+    try {
+      var comps = stack.getComponents()
+      var cd = comps != null ? comps.get($DataComponents.CUSTOM_DATA) : null
+      return cd != null ? cd.copyTag() : new $CompoundTag()
+    } catch (e) { return new $CompoundTag() }
+  }
+
+  function writeTag(stack, tag) {
+    try { $CustomData.set($DataComponents.CUSTOM_DATA, stack, tag); return true } catch (e) { return false }
+  }
+
+  function num(v, fallback) {
+    try { var n = Number(v); return isNaN(n) ? fallback : n } catch (e) { return fallback }
+  }
+
+  // 26.1.2 DamageSource 的直接来源：getDirectEntity 为主，旧名兜底
+  function directOf(src) {
+    if (!src) return null
+    try { if (typeof src.getDirectEntity === 'function') return src.getDirectEntity() } catch (e0) {}
+    try { if (typeof src.getImmediate === 'function') return src.getImmediate() } catch (e1) {}
+    try { return src.getEntity() } catch (e2) {}
+    return null
+  }
+
+  function sourceKey(src) {
+    if (!src) return ''
+    try {
+      var h = src.typeHolder()
+      var opt = h.unwrapKey()
+      if (opt.isPresent()) {
+        var rk = opt.get()
+        try { return String(rk.identifier()) } catch (eA) { return String(rk.location()) }
+      }
+    } catch (eB) {}
+    try { return String(src.getMsgId()) } catch (eC) {}
+    return ''
+  }
+
+  function isHarmful(inst) {
+    try { return String(inst.getEffect().value().getCategory()) === 'HARMFUL' } catch (e) { return false }
+  }
+
+  // =========================================================================
+  // 1) 叛教者-终铸
+  // =========================================================================
+  function spawnAposFragments(p, count) {
+    if (!ensureMod() || SOUL_FUSED_TYPE == null) return
+    var look = p.getLookAngle()
+    var dmg = num($Config.APOSTASYSOULFUSEDSHOT.get(), 3.8)
+    for (var i = 0; i < count; i++) {
+      try {
+        var e = p.level.createEntity(SOUL_FUSED_TYPE)
+        if (e == null) continue
+        e.setOwner(p)
+        e.setBaseDamage(dmg)
+        e.setSilent(true)
+        e.setPierceLevel(2)
+        e.setPos(p.getX(), p.getEyeY() - 0.1, p.getZ())
+        e.shoot(look.x, look.y, look.z, 1.0, 6.0)
+        p.level.addFreshEntity(e)
+      } catch (eSp) {}
+    }
+  }
+
+  function tickApos(p, key) {
+    var st = APOS_STATE.get(key)
+    if (!st) return
+    if (!worn(p, RING_APOS)) { APOS_STATE.delete(key); return }
+    var stack = p.mainHandItem
+    if (heldId(stack) !== GUN_APOS) { APOS_STATE.delete(key); return }
+    if (clock < st.due) return
+    var tag = readTag(stack)
+    var rounds = num(tag.getDoubleOr('deep_void:rounds', 0.0), 0)
+    if (st.kind === 'reload') {
+      if (rounds > 0) {
+        tag.putDouble('deep_void:rounds', 6.0)
+        writeTag(stack, tag)
+        var target = st.before - Math.ceil(st.before * 0.25)
+        if (p.getHealth() < target) { try { p.setHealth(target) } catch (eH) {} }
+        APOS_HEAL_UNTIL.set(key, clock + HEAL_BLOCK_APOS)
+        APOS_STATE.delete(key)
+      }
+    } else if (st.kind === 'shot') {
+      if (st.extra) {
+        // 原版打满仓会先塞 4 片并落到 3；我们补到 8 片并把弹数修到 5。
+        if (rounds === 3) {
+          tag.putDouble('deep_void:rounds', 5.0)
+          writeTag(stack, tag)
+          spawnAposFragments(p, 4)
+        }
+      } else {
+        // 实际是 4 发但不满仓：先把 rounds 临时改成 3 以绕过原版 ==4 的碎片分支
+        if (rounds === 2) {
+          tag.putDouble('deep_void:rounds', 3.0)
+          writeTag(stack, tag)
+        }
+      }
+      APOS_STATE.delete(key)
+    }
+  }
+
+  // =========================================================================
+  // 2) 七重圣礼
+  // =========================================================================
+  function heresyExposeMod(p, amount) {
+    try {
+      var inst = p.getAttribute($Attributes.MOVEMENT_SPEED)
+      if (inst == null) return
+      inst.addOrUpdateTransientModifier(new $AttrMod($Identifier.parse('naic:abyss_heresy_expose'), amount, $Op.ADD_MULTIPLIED_BASE))
+    } catch (e) {}
+  }
+
+  function tickHeresy(p, key) {
+    var until = HERESY_EXPOSE.get(key)
+    if (until !== undefined) {
+      if (clock < until) {
+        try { p.setShiftKeyDown(false) } catch (eS) {}
+        heresyExposeMod(p, -0.20)
+      } else {
+        HERESY_EXPOSE.delete(key)
+        heresyExposeMod(p, 0.0)
+      }
+    }
+    var rd = HERESY_RELOAD.get(key)
+    if (rd) {
+      var stack = p.mainHandItem
+      if (!worn(p, RING_HERESY) || heldId(stack) !== GUN_HERESY) { HERESY_RELOAD.delete(key); return }
+      var rounds = num(readTag(stack).getDoubleOr('deep_void:rounds', 0.0), 0)
+      if (rounds > 0) {
+        var target = rd.before - Math.ceil(rd.before * 0.25)
+        if (p.getHealth() < target) { try { p.setHealth(target) } catch (eH) {} }
+        HERESY_RELOAD.delete(key)
+      }
+    }
+  }
+
+  function adjustHeresyArrow(e, owner, ctx) {
+    var look = owner.getLookAngle()
+    var gold = e instanceof $GoldenBloodshot
+    if (ctx.volley) {
+      if (gold) {
+        e.setBaseDamage(num($Config.HERESYBLOODSHOTSHOTGUN.get(), 25.0))
+        e.setPierceLevel(2)
+        e.shoot(look.x, look.y, look.z, 5.0, 0.0)
+      } else {
+        e.setPierceLevel(1)
+        e.shoot(look.x, look.y, look.z, 4.0, 1.0)
+      }
+    } else if (gold) {
+      // 普通/满仓的黄金血弹：统一抬到普通血弹的弹伤（4.0）
+      e.setBaseDamage(num($Config.HERESYBLOODSHOT.get(), 4.0))
+    }
+  }
+
+  // =========================================================================
+  // 3) 不厌
+  // =========================================================================
+  function setBurn(target, stacks) {
+    try {
+      target.addEffect(new $MobEffectInstance(ICHOR, BURN_TICKS, stacks - 1, false, true))
+      BURN_STACKS.set(String(target.uuid), { stacks: stacks, expireAt: clock + BURN_TICKS })
+    } catch (e) {}
+  }
+
+  function addBurnStack(target, add) {
+    if (target == null || !target.isAlive()) return
+    var key = String(target.uuid)
+    var cur = null
+    try { cur = target.getEffect(ICHOR) } catch (e0) {}
+    var st = BURN_STACKS.get(key)
+    var base = 0
+    if (cur != null) base = st ? st.stacks : cur.getAmplifier() + 1
+    var next = base + add
+    if (next < 1) next = 1
+    if (next > BURN_MAX) next = BURN_MAX
+    setBurn(target, next)
+  }
+
+  function processBurnPending() {
+    if (BURN_PENDING.size === 0) return
+    BURN_PENDING.forEach(function (v, key) {
+      try {
+        var target = v.target
+        if (target == null || !target.isAlive()) return
+        var cur = target.getEffect(ICHOR)
+        var st = BURN_STACKS.get(key)
+        var base = (cur != null && st != null) ? st.stacks : 0
+        var next = base + v.n
+        if (next < 1) next = 1
+        if (next > BURN_MAX) next = BURN_MAX
+        setBurn(target, next)
+      } catch (e) {}
+    })
+    BURN_PENDING.clear()
+  }
+
+  function tickMisanthropy(p, key) {
+    if (!worn(p, RING_MISA)) { SELF_BURN_NEXT.delete(key); return }
+    var nxt = SELF_BURN_NEXT.get(key)
+    if (nxt === undefined) { SELF_BURN_NEXT.set(key, clock + SELF_BURN_EVERY); return }
+    if (clock >= nxt) {
+      addBurnStack(p, 1)
+      SELF_BURN_NEXT.set(key, clock + SELF_BURN_EVERY)
+    }
+  }
+
+  // =========================================================================
+  // 5) 张开的巨口 — 额外 AoE 爆裂
+  // =========================================================================
+  function mawBurstAround(victim, source, dmg) {
+    if (burstBusy) return
+    if (!(dmg > 0)) return
+    var level = victim.level
+    var wearer = null
+    try {
+      var box = victim.getBoundingBox().inflate(32.0)
+      var players = level.getEntitiesOfClass($Player, box)
+      for (var i = 0; i < players.size(); i++) {
+        var pl = players.get(i)
+        if (worn(pl, RING_MAW)) { wearer = pl; break }
+      }
+    } catch (eP) {}
+    if (wearer == null) return
+    burstBusy = true
+    try {
+      var list = level.getEntitiesOfClass($LivingEntity, victim.getBoundingBox().inflate(1.0))
+      for (var j = 0; j < list.size(); j++) {
+        var other = list.get(j)
+        if (other == null || other === victim || other === wearer) continue
+        if (!other.isAlive() || other.isRemoved()) continue
+        try { other.hurt(source, dmg) } catch (eHurt) {}
+      }
+    } catch (e) {} finally { burstBusy = false }
+  }
+
+  // =========================================================================
+  // 6) 同罪
+  // =========================================================================
+  function spawnSpitePellet(owner) {
+    if (!ensureMod() || SHOTGUN_PELLET_TYPE == null) return
+    try {
+      var e = owner.level.createEntity(SHOTGUN_PELLET_TYPE)
+      if (e == null) return
+      var look = owner.getLookAngle()
+      e.setOwner(owner)
+      e.setBaseDamage(num($Config.DOUBLEBARRELSHOTGUN.get(), 0.7))
+      e.setSilent(true)
+      e.setPos(owner.getX(), owner.getEyeY() - 0.1, owner.getZ())
+      e.shoot(look.x, look.y, look.z, 3.0, 60.0)
+      owner.level.addFreshEntity(e)
+    } catch (eSp) {}
+  }
+
+  function spreadHarmful(owner, victim) {
+    try {
+      if (!(victim instanceof $LivingEntity)) return
+      var box = victim.getBoundingBox().inflate(3.0)
+      var list = victim.level.getEntitiesOfClass($LivingEntity, box)
+      var best = null
+      var bestD = 1.0e9
+      for (var i = 0; i < list.size(); i++) {
+        var e = list.get(i)
+        if (e == null || e === victim || e === owner) continue
+        if (!e.isAlive() || e.isRemoved()) continue
+        var d = e.distanceToSqr(victim)
+        if (d < bestD) { bestD = d; best = e }
+      }
+      if (best == null || bestD > 9.0) return
+      var it = owner.getActiveEffects().iterator()
+      while (it.hasNext()) {
+        var mi = it.next()
+        if (!isHarmful(mi)) continue
+        try { best.addEffect(mi) } catch (eAdd) {}
+      }
+    } catch (e) {}
+  }
+
+  // =========================================================================
+  // 事件：右键（发生在原版枪 procedure 之前）
+  // =========================================================================
+  ItemEvents.rightClicked(event => {
+    try {
+      if (!ensureMod()) return
+      var p = event.player
+      if (!(p instanceof $Player)) return
+      var stack = p.mainHandItem
+      if (stack == null || stack.isEmpty()) return
+      var id = heldId(stack)
+      var key = String(p.uuid)
+
+      if (id === GUN_APOS && worn(p, RING_APOS)) {
+        var tag = readTag(stack)
+        var rounds = num(tag.getDoubleOr('deep_void:rounds', 0.0), 0)
+        if (rounds <= 0) {
+          APOS_STATE.set(key, { kind: 'reload', due: clock + 1, before: p.getHealth(), extra: false })
+        } else if (rounds === 6) {
+          tag.putDouble('deep_void:rounds', 4.0)
+          writeTag(stack, tag)
+          APOS_STATE.set(key, { kind: 'shot', due: clock + 1, extra: true })
+        } else if (rounds === 4) {
+          tag.putDouble('deep_void:rounds', 3.0)
+          writeTag(stack, tag)
+          APOS_STATE.set(key, { kind: 'shot', due: clock + 1, extra: false })
+        } else {
+          // 5 / 3 / 2 / 1 走原版递减即可（5→4 时下次按「非满仓的 4」处理）
+          APOS_STATE.delete(key)
+        }
+      }
+
+      if (id === GUN_HERESY && worn(p, RING_HERESY)) {
+        var htag = readTag(stack)
+        var hr = num(htag.getDoubleOr('deep_void:rounds', 0.0), 0)
+        var hgold = htag.getBooleanOr('deep_void:goldBlood', false)
+        if (hr > 0) {
+          var volley = hr === 7 && p.isShiftKeyDown()
+          HERESY_SHOT.set(key, { tick: clock, volley: volley, golden: hgold, full: hr === 7 })
+          if (volley) HERESY_EXPOSE.set(key, clock + HERESY_EXPOSE_TICKS)
+        } else if (hr === -1) {
+          // 上一发是全弹齐射，原版随后会把装填代价设为 45%（30% 带全套枪手甲）
+          HERESY_RELOAD.set(key, { before: p.getHealth() })
+        }
+      }
+
+      if (id === GUN_MAW && worn(p, RING_MAW)) {
+        var mtag = readTag(stack)
+        var ms = num(mtag.getDoubleOr('shot', 0.0), 0)
+        if (ms <= 0) {
+          MAW_RELOAD_UNTIL.set(key, clock + 25)
+        } else if (ms === 12) {
+          // 满仓射击：自己也叠 1 层深渊印记
+          var cur = p.getEffect(ABYSS_MARK)
+          var amp = 0
+          if (cur != null) amp = Math.min(cur.getAmplifier() + 1, MAW_MARK_MAX)
+          try { p.addEffect(new $MobEffectInstance(ABYSS_MARK, 12, amp)) } catch (eAdd) {}
+        }
+      }
+    } catch (e) {}
+  })
+
+  // =========================================================================
+  // 事件：实体生成（修改刚生成的原版枪弹丸）
+  // =========================================================================
+  function spawnMawPellet(owner) {
+    try {
+      var ne = owner.level.createEntity($BuiltInRegistries.ENTITY_TYPE.getValue($Identifier.parse('the_deep_void:void_pellet')))
+      if (ne == null) return
+      ne.setOwner(owner)
+      ne.setBaseDamage($Config.ELDRITCHMAW.get())
+      ne.setSilent(true)
+      var look = owner.getLookAngle()
+      ne.setPos(owner.getX(), owner.getEyeY() - 0.1, owner.getZ())
+      ne.shoot(look.x, look.y, look.z, 3.0, 15.0)
+      owner.level.addFreshEntity(ne)
+    } catch (eMp) {}
+  }
+
+  EntityEvents.spawned(event => {
+    try {
+      if (!ensureMod()) return
+      if (spiteAdding || mawAdding) return
+      var e = event.entity
+      if (e == null) return
+      var owner = null
+
+      if (e instanceof $SoulFusedShot) return
+
+      if (e instanceof $Bloodshot || e instanceof $GoldenBloodshot) {
+        owner = e.getOwner()
+        if (owner instanceof $Player && worn(owner, RING_HERESY)) {
+          var hc = HERESY_SHOT.get(String(owner.uuid))
+          if (hc != null && hc.tick === clock) adjustHeresyArrow(e, owner, hc)
+        }
+        return
+      }
+
+      if (e instanceof $IchorSpit) {
+        owner = e.getOwner()
+        if (owner instanceof $Player && worn(owner, RING_MISA)) {
+          var look = owner.getLookAngle()
+          e.shoot(look.x, look.y, look.z, 3.0, 1.0)
+        }
+        return
+      }
+
+      if (e instanceof $VoidPellet) {
+        owner = e.getOwner()
+        if (owner instanceof $Player && worn(owner, RING_MAW) && heldId(owner.mainHandItem) === GUN_MAW) {
+          var mkey = String(owner.uuid)
+          if (MAW_LAST_PELLET.get(mkey) !== clock) {
+            MAW_LAST_PELLET.set(mkey, clock)
+            mawAdding = true
+            try {
+              for (var mi = 0; mi < MAW_EXTRA_PELLETS; mi++) spawnMawPellet(owner)
+            } finally { mawAdding = false }
+            try { console.info('[naic][abyss] maw extra pellets +' + MAW_EXTRA_PELLETS) } catch (eLm) {}
+          }
+        }
+        return
+      }
+
+      if (e instanceof $ShotgunPellet) {
+        owner = e.getOwner()
+        if (owner instanceof $Player && worn(owner, RING_SPITE)) {
+          var key = String(owner.uuid)
+          if (SPITE_LAST_PELLET.get(key) !== clock) {
+            SPITE_LAST_PELLET.set(key, clock)
+            spiteAdding = true
+            try {
+              for (var i = 0; i < SPITE_EXTRA_PELLETS; i++) spawnSpitePellet(owner)
+            } finally { spiteAdding = false }
+          }
+        }
+        return
+      }
+    } catch (e) {}
+  })
+
+  // =========================================================================
+  // 事件：受伤前（增伤 / 自射保命 / 换弹代价 / 印记观测）
+  // =========================================================================
+  EntityEvents.beforeHurt(event => {
+    try {
+      if (!ensureMod()) return
+      var victim = event.entity
+      var srcKey = sourceKey(event.source)
+      var de = directOf(event.source)
+      var dmg = num(event.getDamage(), 0)
+
+      // 巨口：在伤害事件（早于弹丸的 doPostHurtEffects 添加印记）就登记 watch，
+      // 这样下面的 MobEffectEvent.Applicable 才能把无上限的印记钳到 10 层。
+      if (de instanceof $VoidPellet) {
+        var mwOwner = de.getOwner()
+        if (mwOwner instanceof $Player && worn(mwOwner, RING_MAW) && victim !== mwOwner) {
+          MAW_WATCH.set(String(victim.uuid), clock + 80)
+        }
+      }
+
+      // 叛教者：对带「缠灵」的目标伤害 +25%
+      if (de instanceof $SoulFusedShot) {
+        var aposOwner = de.getOwner()
+        if (aposOwner instanceof $Player && worn(aposOwner, RING_APOS)
+            && victim instanceof $LivingEntity && victim.hasEffect(HEXED)) {
+          event.setDamage(dmg * 1.25)
+        }
+      }
+
+      if (victim instanceof $Player) {
+        var key = String(victim.uuid)
+
+        // 危难：自射保 1 血 + 自射后禁疗 + 额外肾上腺素
+        if (srcKey === 'the_deep_void:suicide' && worn(victim, RING_PERIL)) {
+          var hp = victim.getHealth()
+          if (dmg >= hp) event.setDamage(Math.max(0, hp - 1))
+          PERIL_HEAL_UNTIL.set(key, clock + HEAL_BLOCK_PERIL)
+          var pstack = victim.mainHandItem
+          if (heldId(pstack) === GUN_PERIL) {
+            var ptag = readTag(pstack)
+            var adr = num(ptag.getDoubleOr('adrenaline', 0.0), 0)
+            ptag.putDouble('adrenaline', adr + 1.0)
+            writeTag(pstack, ptag)
+            // 原版 hurt() 返回后会自己再 +1（读到的是上面写进去的 adr+1，最终 adr+2）。
+            // 为防它持有的 itemstack 不是同一个对象/写入未生效，下个 tick 再按 base+2 补一次差额。
+            PERIL_PENDING.set(key, { base: adr, due: clock + 1 })
+            try { console.info('[naic][abyss] peril self-shot base=' + adr + ' hp=' + hp + ' dmg=' + dmg) } catch (eL1) {}
+          }
+        }
+
+        // 张开的巨口：换弹的生命代价减半（原版对玩家造成 8/4 点 MAGIC 伤害）
+        if (srcKey === 'minecraft:magic' && worn(victim, RING_MAW) && heldId(victim.mainHandItem) === GUN_MAW) {
+          var until = MAW_RELOAD_UNTIL.get(key)
+          if (until !== undefined && clock <= until) {
+            event.setDamage(dmg * 0.5)
+            MAW_RELOAD_UNTIL.delete(key)
+          }
+        }
+      }
+    } catch (e) {}
+  })
+
+  // =========================================================================
+  // 事件：受伤后（圣露烧伤命中计数 / 同罪扩散 / 巨口爆裂 / 印记观测）
+  // =========================================================================
+  EntityEvents.afterHurt(event => {
+    try {
+      if (!ensureMod()) return
+      var victim = event.entity
+      var de = directOf(event.source)
+      var key = String(victim.uuid)
+
+      if (de instanceof $IchorSpit) {
+        var mOwner = de.getOwner()
+        if (mOwner instanceof $Player && worn(mOwner, RING_MISA)) {
+          var v = BURN_PENDING.get(key)
+          if (v == null) BURN_PENDING.set(key, { target: victim, n: 1 })
+          else v.n = v.n + 1
+        }
+      }
+
+      if (de instanceof $ShotgunPellet) {
+        var sOwner = de.getOwner()
+        if (sOwner instanceof $Player && worn(sOwner, RING_SPITE)) {
+          spreadHarmful(sOwner, victim)
+        }
+      }
+
+      if (de instanceof $VoidPellet) {
+        var vOwner = de.getOwner()
+        if (vOwner instanceof $Player && worn(vOwner, RING_MAW) && victim !== vOwner) {
+          MAW_WATCH.set(key, clock + 80)
+        }
+      }
+
+      if (sourceKey(event.source) === 'the_deep_void:eldritch_void') {
+        var actual = typeof event.getDamage === 'function' ? Number(event.getDamage()) : Number(event.damage)
+        mawBurstAround(victim, event.source, actual)
+      }
+    } catch (e) {}
+  })
+
+  // =========================================================================
+  // 事件：每 tick（状态机收尾 / 自身叠层 / 暴露减益）
+  // =========================================================================
+  ServerEvents.tick(event => {
+    clock = (clock + 1) % 2147483647
+    if (!ensureMod()) return
+    try {
+      var arr = event.server.players
+      for (var i = 0; i < arr.size(); i++) {
+        var p = arr.get(i)
+        if (p == null) continue
+        var key = String(p.uuid)
+        try { tickApos(p, key) } catch (eA) {}
+        try { tickHeresy(p, key) } catch (eH) {}
+        try { tickMisanthropy(p, key) } catch (eM) {}
+        try {
+          var pu = PERIL_HEAL_UNTIL.get(key)
+          if (pu !== undefined && clock >= pu) PERIL_HEAL_UNTIL.delete(key)
+          var mu = MAW_RELOAD_UNTIL.get(key)
+          if (mu !== undefined && clock >= mu) MAW_RELOAD_UNTIL.delete(key)
+        } catch (eC) {}
+        try {
+          var pp = PERIL_PENDING.get(key)
+          if (pp !== undefined && clock >= pp.due) {
+            var gstack = p.mainHandItem
+            if (heldId(gstack) === GUN_PERIL) {
+              var gtag = readTag(gstack)
+              var curAdr = num(gtag.getDoubleOr('adrenaline', 0.0), 0)
+              var targetAdr = pp.base + 2
+              if (curAdr < targetAdr) {
+                gtag.putDouble('adrenaline', targetAdr)
+                writeTag(gstack, gtag)
+              }
+              try { console.info('[naic][abyss] peril extra adrenaline ' + curAdr + ' -> ' + Math.max(curAdr, targetAdr)) } catch (eL2) {}
+            }
+            PERIL_PENDING.delete(key)
+          }
+        } catch (eP) {}
+      }
+      processBurnPending()
+      if (MAW_WATCH.size > 0) {
+        MAW_WATCH.forEach(function (until, key) { if (clock >= until) MAW_WATCH.delete(key) })
+      }
+    } catch (e) {}
+  })
+
+  // =========================================================================
+  // 原生事件：治疗削减（渎神 −50% / 透支 −100%）
+  // =========================================================================
+  NativeEvents.onEvent($Priority.LOW, $LivingHealEvent, function (event) {
+    try {
+      var p = event.getEntity()
+      if (!(p instanceof $Player)) return
+      var key = String(p.uuid)
+      var amt = event.getAmount()
+      if (!(amt > 0)) return
+
+      var perilUntil = PERIL_HEAL_UNTIL.get(key)
+      if (perilUntil !== undefined && clock < perilUntil && worn(p, RING_PERIL)) {
+        event.setAmount(0)
+        return
+      }
+      var aposUntil = APOS_HEAL_UNTIL.get(key)
+      if (aposUntil !== undefined && clock < aposUntil && worn(p, RING_APOS)) {
+        event.setAmount(amt * 0.5)
+      }
+    } catch (e) {}
+  })
+
+  // =========================================================================
+  // 原生事件：负面效果持续时间 +30%（同罪）；深渊印记钳到 10 层（巨口）
+  // =========================================================================
+  NativeEvents.onEvent($Priority.LOW, $MobEffectApplicable, function (event) {
+    if (scaleBusy) return
+    try {
+      var ent = event.getEntity()
+      if (!(ent instanceof $Player)) return
+      var inst = event.getEffectInstance()
+      if (inst == null) return
+      if (inst.getDuration() <= 0) return
+      if (!worn(ent, RING_SPITE)) return
+      if (!isHarmful(inst)) return
+      var nd = Math.floor(inst.getDuration() * 1.3)
+      if (nd <= inst.getDuration()) return
+      event.setResult($ApplicableResult.DO_NOT_APPLY)
+      scaleBusy = true
+      try {
+        ent.addEffect(new $MobEffectInstance(inst.getEffect(), nd, inst.getAmplifier(), inst.isAmbient(), inst.isVisible(), inst.showIcon()))
+      } finally { scaleBusy = false }
+    } catch (e) {}
+  })
+
+  NativeEvents.onEvent($Priority.LOW, $MobEffectApplicable, function (event) {
+    if (mawBusy) return
+    if (!ensureMod()) return
+    try {
+      var inst = event.getEffectInstance()
+      if (inst == null) return
+      if (!inst.getEffect().equals(ABYSS_MARK)) return
+      if (inst.getAmplifier() <= MAW_MARK_MAX) return
+      var ent = event.getEntity()
+      var key = String(ent.uuid)
+      var watch = MAW_WATCH.get(key)
+      if (watch === undefined || clock >= watch) return
+      event.setResult($ApplicableResult.DO_NOT_APPLY)
+      mawBusy = true
+      try {
+        ent.addEffect(new $MobEffectInstance(ABYSS_MARK, 12, MAW_MARK_MAX, inst.isAmbient(), inst.isVisible()))
+      } finally { mawBusy = false }
+    } catch (e) {}
+  })
+
+  // =========================================================================
+  // 玩家离开：清掉只在内存里的状态与留在他身上的临时速度修饰符
+  // =========================================================================
+  PlayerEvents.loggedOut(event => {
+    try {
+      var p = event.player
+      if (!p) return
+      var key = String(p.uuid)
+      APOS_STATE.delete(key)
+      APOS_HEAL_UNTIL.delete(key)
+      HERESY_SHOT.delete(key)
+      HERESY_RELOAD.delete(key)
+      if (HERESY_EXPOSE.has(key)) {
+        HERESY_EXPOSE.delete(key)
+        heresyExposeMod(p, 0.0)
+      }
+      PERIL_HEAL_UNTIL.delete(key)
+      PERIL_PENDING.delete(key)
+      MAW_RELOAD_UNTIL.delete(key)
+      SPITE_LAST_PELLET.delete(key)
+      MAW_LAST_PELLET.delete(key)
+      SELF_BURN_NEXT.delete(key)
+    } catch (e) {}
+  })
+
+  ServerEvents.unloaded(event => {
+    APOS_STATE.clear()
+    APOS_HEAL_UNTIL.clear()
+    HERESY_SHOT.clear()
+    HERESY_EXPOSE.clear()
+    HERESY_RELOAD.clear()
+    PERIL_HEAL_UNTIL.clear()
+    PERIL_PENDING.clear()
+    MAW_RELOAD_UNTIL.clear()
+    MAW_WATCH.clear()
+    SPITE_LAST_PELLET.clear()
+    MAW_LAST_PELLET.clear()
+    BURN_STACKS.clear()
+    BURN_PENDING.clear()
+    SELF_BURN_NEXT.clear()
+  })
+})()

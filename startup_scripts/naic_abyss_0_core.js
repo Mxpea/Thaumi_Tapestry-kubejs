@@ -318,6 +318,7 @@
 
   global.naicAbyssCore = {
     define(id, tier) { CurioScripts.define(id, makeDefinition(tier)) },
+    definition(tier) { return makeDefinition(tier) },  // Ⅴ 罪刃复用Ⅰ→Ⅳ全部回调
     equip(p, tier) { onEquip(p, tier) },
     unequip(p) { onUnequip(p) },
     clear(p) { clearStates(p) }

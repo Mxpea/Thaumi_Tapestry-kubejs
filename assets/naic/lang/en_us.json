@@ -22,5 +22,13 @@
   "item.naic.abyss_gaze": "Gaze of the Abyss",
   "item.naic.abyss_boneprayer": "Bone-Eroding Prayer Beads",
   "item.naic.abyss_martyrrobe": "Martyr's Mantle",
-  "item.naic.abyss_stigmata": "Apostate's Stigmata"
+  "item.naic.abyss_stigmata": "Apostate's Stigmata",
+  "item.naic.abyss_ring_apostasy": "Apostate's Last Cast",
+  "item.naic.abyss_ring_heresy": "Sevenfold Sacrament",
+  "item.naic.abyss_ring_misanthropy": "Unwearied",
+  "item.naic.abyss_ring_peril": "Peril's Self-Reliance",
+  "item.naic.abyss_ring_maw": "The Gaping Maw",
+  "item.naic.abyss_ring_spite": "Shared Sin",
+  "item.naic.apostate_sinblade": "Apostate's Sinblade",
+  "death.attack.naic.blood_loss": "%1$s bled out"
 }

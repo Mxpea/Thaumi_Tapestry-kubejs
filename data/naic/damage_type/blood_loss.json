@@ -1,0 +1,6 @@
+{
+  "message_id": "naic.blood_loss",
+  "exhaustion": 0.0,
+  "scaling": "never",
+  "effects": "hurt"
+}
