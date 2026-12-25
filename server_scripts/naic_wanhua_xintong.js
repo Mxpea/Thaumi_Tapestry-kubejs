@@ -5,6 +5,8 @@
   const $Enemy = Java.loadClass('net.minecraft.world.entity.monster.Enemy')
   const $Identifier = Java.loadClass('net.minecraft.resources.Identifier')
   const $Component = Java.loadClass('net.minecraft.network.chat.Component')
+  const $Priority = Java.loadClass('net.neoforged.bus.api.EventPriority')
+  const $InteractionResult = Java.loadClass('net.minecraft.world.InteractionResult')
   const $BuiltInRegistries = Java.loadClass('net.minecraft.core.registries.BuiltInRegistries')
   const $MobEffects = Java.loadClass('net.minecraft.world.effect.MobEffects')
   const $MobEffectInstance = Java.loadClass('net.minecraft.world.effect.MobEffectInstance')
@@ -107,6 +109,22 @@
     }
     return false
   }
+
+  // 最关键的门：原生 RightClickItem（HIGH 优先级，先于一切物品 use），即使枪还在原版冷却里也会触发，直接取消就不会消耗弹药。
+  function nativeBlockLockedRightClick(event) {
+    try {
+      var p = event.getEntity()
+      if (p == null) return
+      var lk = LOCK_UNTIL.get(String(p.uuid))
+      if (lk === undefined || clock >= lk) return
+      if (GUNS.indexOf(idOf(p.getMainHandItem())) < 0) return
+      event.setCanceled(true)
+      try { event.setCancellationResult($InteractionResult.FAIL) } catch (eRes) {}
+      try { console.info('[naic][wanhua] native blocked locked shot, until=' + lk) } catch (eDbg) {}
+    } catch (e) {}
+  }
+  NativeEvents.onEvent($Priority.HIGH, 'net.neoforged.neoforge.event.entity.player.PlayerInteractEvent$RightClickItem', nativeBlockLockedRightClick)
+  NativeEvents.onEvent($Priority.HIGH, 'net.neoforged.neoforge.event.entity.player.PlayerInteractEvent$RightClickBlock', nativeBlockLockedRightClick)
 
   ItemEvents.rightClicked(event => {
     // event.cancel() 在 KubeJS 里靠抛 EventExit 生效，必须在 try/catch 之外调用。
