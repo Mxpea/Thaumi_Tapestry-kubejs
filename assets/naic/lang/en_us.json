@@ -30,5 +30,6 @@
   "item.naic.abyss_ring_maw": "The Gaping Maw",
   "item.naic.abyss_ring_spite": "Shared Sin",
   "item.naic.apostate_sinblade": "Apostate's Sinblade",
-  "death.attack.naic.blood_loss": "%1$s bled out"
+  "death.attack.naic.blood_loss": "%1$s bled out",
+  "item.naic.wanhua_xintong": "Myriad-Blossom Flarecase"
 }

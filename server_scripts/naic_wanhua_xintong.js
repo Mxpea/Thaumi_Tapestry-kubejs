@@ -1,0 +1,199 @@
+// naic_wanhua_xintong.js — 万花信筒（belt）：腐烂信号枪的散射、添花与照明。
+(function () {
+  const $Player = Java.loadClass('net.minecraft.world.entity.player.Player')
+  const $LivingEntity = Java.loadClass('net.minecraft.world.entity.LivingEntity')
+  const $Enemy = Java.loadClass('net.minecraft.world.entity.monster.Enemy')
+  const $Identifier = Java.loadClass('net.minecraft.resources.Identifier')
+  const $BuiltInRegistries = Java.loadClass('net.minecraft.core.registries.BuiltInRegistries')
+  const $MobEffects = Java.loadClass('net.minecraft.world.effect.MobEffects')
+  const $MobEffectInstance = Java.loadClass('net.minecraft.world.effect.MobEffectInstance')
+  const $Attributes = Java.loadClass('net.minecraft.world.entity.ai.attributes.Attributes')
+  const $AttributeModifier = Java.loadClass('net.minecraft.world.entity.ai.attributes.AttributeModifier')
+  const $Operation = Java.loadClass('net.minecraft.world.entity.ai.attributes.AttributeModifier$Operation')
+  const $EquipmentSlot = Java.loadClass('net.minecraft.world.entity.EquipmentSlot')
+  const $BlockPos = Java.loadClass('net.minecraft.core.BlockPos')
+  const $Blocks = Java.loadClass('net.minecraft.world.level.block.Blocks')
+
+  const RING = 'naic:wanhua_xintong'
+  const GUN = 'the_deep_void:onyx_flare_gun'
+  const FLARES = {
+    'the_deep_void:red_flare': { shot: 'the_deep_void:red_flare_shot', dmg: 1.8, speed: 3.0, inacc: 2.0, cd: 40 },
+    'the_deep_void:bright_flare': { shot: 'the_deep_void:bright_flare_shot', dmg: 1.0, speed: 2.4, inacc: 4.0, cd: 100 },
+    'the_deep_void:bismuth_flare': { shot: 'the_deep_void:xp_flare_shot', dmg: 2.4, speed: 1.8, inacc: 4.0, cd: 140 },
+    'the_deep_void:golden_flare': { shot: 'the_deep_void:golden_flare_shot', dmg: 8.0, speed: 1.5, inacc: 0.0, cd: 40 },
+    'the_deep_void:sulfur_flare': { shot: 'the_deep_void:sulfur_flare_shot', dmg: 2.4, speed: 2.0, inacc: 3.0, cd: 100 },
+    'the_deep_void:voidrium_flare': { shot: 'the_deep_void:voidrium_flare_shot', dmg: 4.0, speed: 1.0, inacc: 4.0, cd: 300 },
+    'the_deep_void:flesh_flare': { shot: 'the_deep_void:flesh_flare_shot', dmg: 1.0, speed: 2.7, inacc: 4.0, cd: 60 },
+    'the_deep_void:ichor_flare': { shot: 'the_deep_void:ichor_flare_shot', dmg: 3.0, speed: 2.7, inacc: 4.0, cd: 40 }
+  }
+  const EXTRA_MAX = 3
+  const COOLDOWN_PER_KIND = 20
+  const SLOW_TICKS = 20
+  const PENDING = new Map() // uuid -> { tick, main, extras, cd }
+  const SLOW_UNTIL = new Map()
+  const LAST_MARK = new Map()
+  const LIGHTS = []
+  let clock = 0
+  let wxBusy = false
+  let warned = false
+
+  function idOf(stack) {
+    try { if (stack == null || stack.isEmpty()) return ''; var k = $BuiltInRegistries.ITEM.getKey(stack.getItem()); return k == null ? '' : String(k) } catch (e) { return '' }
+  }
+  function typeId(e) {
+    try { var k = $BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()); return k == null ? '' : String(k) } catch (e) { return '' }
+  }
+  function worn(p) {
+    try { if (!CuriosUtils.findEquipped(p, RING).isEmpty()) return true } catch (e) {}
+    // Ⅴ 叛教者罪刃：主手为腐烂信号枪时自动适配万花信筒。
+    try {
+      if (!CuriosUtils.findEquipped(p, 'naic:apostate_sinblade').isEmpty() && idOf(p.mainHandItem) === GUN) return true
+    } catch (eV) {}
+    return false
+  }
+  function slowMod(p, amount) {
+    try { p.getAttribute($Attributes.MOVEMENT_SPEED).addOrUpdateTransientModifier(new $AttributeModifier($Identifier.parse('naic:wanhua_xintong_spread'), amount, $Operation.ADD_MULTIPLIED_BASE)) } catch (e) {}
+  }
+  function rotated(look, deg) {
+    var a = deg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a)
+    return { x: look.x * c - look.z * s, y: look.y, z: look.x * s + look.z * c }
+  }
+  function spawnFlare(owner, itemId, deg) {
+    var info = FLARES[itemId]; if (!info) return
+    try {
+      var type = $BuiltInRegistries.ENTITY_TYPE.getValue($Identifier.parse(info.shot))
+      if (type == null) return
+      var e = owner.level.createEntity(type); if (e == null) return
+      var look = rotated(owner.getLookAngle(), deg)
+      e.setOwner(owner); e.setBaseDamage(info.dmg * 0.6); e.setSilent(true)
+      e.setPos(owner.getX(), owner.getEyeY() - 0.1, owner.getZ())
+      e.shoot(look.x, look.y, look.z, info.speed, deg === 0 ? info.inacc : Math.min(info.inacc, 1.5))
+      owner.level.addFreshEntity(e)
+    } catch (eSp) { try { console.warn('[naic][wanhua] spawnFlare failed: ' + eSp) } catch (eL) {} }
+  }
+
+  ItemEvents.rightClicked(event => {
+    try {
+      var p = event.player
+      if (!p || !worn(p)) return
+      if (idOf(p.mainHandItem) !== GUN) return
+      var main = idOf(p.getOffhandItem())
+      if (!FLARES[main]) return
+      var extras = []
+      try {
+        var inv = p.getInventory()
+        for (var k = 0; k < inv.getContainerSize(); k++) {
+          var st = inv.getItem(k); if (st == null || st.isEmpty()) continue
+          var id = idOf(st)
+          if (id === main || !FLARES[id] || extras.includes(id)) continue
+          extras.push(id); st.shrink(1)
+          if (extras.length >= EXTRA_MAX) break
+        }
+      } catch (eInv) {}
+      var key = String(p.uuid)
+      PENDING.set(key, { tick: clock, main: main, extras: extras, cd: FLARES[main].cd + extras.length * COOLDOWN_PER_KIND })
+      SLOW_UNTIL.set(key, clock + SLOW_TICKS)
+    } catch (e) { try { console.warn('[naic][wanhua] rightClicked failed: ' + e) } catch (eL) {} }
+  })
+
+  EntityEvents.spawned(event => {
+    try {
+      if (wxBusy) return
+      var e = event.entity; if (e == null) return
+      if (!typeId(e).endsWith('_flare_shot')) return
+      var owner = e.getOwner()
+      if (!(owner instanceof $Player)) return
+      var key = String(owner.uuid)
+      var pend = PENDING.get(key)
+      if (pend == null || pend.tick !== clock || pend.done) return
+      var info = FLARES[pend.main]; if (!info) return
+      pend.done = true
+      try { e.setBaseDamage(info.dmg * 0.6) } catch (eSet) {}
+      wxBusy = true
+      try {
+        spawnFlare(owner, pend.main, 9)
+        spawnFlare(owner, pend.main, -9)
+        var angles = [18, -18, 27]
+        for (var i = 0; i < pend.extras.length; i++) spawnFlare(owner, pend.extras[i], angles[i])
+      } finally { wxBusy = false }
+      try { console.info('[naic][wanhua] spread fired: main=' + pend.main + ' extras=' + pend.extras.length + ' (' + pend.extras.join(',') + ')') } catch (eLog) {}
+    } catch (e) { wxBusy = false }
+  })
+
+  function lightLanding(e) {
+    try {
+      if (LIGHTS.length >= 32) return
+      var level = e.level
+      var pos = new $BlockPos(Math.floor(e.getX()), Math.floor(e.getY()) + 1, Math.floor(e.getZ()))
+      if (level.getBlockState(pos).isAir()) {
+        level.setBlock(pos, $Blocks.LIGHT.defaultBlockState(), 3)
+        LIGHTS.push({ level: level, pos: pos, due: clock + 60 })
+      }
+    } catch (eL) {}
+  }
+  function markHostiles(owner, e) {
+    var deep = false
+    try { deep = String(owner.level.dimension.getNamespace()) === 'the_deep_void' } catch (eD) {}
+    var radius = deep ? 16.0 : 12.0
+    var dur = deep ? 240 : 160
+    try {
+      var list = owner.level.getEntities(e, e.getBoundingBox().inflate(radius), t => t instanceof $Enemy && t.isAlive())
+      for (var i = 0; i < list.size(); i++) {
+        try { list.get(i).addEffect(new $MobEffectInstance($MobEffects.GLOWING, dur, 0, true, false, true)) } catch (eAdd) {}
+      }
+    } catch (eMark) {}
+  }
+  EntityEvents.afterHurt(event => {
+    try {
+      var src = event.source; if (!src) return
+      var direct = src.getDirectEntity(); if (direct == null) return
+      if (!typeId(direct).endsWith('_flare_shot')) return
+      var owner = direct.getOwner()
+      if (!(owner instanceof $Player) || !worn(owner)) return
+      var key = String(owner.uuid)
+      if (LAST_MARK.get(key) === clock) return
+      LAST_MARK.set(key, clock)
+      markHostiles(owner, direct)
+      lightLanding(direct)
+    } catch (e) {}
+  })
+
+  ServerEvents.tick(event => {
+    clock = (clock + 1) % 2147483647
+    // 熄灭照明并在 60 tick 后移除；爆炸/方块替换不会恢复（简单实现）
+    for (var li = LIGHTS.length - 1; li >= 0; li--) {
+      var lit = LIGHTS[li]
+      if (clock < lit.due) continue
+      try {
+        if (lit.level.getBlockState(lit.pos).is($Blocks.LIGHT)) lit.level.setBlock(lit.pos, $Blocks.AIR.defaultBlockState(), 3)
+      } catch (eL) {}
+      LIGHTS.splice(li, 1)
+    }
+    var arr
+    try { arr = event.server.players } catch (e0) { return }
+    for (var i = 0; i < arr.size(); i++) {
+      var p = arr.get(i); if (p == null) continue
+      var key = String(p.uuid)
+      var pend = PENDING.get(key)
+      if (pend != null && clock >= pend.tick + 1) {
+        PENDING.delete(key)
+        var gun = p.mainHandItem
+        if (idOf(gun) === GUN) {
+          try { p.getCooldowns().addCooldown(gun, pend.cd) } catch (eCd) {}
+          if (pend.extras.length > 0) { try { gun.hurtAndBreak(pend.extras.length, p, $EquipmentSlot.MAINHAND) } catch (eHurt) {} }
+        }
+      }
+      var su = SLOW_UNTIL.get(key)
+      if (su !== undefined) {
+        if (clock < su + 4) slowMod(p, -0.10)
+        else { slowMod(p, 0.0); SLOW_UNTIL.delete(key) }
+      }
+    }
+  })
+
+  PlayerEvents.loggedOut(event => { try { PENDING.delete(String(event.player.uuid)); SLOW_UNTIL.delete(String(event.player.uuid)); } catch (e) {} })
+  ServerEvents.unloaded(event => {
+    for (var li = 0; li < LIGHTS.length; li++) { try { var lit = LIGHTS[li]; if (lit.level.getBlockState(lit.pos).is($Blocks.LIGHT)) lit.level.setBlock(lit.pos, $Blocks.AIR.defaultBlockState(), 3) } catch (e) {} }
+    LIGHTS.length = 0; PENDING.clear(); SLOW_UNTIL.clear(); LAST_MARK.clear()
+  })
+})()

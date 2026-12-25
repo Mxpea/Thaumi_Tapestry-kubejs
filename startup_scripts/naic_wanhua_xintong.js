@@ -1,0 +1,22 @@
+// naic_wanhua_xintong.js — 深暗虚空 · 前期探索 belt：万花信筒
+(function () {
+  const $Comp = Java.loadClass('net.minecraft.network.chat.Component')
+  const $DC = Java.loadClass('net.minecraft.core.component.DataComponents')
+  const $Rarity = Java.loadClass('net.minecraft.world.item.Rarity')
+  function t(text, color) { return $Comp.literal(text).withColor(color) }
+  StartupEvents.registry('item', event => {
+    event.create('naic:wanhua_xintong', 'kubecurios:curio')
+      .slot('belt')
+      .displayName('万花信筒')
+      .texture('naic:item/wanhua_xintong')
+      .component($DC.RARITY, $Rarity.RARE)
+      .hideAttribute()
+      .tooltip(t('一枪撒开，满洞开花。', 0xb9b3ce))
+      .holdTooltip('shift', t('万花信筒 · 效果', 0x9fe6ff),
+        t('【散射】主手腐烂信号枪开火时，把副手信号弹散成扇形 3 发，每发 60% 伤害并各自触发信号弹效果。', 0xe5e9f2),
+        t('【添花】检索背包里与主弹不同种类的信号弹，每种额外带 1 发（最多 3 种）并各消耗 1 发；每多 1 种，冷却额外 +1 秒并额外扣信号枪 1 点耐久。', 0xe5e9f2),
+        t('【照明】命中时照亮落点并标记 12 格内敌对生物 8 秒；深暗虚空 / 深坑为 16 格、12 秒。', 0xffd678),
+        t('【代价】散射期间移速 −10%，散射后 0.5 秒内不能再次开火。', 0xff8f8f),
+        t('前期探索用的独立 belt 饰品；只对 the_deep_void:onyx_flare_gun 生效。', 0xb9b3ce))
+  })
+})()
