@@ -26,7 +26,7 @@
     'the_deep_void:flesh_flare': { shot: 'the_deep_void:flesh_flare_shot', dmg: 1.0, speed: 2.7, inacc: 4.0, cd: 60 },
     'the_deep_void:ichor_flare': { shot: 'the_deep_void:ichor_flare_shot', dmg: 3.0, speed: 2.7, inacc: 4.0, cd: 40 }
   }
-  const EXTRA_MAX = 3
+  const EXTRA_MAX = 8
   const COOLDOWN_PER_KIND = 20
   const SLOW_TICKS = 100  // 散射后至少 5 秒不能再开火，移速 −10% 同步持续
   const PENDING = new Map() // uuid -> { tick, main, extras, cd }
