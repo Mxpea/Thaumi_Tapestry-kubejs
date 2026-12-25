@@ -96,6 +96,11 @@
   const APOS_B_FRAG_SPEED = 0.5     // 残片 1.0 → 0.5（射程减半）
   const APOS_B_FRAG_INACC = 6.0
   const APOS_B_RELOAD_CD = 2        // 弹仓补满后再挂 2 tick 冷却：整段 25 tick → 约 12 tick
+  const HERESY_B_DMG_MULT = 1.3    // 每发伤害 ×1.3（普通血弹 25→32.5；金弹按自己的 20→26）
+  const HERESY_B_SPEED = 8.0        // 普通血弹 4.0 的两倍；齐射原 0.8
+  const HERESY_B_INACC = 0.5        // 普通血弹 1.0 的一半；齐射原 12.0 → 近一条线
+  const HERESY_B_SHOT_CD = 50       // 齐射后冷却 25→50 tick
+  const HERESY_B_RELOAD_CD = 40     // 装填完成后另挂 40 tick 冷却，换弹更慢、不能连射
 
   let SOUL_FUSED_TYPE = null, SHOTGUN_PELLET_TYPE = null
 
@@ -112,6 +117,9 @@
   const APOS_B_SHOT = new Map()     // uuid -> { tick, mainSeen }
   const APOS_B_RELOAD = new Map()   // uuid -> { tick }
   const HERESY_SHOT = new Map()     // uuid -> { tick, volley, golden, full }
+  const HERESY_B_SHOT = new Map()   // uuid -> { tick }：B 面压缩齐射
+  const HERESY_B_CD = new Map()     // uuid -> { tick, ticks }：齐射后的长冷却
+  const HERESY_B_RELOAD = new Map() // uuid -> { tick }：换弹完成后再加冷却
   const HERESY_EXPOSE = new Map()   // uuid -> clock
   const HERESY_RELOAD = new Map()   // uuid -> { before }
   const HERESY_WARN = new Map()     // uuid -> 上次显示“暴露中，无法潜行”的 clock
@@ -349,6 +357,33 @@
       HERESY_WARN.delete(key)
       }
     }
+  }
+
+  // 异端 B · 压缩齐射：齐射后冷却翻倍（50 tick），装填完成后再挂 40 tick 冷却。
+  // 只负责节奏；A 面的暴露/减伤/25% 换弹代价在 bagB 下由 worn() 关掉，这里不补。
+  function tickHeresyB(p, key) {
+    var cd = HERESY_B_CD.get(key)
+    if (cd !== undefined && clock >= cd.tick) {
+      var cstack = p.mainHandItem
+      if (heldId(cstack) === GUN_HERESY) {
+        try { p.getCooldowns().addCooldown(cstack, cd.ticks) } catch (eHcd) {}
+      }
+      HERESY_B_CD.delete(key)
+    }
+    var rd = HERESY_B_RELOAD.get(key)
+    if (rd !== undefined) {
+      var stack = p.mainHandItem
+      if (heldId(stack) !== GUN_HERESY) { HERESY_B_RELOAD.delete(key); return }
+      var rounds = num(readTag(stack).getDoubleOr('deep_void:rounds', 0.0), 0)
+      if (rounds > 0) {
+        try { p.getCooldowns().addCooldown(stack, HERESY_B_RELOAD_CD) } catch (eHrcd) {}
+        HERESY_B_RELOAD.delete(key)
+      } else if (clock - rd.tick > 200) {
+        HERESY_B_RELOAD.delete(key)
+      }
+    }
+    var bs = HERESY_B_SHOT.get(key)
+    if (bs !== undefined && clock > bs.tick + 2) HERESY_B_SHOT.delete(key)
   }
 
   // isCrouching 看的是 Pose，不是 shift 字段；ServerEvents.tick 里设了也可能被当 tick 的玩家更新覆盖。
@@ -623,6 +658,18 @@
         }
       }
 
+      // 异端 B · 压缩齐射：只在满仓 7 发且潜行时记下这一轮；换弹点击记下完成时机。
+      if (id === GUN_HERESY && bagB(p, RING_HERESY)) {
+        var hbTag = readTag(stack)
+        var hbRounds = num(hbTag.getDoubleOr('deep_void:rounds', 0.0), 0)
+        if (hbRounds === 7 && p.isShiftKeyDown()) {
+          HERESY_B_SHOT.set(key, { tick: clock })
+          HERESY_B_CD.set(key, { tick: clock + 1, ticks: HERESY_B_SHOT_CD })
+        } else if (hbRounds <= 0) {
+          HERESY_B_RELOAD.set(key, { tick: clock })
+        }
+      }
+
       if (id === GUN_MAW && worn(p, RING_MAW)) {
         var mtag = readTag(stack)
         var ms = num(mtag.getDoubleOr('shot', 0.0), 0)
@@ -697,6 +744,17 @@
         if (owner instanceof $Player && worn(owner, RING_HERESY)) {
           var hc = HERESY_SHOT.get(String(owner.uuid))
           if (hc != null && hc.tick === clock) adjustHeresyArrow(e, owner, hc)
+        } else if (owner instanceof $Player && bagB(owner, RING_HERESY) && heldId(owner.mainHandItem) === GUN_HERESY) {
+          var hbk = String(owner.uuid)
+          var hb = HERESY_B_SHOT.get(hbk)
+          if (hb != null && hb.tick === clock) {
+            var hbLook = owner.getLookAngle()
+            var hbDmg = e instanceof $GoldenBloodshot
+              ? num($Config.HERESYGOLDENBLOODSHOTSHOTGUN.get(), 20.0)
+              : num($Config.HERESYBLOODSHOTSHOTGUN.get(), 25.0)
+            e.setBaseDamage(hbDmg * HERESY_B_DMG_MULT)
+            e.shoot(hbLook.x, hbLook.y, hbLook.z, HERESY_B_SPEED, HERESY_B_INACC)
+          }
         }
         return
       }
@@ -877,6 +935,7 @@
         try { tickApos(p, key) } catch (eA) {}
         try { tickAposB(p, key) } catch (eAB) {}
         try { tickHeresy(p, key) } catch (eH) {}
+        try { tickHeresyB(p, key) } catch (eHB) {}
         if (clock % 10 === 0) try { tickMisanthropy(p, key) } catch (eM) {}
         if (clock % 5 === 0) try { tickPerilAdrenaline(p, key) } catch (ePA2) {}
         try {
@@ -975,6 +1034,9 @@
       APOS_B_SHOT.delete(key)
       APOS_B_RELOAD.delete(key)
       HERESY_SHOT.delete(key)
+      HERESY_B_SHOT.delete(key)
+      HERESY_B_CD.delete(key)
+      HERESY_B_RELOAD.delete(key)
       HERESY_RELOAD.delete(key)
       if (HERESY_EXPOSE.has(key)) {
         HERESY_EXPOSE.delete(key)
@@ -997,6 +1059,9 @@
     APOS_B_SHOT.clear()
     APOS_B_RELOAD.clear()
     HERESY_SHOT.clear()
+    HERESY_B_SHOT.clear()
+    HERESY_B_CD.clear()
+    HERESY_B_RELOAD.clear()
     HERESY_EXPOSE.clear()
     HERESY_RELOAD.clear()
     HERESY_WARN.clear()
