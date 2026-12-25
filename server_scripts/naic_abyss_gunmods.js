@@ -122,6 +122,8 @@
   const MAW_B_MARK_TICKS = 30      // 深渊印记时长 12→30 tick（1.5 秒，略延长）
   const MAW_B_MARK_STACKS = 4      // 每次命中直接 +4 层
   const MAW_B_SHOT_CD = 20         // 射击间隔 20 tick（1 秒）< 印记 30 tick，停火到点才炸
+  const SPITE_B_INACC = 24.0       // 原版 60/35 的散弹扩散收窄到 24
+  const SPITE_B_PER_DEBUFF = 2     // 自身每有 1 种负面效果，这次射击多 2 颗弹丸
 
   let SOUL_FUSED_TYPE = null, SHOTGUN_PELLET_TYPE = null
 
@@ -152,6 +154,7 @@
   const MAW_B_HIT = new Map()       // entity uuid -> clock：独头弹命中后等待原版 addEffect 的窗口
   const MAW_B_CD = new Map()        // player uuid -> clock：把这一发的冷却定为 20 tick
   const SPITE_LAST_PELLET = new Map()
+  const SPITE_B_CLEAR = new Map()   // player uuid -> clock：本次开火后清空自身负面
   const MAW_LAST_PELLET = new Map()   // player uuid -> clock（每轮只补一次弹丸）
   const MISA_B_CD = new Map()       // player uuid -> clock：半自动冷却挂到枪上的时刻
   const MISA_B_FOGS = []            // { level, owner, x, y, z, r2, due }
@@ -250,6 +253,33 @@
 
   function isHarmful(inst) {
     try { return String(inst.getEffect().value().getCategory()) === 'HARMFUL' } catch (e) { return false }
+  }
+
+  // 同罪 B · 负面回收弹：数「种」不是数层；同一个效果只算 1 种。
+  function countHarmfulTypes(p) {
+    var n = 0
+    try {
+      var it = p.getActiveEffects().iterator()
+      while (it.hasNext()) {
+        var mi = it.next()
+        if (mi != null && isHarmful(mi)) n++
+      }
+    } catch (eCh) {}
+    return n
+  }
+
+  function clearHarmfulEffects(p) {
+    try {
+      var holders = []
+      var it = p.getActiveEffects().iterator()
+      while (it.hasNext()) {
+        var mi = it.next()
+        if (mi != null && isHarmful(mi)) holders.push(mi.getEffect())
+      }
+      for (var i = 0; i < holders.length; i++) {
+        try { p.removeEffect(holders[i]) } catch (eRm) {}
+      }
+    } catch (eCl) {}
   }
 
   // =========================================================================
@@ -575,6 +605,14 @@
     try { p.getCooldowns().addCooldown(stack, MAW_B_SHOT_CD) } catch (eMcd2) {}
   }
 
+  // 同罪 B · 负面回收弹：弹丸生成完（下一 tick）再把 HARMFUL 效果全部清掉。
+  function tickSpiteB(p, key) {
+    var due = SPITE_B_CLEAR.get(key)
+    if (due === undefined || clock < due) return
+    SPITE_B_CLEAR.delete(key)
+    clearHarmfulEffects(p)
+  }
+
   // 命中/落点：同一点附近 2 格内的旧雾合并并续到 8 秒，避免连射堆出一堆重叠雾团。
   function addMisaFog(level, owner, x, y, z) {
     try {
@@ -740,7 +778,7 @@
   // =========================================================================
   // 6) 同罪
   // =========================================================================
-  function spawnSpitePellet(owner) {
+  function spawnSpitePellet(owner, inacc) {
     if (!ensureMod() || SHOTGUN_PELLET_TYPE == null) return
     try {
       var e = owner.level.createEntity(SHOTGUN_PELLET_TYPE)
@@ -750,7 +788,7 @@
       e.setBaseDamage(num($Config.DOUBLEBARRELSHOTGUN.get(), 0.7))
       e.setSilent(true)
       e.setPos(owner.getX(), owner.getEyeY() - 0.1, owner.getZ())
-      e.shoot(look.x, look.y, look.z, 3.0, 60.0)
+      e.shoot(look.x, look.y, look.z, 3.0, inacc === undefined ? 60.0 : inacc)
       owner.level.addFreshEntity(e)
     } catch (eSp) {}
   }
@@ -866,6 +904,12 @@
       if (id === GUN_MAW && bagB(p, RING_MAW)) {
         var mawBTag = readTag(stack)
         if (num(mawBTag.getDoubleOr('shot', 0.0), 0) > 0) MAW_B_CD.set(key, clock + 1)
+      }
+
+      // 同罪 B · 负面回收弹：开火后下一 tick 清空全部 HARMFUL 效果（增益保留）。
+      if (id === GUN_SPITE && bagB(p, RING_SPITE)) {
+        var spiteBTag = readTag(stack)
+        if (num(spiteBTag.getDoubleOr('shot', 0.0), 0) > 0) SPITE_B_CLEAR.set(key, clock + 1)
       }
 
       if (id === GUN_MAW && worn(p, RING_MAW)) {
@@ -990,14 +1034,31 @@
 
       if (e instanceof $ShotgunPellet) {
         owner = e.getOwner()
-        if (owner instanceof $Player && worn(owner, RING_SPITE)) {
-          var key = String(owner.uuid)
-          if (SPITE_LAST_PELLET.get(key) !== clock) {
-            SPITE_LAST_PELLET.set(key, clock)
-            spiteAdding = true
-            try {
-              for (var i = 0; i < SPITE_EXTRA_PELLETS; i++) spawnSpitePellet(owner)
-            } finally { spiteAdding = false }
+        if (owner instanceof $Player) {
+          if (worn(owner, RING_SPITE)) {
+            var key = String(owner.uuid)
+            if (SPITE_LAST_PELLET.get(key) !== clock) {
+              SPITE_LAST_PELLET.set(key, clock)
+              spiteAdding = true
+              try {
+                for (var i = 0; i < SPITE_EXTRA_PELLETS; i++) spawnSpitePellet(owner)
+              } finally { spiteAdding = false }
+            }
+          } else if (bagB(owner, RING_SPITE) && heldId(owner.mainHandItem) === GUN_SPITE) {
+            // 同罪 B · 负面回收弹：原版 60/35 散射全部收紧到 24；每 1 种负面 +2 颗弹丸。
+            var skey = String(owner.uuid)
+            var slook = owner.getLookAngle()
+            e.shoot(slook.x, slook.y, slook.z, 3.0, SPITE_B_INACC)
+            if (SPITE_LAST_PELLET.get(skey) !== clock) {
+              SPITE_LAST_PELLET.set(skey, clock)
+              var sbExtra = SPITE_B_PER_DEBUFF * countHarmfulTypes(owner)
+              if (sbExtra > 0) {
+                spiteAdding = true
+                try {
+                  for (var si = 0; si < sbExtra; si++) spawnSpitePellet(owner, SPITE_B_INACC)
+                } finally { spiteAdding = false }
+              }
+            }
           }
         }
         return
@@ -1189,6 +1250,7 @@
         if (clock % 10 === 0) try { tickMisanthropy(p, key) } catch (eM) {}
         try { tickMisanthropyB(p, key) } catch (eMB) {}
         try { tickMawB(p, key) } catch (eMawB) {}
+        try { tickSpiteB(p, key) } catch (eSpiteB) {}
         if (clock % 5 === 0) try { tickPerilAdrenaline(p, key) } catch (ePA2) {}
         try {
           var pu = PERIL_HEAL_UNTIL.get(key)
@@ -1320,6 +1382,7 @@
       MAW_B_FIRST.delete(key)
       MAW_B_HIT.delete(key)
       MAW_B_CD.delete(key)
+      SPITE_B_CLEAR.delete(key)
       SPITE_LAST_PELLET.delete(key)
       MAW_LAST_PELLET.delete(key)
       SELF_BURN_NEXT.delete(key)
@@ -1348,6 +1411,7 @@
     MAW_B_FIRST.clear()
     MAW_B_HIT.clear()
     MAW_B_CD.clear()
+    SPITE_B_CLEAR.clear()
     SPITE_LAST_PELLET.clear()
     MAW_LAST_PELLET.clear()
     BURN_STACKS.clear()
