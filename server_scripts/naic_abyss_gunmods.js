@@ -24,7 +24,7 @@
   // 这些 mod 类不能在 server_scripts 顶层 Java.loadClass：这时数据组件尚未绑定，
   // MCreator 实体类的静态初始化会抛 "Components not bound yet"。等到第一次运行时事件再加载。
   let $SoulFusedShot = null, $Bloodshot = null, $GoldenBloodshot = null
-  let $IchorSpit = null, $VoidPellet = null, $ShotgunPellet = null
+  let $IchorSpit = null, $VoidPellet = null, $ShotgunPellet = null, $PerilBullet = null, $PerilBulletNoCooldown = null
   let $DeepEffects = null, $Config = null
   let modReady = false, modWarned = false, modAttempted = false
 
@@ -41,6 +41,8 @@
       if ($IchorSpit == null) $IchorSpit = Java.loadClass('net.sombrius.thedeepvoid.entity.IchorSpitEntity')
       if ($VoidPellet == null) $VoidPellet = Java.loadClass('net.sombrius.thedeepvoid.entity.VoidPelletEntity')
       if ($ShotgunPellet == null) $ShotgunPellet = Java.loadClass('net.sombrius.thedeepvoid.entity.ShotgunPelletEntity')
+      if ($PerilBullet == null) $PerilBullet = Java.loadClass('net.sombrius.thedeepvoid.entity.PerilBulletEntity')
+      if ($PerilBulletNoCooldown == null) $PerilBulletNoCooldown = Java.loadClass('net.sombrius.thedeepvoid.entity.PerilBulletNoCooldownEntity')
       if ($DeepEffects == null) {
         $DeepEffects = Java.loadClass('net.sombrius.thedeepvoid.init.TheDeepVoidModMobEffects')
         ICHOR = $DeepEffects.ICHOR_BURN.holder()
@@ -80,7 +82,6 @@
 
   const HEAL_BLOCK_APOS = 60
   const HEAL_BLOCK_PERIL = 60
-  const PERIL_RAGE_TICKS = 160  // 用户 2026-12-25 改：自射成功（未死）后 8 秒伤害 +30%；不再改肾上腺素 NBT
   const HERESY_EXPOSE_TICKS = 200  // 用户 2026-12-24 改：全弹齐射后至少 10 秒不能潜行
   const MAW_MARK_MAX = 9   // 层数上限 10 层 = amplifier 0..9
   const BURN_TICKS = 220
@@ -105,7 +106,7 @@
   const HERESY_RELOAD = new Map()   // uuid -> { before }
   const HERESY_WARN = new Map()     // uuid -> 上次显示“暴露中，无法潜行”的 clock
   const PERIL_HEAL_UNTIL = new Map()
-  const PERIL_RAGE_UNTIL = new Map() // uuid -> clock：自射幸存后的 8 秒 +30% 伤害
+  const PERIL_ADR_SPEED = new Map() // uuid -> 当前已加移速比例（仅3层+）
   const MAW_RELOAD_UNTIL = new Map()
   const MAW_WATCH = new Map()       // entity uuid -> clock (直到何时允许把印记钳到上限)
   const SPITE_LAST_PELLET = new Map()
@@ -368,6 +369,33 @@
     BURN_PENDING.clear()
   }
 
+  function perilAdrenalineOf(p) {
+    try {
+      if (heldId(p.mainHandItem) !== GUN_PERIL) return 0
+      return Math.floor(num(readTag(p.mainHandItem).getDoubleOr('adrenaline', 0.0), 0))
+    } catch (ePA) { return 0 }
+  }
+  function perilSetSpeedMod(p, pct) {
+    try {
+      var inst = p.getAttribute($Attributes.MOVEMENT_SPEED)
+      if (inst != null) inst.addOrUpdateTransientModifier(new $AttrMod($Identifier.parse('naic:abyss_peril_adrenaline_speed'), pct, $Op.ADD_MULTIPLIED_BASE))
+    } catch (ePS) {}
+  }
+  function tickPerilAdrenaline(p, key) {
+    var next = 0
+    if (worn(p, RING_PERIL)) {
+      var adr = perilAdrenalineOf(p)
+      if (adr >= 5) next = 0.20
+      else if (adr >= 3) next = 0.10
+    }
+    var prev = PERIL_ADR_SPEED.get(key)
+    if (prev === undefined && next === 0) return
+    if (prev === next) return
+    perilSetSpeedMod(p, next)
+    if (next === 0) PERIL_ADR_SPEED.delete(key)
+    else PERIL_ADR_SPEED.set(key, next)
+  }
+
   function tickMisanthropy(p, key) {
     if (!worn(p, RING_MISA)) { SELF_BURN_NEXT.delete(key); return }
     var nxt = SELF_BURN_NEXT.get(key)
@@ -600,14 +628,15 @@
       var de = directOf(event.source)
       var dmg = num(event.getDamage(), 0)
 
-      // 危难自持（改）：自射幸存后 8 秒内造成的伤害 +30%（排除打自己）。
-      if (PERIL_RAGE_UNTIL.size > 0) {
-        var rageAtk = null
-        try { rageAtk = event.source.getEntity() } catch (eRA) {}
-        if (rageAtk instanceof $Player && rageAtk !== victim) {
-          var rageUntil = PERIL_RAGE_UNTIL.get(String(rageAtk.uuid))
-          if (rageUntil !== undefined && clock < rageUntil) {
-            dmg = dmg * 1.30
+      // 危难自持（重做）：肾上腺素 1–4 层每层使危难枪子弹伤害 +10%，到 5 层总加成改为 +66.6%。
+      if (de != null && (de instanceof $PerilBullet || de instanceof $PerilBulletNoCooldown)) {
+        var adrAtk = null
+        try { adrAtk = event.source.getEntity() } catch (eAdrAtk) {}
+        if (adrAtk instanceof $Player && worn(adrAtk, RING_PERIL)) {
+          var adr = Math.floor(num(readTag(adrAtk.mainHandItem).getDoubleOr('adrenaline', 0.0), 0))
+          if (adr > 0) {
+            var adrPct = adr >= 5 ? 0.666 : adr * 0.10
+            dmg = dmg * (1 + adrPct)
             event.setDamage(dmg)
           }
         }
@@ -634,16 +663,14 @@
       if (victim instanceof $Player) {
         var key = String(victim.uuid)
 
-        // 危难：自射保 1 血 + 自射后禁疗 + 额外肾上腺素
+        // 危难自持：0–2 层自射致死仍锁 1 血；达到 3 层起不再免死（原版肾上腺素照样增加）。
         if (srcKey === 'the_deep_void:suicide' && worn(victim, RING_PERIL)) {
-          var hp = victim.getHealth()
-          if (dmg >= hp) event.setDamage(Math.max(0, hp - 1))
-          PERIL_HEAL_UNTIL.set(key, clock + HEAL_BLOCK_PERIL)
-          // 2026-12-25 用户改：不再写肾上腺素 NBT（实测看不到“额外 +1”）；自射幸存后 8 秒伤害 +30%。
-          if (heldId(victim.mainHandItem) === GUN_PERIL) {
-            PERIL_RAGE_UNTIL.set(key, clock + PERIL_RAGE_TICKS)
-            try { console.info('[naic][abyss] peril self-shot -> rage +30% for ' + PERIL_RAGE_TICKS + 't') } catch (eL1) {}
+          var adrNow = Math.floor(num(readTag(victim.mainHandItem).getDoubleOr('adrenaline', 0.0), 0))
+          if (adrNow < 3) {
+            var hp = victim.getHealth()
+            if (dmg >= hp) event.setDamage(Math.max(0, hp - 1))
           }
+          PERIL_HEAL_UNTIL.set(key, clock + HEAL_BLOCK_PERIL)
         }
 
         // 张开的巨口：换弹的生命代价减半（原版对玩家造成 8/4 点 MAGIC 伤害）
@@ -713,11 +740,10 @@
         try { tickApos(p, key) } catch (eA) {}
         try { tickHeresy(p, key) } catch (eH) {}
         if (clock % 10 === 0) try { tickMisanthropy(p, key) } catch (eM) {}
+        if (clock % 5 === 0) try { tickPerilAdrenaline(p, key) } catch (ePA2) {}
         try {
           var pu = PERIL_HEAL_UNTIL.get(key)
           if (pu !== undefined && clock >= pu) PERIL_HEAL_UNTIL.delete(key)
-          var pr = PERIL_RAGE_UNTIL.get(key)
-          if (pr !== undefined && clock >= pr) PERIL_RAGE_UNTIL.delete(key)
           var mu = MAW_RELOAD_UNTIL.get(key)
           if (mu !== undefined && clock >= mu) MAW_RELOAD_UNTIL.delete(key)
         } catch (eC) {}
@@ -815,7 +841,7 @@
         heresyExposeMod(p, 0.0)
       }
       PERIL_HEAL_UNTIL.delete(key)
-      PERIL_RAGE_UNTIL.delete(key)
+      PERIL_ADR_SPEED.delete(key)
       MAW_RELOAD_UNTIL.delete(key)
       SPITE_LAST_PELLET.delete(key)
       MAW_LAST_PELLET.delete(key)
@@ -831,7 +857,7 @@
     HERESY_RELOAD.clear()
     HERESY_WARN.clear()
     PERIL_HEAL_UNTIL.clear()
-    PERIL_RAGE_UNTIL.clear()
+    PERIL_ADR_SPEED.clear()
     MAW_RELOAD_UNTIL.clear()
     MAW_WATCH.clear()
     SPITE_LAST_PELLET.clear()
