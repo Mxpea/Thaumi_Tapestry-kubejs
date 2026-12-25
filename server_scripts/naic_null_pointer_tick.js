@@ -34,6 +34,7 @@
   }
 
   const ON_KEY = 'naicNullPtrOn'
+  const ATTR_UNTIL = 'naicNullPtrAttrUntil'
   const EVENT = 'naicNullPtrEvent'
   const EVENT_UNTIL = 'naicNullPtrEventUntil'
   const DIVZERO = 'naicNullPtrDivZero'
@@ -112,6 +113,13 @@
     var pd = pl.persistentData
     var now = Date.now()
 
+    var au = pd.getLong(ATTR_UNTIL).orElse(0)
+    if (au > 0 && now >= au) {
+      pd.putLong(ATTR_UNTIL, 0)
+      clearAttrMods(pl)
+      sendBar(pl, '§7空指针属性加成已过期，已恢复正常')
+    }
+
     var eu = pd.getLong(EVENT_UNTIL).orElse(0)
     if (eu > 0 && now >= eu) {
       pd.putLong(EVENT_UNTIL, 0)
@@ -187,7 +195,7 @@
     try {
       var pl = event.player
       if (!pl) return
-      // 属性骰常驻保存直到下次重掷；只有死亡才清除。下线不清属性。
+      // 属性骰在 10 分钟到期前跨下线保留；到期、死亡或摘下才清除。
       var pd = pl.persistentData
       pd.putInt('naicNullPtrRecur', 0)
       clearBugState(pd)
@@ -200,6 +208,7 @@
       if (!pl) return
       clearAttrMods(pl)
       var pd = pl.persistentData
+      pd.putLong(ATTR_UNTIL, 0)
       pd.putInt('naicNullPtrRecur', 0)
       clearBugState(pd)
     } catch (eRes) {}

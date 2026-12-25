@@ -1,7 +1,7 @@
 // naic_null_pointer.js — 空指针（naic 命名空间，戒指）
 // 路线 B 中期单件：被动「未定义行为」伤害 ×0.85~1.15
-// 主动「重掷」：重掷 4 项属性（常驻直到下次重掷，死亡清除） + 随机抽一个 Bug 事件
-// 属性用 permanent AttributeModifier 常驻保存；计时 / Bug 结算 / 伤害判定在 server_scripts/naic_null_pointer_tick.js
+// 主动「重掷」：重掷 4 项属性（限时 10 分钟，到期/死亡/摘下清除） + 随机抽一个 Bug 事件
+// 属性用 permanent AttributeModifier 保存，到期时间戳存 naicNullPtrAttrUntil；计时 / Bug 结算 / 伤害判定在 server_scripts/naic_null_pointer_tick.js
 (function () {
 
   const $Rarity = Java.loadClass('net.minecraft.world.item.Rarity')
@@ -22,6 +22,8 @@
   const SKILL = 'naic:null_pointer_skill'
 
   const ON_KEY = 'naicNullPtrOn'
+  const ATTR_UNTIL = 'naicNullPtrAttrUntil'
+  const ATTR_DURATION_MS = 600000 // 属性重掷加成持续 10 分钟
   const EVENT = 'naicNullPtrEvent'
   const EVENT_UNTIL = 'naicNullPtrEventUntil'
   const DIVZERO = 'naicNullPtrDivZero'
@@ -205,6 +207,7 @@
       setMod(pl, $Attr.ATTACK_SPEED, 'naic:null_ptr_speed', asp - 1.0, $Op.ADD_MULTIPLIED_BASE)
       setMod(pl, $Attr.MOVEMENT_SPEED, 'naic:null_ptr_move', mov - 1.0, $Op.ADD_MULTIPLIED_BASE)
       setMod(pl, $Attr.ARMOR, 'naic:null_ptr_armor', armor, $Op.ADD_VALUE)
+      pd.putLong(ATTR_UNTIL, now + ATTR_DURATION_MS)
 
       var first = BUG_POOL[Math.floor(Math.random() * BUG_POOL.length)]
       var effective = first
@@ -251,7 +254,7 @@
         }
       }
 
-      var summary = '§c§l⚠ 警告：人物属性发生了错误§r§7 ｜ §f事件：' + eventText + note
+      var summary = '§c§l⚠ 警告：人物属性发生了错误§r§7（10 分钟） ｜ §f事件：' + eventText + note
       sendBar(pl, summary)
 
       if (first === 'undefined') {
@@ -307,7 +310,7 @@
       .tooltip($Comp.literal('【被动·未初始化】 §k未定义').withColor(0xff66ff)
         .append($Comp.literal('未赋值的内存里是脏数据：你造成的伤害在 ×0.85 ~ ×1.15 之间随机浮动。').withColor(0xe5e9f2)))
       .tooltip($Comp.literal('【主动·重掷·V】 §k未定义').withColor(0xff66ff)
-        .append($Comp.literal('冷却 45 秒。重掷攻伤×0.85~1.20、攻速×0.85~1.15、移速×0.85~1.15、护甲-2~+3，常驻到下次重掷，死亡清除；再抽一个 Bug。').withColor(0xe5e9f2)))
+        .append($Comp.literal('冷却 45 秒。重掷攻伤×0.85~1.20、攻速×0.85~1.15、移速×0.85~1.15、护甲-2~+3，持续 10 分钟（重复重掷刷新，死亡/摘下清除）；再抽一个 Bug。').withColor(0xe5e9f2)))
       .tooltip($Comp.literal('【§kBug§r§d】').withColor(0xff66ff)
         .append($Comp.literal('数据溢出：6 秒攻伤×1.5。空指针：6 秒攻伤×0.6。除零错误：下一次受伤=0。递归：冷却清零。内存泄漏：回 4 血，6 秒后自爆（4 格内其他生物 20 点普通伤害；自己 8 点，自己血≤8 则斩杀）。未定义行为：再连锁一个 Bug + 乱数池随机（受伤/回血、随机状态、随机音效、空气、随机食物）。').withColor(0xe5e9f2)))
       .tooltip($Comp.literal('【递归】 §k未定义').withColor(0xff66ff)
@@ -320,6 +323,7 @@
           var pl = ctx.entity()
           if (!pl) return
           try { pl.persistentData.putLong('naicNullPtrOn', 0) } catch (eOn) {}
+          try { pl.persistentData.putLong(ATTR_UNTIL, 0) } catch (eAu) {}
           // 脱下 = 先清掉这枚戒指临时给的 4 项属性修饰
           clearAttrMods(pl)
           // 再斩杀：特殊伤害类型 20000，免死挡不住（死了就不重复触发）

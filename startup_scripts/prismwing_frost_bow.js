@@ -90,6 +90,9 @@
   const CURVE_COLD = 28.0            // 每次曲线穿刺寒冷基础伤害
   const CURVE_RADIANT = 20.0         // 每次曲线穿刺光耀基础伤害
   const CURVE_MAX_ACTIVE = 6         // 全局同时活跃曲线光带上限
+  const OVERLOAD_CONE_BASE_RADIUS = 0.35 // 过载射线近距离基础判定半径（格）
+  const OVERLOAD_CONE_MAX_RADIUS = 3.0   // 过载射线最大锥形判定半径（格）
+  const OVERLOAD_CONE_FULL_DIST = 20.0   // 到达最大判定半径的距离（格）
   const SOUND_OVERLOAD = 'playSound(net.minecraft.world.entity.Entity,double,double,double,net.minecraft.sounds.SoundEvent,net.minecraft.sounds.SoundSource,float,float)'
   const POINT_DIST_SQR = 'distanceToSqr(net.minecraft.world.phys.Vec3)'
   const OVERLOAD_RELEASE_SOUND = $SoundEvent.createVariableRangeEvent($Identifier.parse('prismwing:frost_bow_overload_release'))
@@ -923,6 +926,46 @@
     } catch (eRec) { }
   }
 
+  function overloadConeRadiusAt(dist) {
+    if (dist <= 0) return OVERLOAD_CONE_BASE_RADIUS
+    if (dist >= OVERLOAD_CONE_FULL_DIST) return OVERLOAD_CONE_MAX_RADIUS
+    return OVERLOAD_CONE_BASE_RADIUS + (OVERLOAD_CONE_MAX_RADIUS - OVERLOAD_CONE_BASE_RADIUS) * (dist / OVERLOAD_CONE_FULL_DIST)
+  }
+
+  function matchOverloadConeHit(bb, eye, look, blockEnd, rayLen) {
+    var directOpt = bb.inflate(OVERLOAD_CONE_BASE_RADIUS).clip(eye, blockEnd)
+    if (directOpt.isPresent()) {
+      var directPos = directOpt.get()
+      return { hitPos: directPos, d2: directPos[POINT_DIST_SQR](eye), direct: true, perpDist: 0 }
+    }
+    var ex = eye.x()
+    var ey = eye.y()
+    var ez = eye.z()
+    var lx = look.x()
+    var ly = look.y()
+    var lz = look.z()
+    var cx = (bb.minX + bb.maxX) * 0.5
+    var cy = (bb.minY + bb.maxY) * 0.5
+    var cz = (bb.minZ + bb.maxZ) * 0.5
+    var tProj = (cx - ex) * lx + (cy - ey) * ly + (cz - ez) * lz
+    var tClamped = Math.max(0.0, Math.min(rayLen, tProj))
+    var rx = ex + lx * tClamped
+    var ry = ey + ly * tClamped
+    var rz = ez + lz * tClamped
+    var qx = Math.max(bb.minX, Math.min(rx, bb.maxX))
+    var qy = Math.max(bb.minY, Math.min(ry, bb.maxY))
+    var qz = Math.max(bb.minZ, Math.min(rz, bb.maxZ))
+    var tHit = (qx - ex) * lx + (qy - ey) * ly + (qz - ez) * lz
+    if (tHit < 0.0 || tHit > rayLen) return null
+    var dx = qx - (ex + lx * tHit)
+    var dy = qy - (ey + ly * tHit)
+    var dz = qz - (ez + lz * tHit)
+    var perpDist = Math.sqrt(dx * dx + dy * dy + dz * dz)
+    if (perpDist > overloadConeRadiusAt(tHit)) return null
+    var hitPos = new $Vec3(qx, qy, qz)
+    return { hitPos: hitPos, d2: hitPos[POINT_DIST_SQR](eye), direct: false, perpDist: perpDist }
+  }
+
   function fireT3Ray(cfg, player, level, stack, hand, useTicks, effectiveFullDraw) {
     var serverTick = getServerTick(level)
     var worldTick = getWorldTick(player)
@@ -965,8 +1008,8 @@
     var blockClip = isOverload ? null : level.clip(new $ClipContext(eye, maxEnd, $ClipBlock.COLLIDER, $ClipFluid.NONE, player))
     var blockEnd = (blockClip != null && blockClip.getType() !== $HitType.MISS) ? blockClip.getLocation() : maxEnd
 
-    // 搜索射线沿途可命中目标（生物与末地水晶）并按距离排序
-    var searchBox = new $AABB(eye, blockEnd).inflate(0.75)
+    // 搜索射线沿途可命中目标（生物与末地水晶）；过载采用随距离线性展开的锥形判定（0.35 -> 20m 处 3.0，此后保持 3.0）
+    var searchBox = new $AABB(eye, blockEnd).inflate(isOverload ? OVERLOAD_CONE_MAX_RADIUS + 1.0 : 0.75)
     var nearby = level.getEntitiesOfClass($LivingEntity, searchBox)
     var crystals = level.getEntitiesOfClass($EndCrystal, searchBox)
     var candidates = []
@@ -975,25 +1018,42 @@
     var hitOpt
     var hitPos
     var d2
+    var coneMatch
     for (i = 0; i < nearby.size(); i++) {
       cand = nearby.get(i)
       if (!canHitEntity(player, level, cand)) continue
-      hitOpt = cand.getBoundingBox().inflate(0.35).clip(eye, blockEnd)
-      if (!hitOpt.isPresent()) continue
-      hitPos = hitOpt.get()
-      d2 = hitPos[POINT_DIST_SQR](eye)
-      candidates.push({ entity: cand, hitPos: hitPos, d2: d2, isCrystal: false })
+      if (isOverload) {
+        coneMatch = matchOverloadConeHit(cand.getBoundingBox(), eye, look, blockEnd, cfg.maxRange)
+        if (coneMatch == null) continue
+        candidates.push({ entity: cand, hitPos: coneMatch.hitPos, d2: coneMatch.d2, direct: coneMatch.direct, perpDist: coneMatch.perpDist, isCrystal: false })
+      } else {
+        hitOpt = cand.getBoundingBox().inflate(0.35).clip(eye, blockEnd)
+        if (!hitOpt.isPresent()) continue
+        hitPos = hitOpt.get()
+        d2 = hitPos[POINT_DIST_SQR](eye)
+        candidates.push({ entity: cand, hitPos: hitPos, d2: d2, direct: true, perpDist: 0, isCrystal: false })
+      }
     }
     for (i = 0; i < crystals.size(); i++) {
       cand = crystals.get(i)
       if (cand == null || !cand.isAlive() || cand.isRemoved() || cand.level !== level) continue
-      hitOpt = cand.getBoundingBox().inflate(0.35).clip(eye, blockEnd)
-      if (!hitOpt.isPresent()) continue
-      hitPos = hitOpt.get()
-      d2 = hitPos[POINT_DIST_SQR](eye)
-      candidates.push({ entity: cand, hitPos: hitPos, d2: d2, isCrystal: true })
+      if (isOverload) {
+        coneMatch = matchOverloadConeHit(cand.getBoundingBox(), eye, look, blockEnd, cfg.maxRange)
+        if (coneMatch == null) continue
+        candidates.push({ entity: cand, hitPos: coneMatch.hitPos, d2: coneMatch.d2, direct: coneMatch.direct, perpDist: coneMatch.perpDist, isCrystal: true })
+      } else {
+        hitOpt = cand.getBoundingBox().inflate(0.35).clip(eye, blockEnd)
+        if (!hitOpt.isPresent()) continue
+        hitPos = hitOpt.get()
+        d2 = hitPos[POINT_DIST_SQR](eye)
+        candidates.push({ entity: cand, hitPos: hitPos, d2: d2, direct: true, perpDist: 0, isCrystal: true })
+      }
     }
-    candidates.sort(function (a, b) { return a.d2 - b.d2 })
+    candidates.sort(function (a, b) {
+      if (a.direct !== b.direct) return a.direct ? -1 : 1
+      if (a.d2 !== b.d2) return a.d2 - b.d2
+      return a.perpDist - b.perpDist
+    })
 
     var hits = []
     var j

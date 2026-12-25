@@ -9,7 +9,7 @@
     {
       key: 'portent_die',
       item: 'tt:portent_die',
-      chance: 0.07,
+      chance: 0.00875, // 原 0.07 的 1/8
       tables: [
         'minecraft:chests/simple_dungeon',
         'minecraft:chests/desert_pyramid',
@@ -21,7 +21,7 @@
     {
       key: 'concentration_amulet',
       item: 'tt:concentration_amulet',
-      chance: 0.05,
+      chance: 0.00625, // 原 0.05 的 1/8
       tables: [
         'minecraft:chests/stronghold_library',
         'minecraft:chests/woodland_mansion',
@@ -35,7 +35,7 @@
     {
       key: 'wild_magic_ring',
       item: 'tt:wild_magic_ring',
-      chance: 0.05,
+      chance: 0.00625, // 原 0.05 的 1/8
       tables: [
         'minecraft:chests/ruined_portal',
         'minecraft:chests/nether_bridge',
@@ -48,7 +48,7 @@
     {
       key: 'vicious_mockery_plume',
       item: 'tt:vicious_mockery_plume',
-      chance: 0.08,
+      chance: 0.01, // 原 0.08 的 1/8
       tables: [
         'minecraft:chests/pillager_outpost',
         'minecraft:chests/woodland_mansion',
@@ -60,7 +60,7 @@
     {
       key: 'immovable_buckle',
       item: 'tt:immovable_buckle',
-      chance: 0.07,
+      chance: 0.00875, // 原 0.07 的 1/8
       tables: [
         'minecraft:chests/abandoned_mineshaft',
         'minecraft:chests/jungle_temple',
@@ -72,7 +72,7 @@
     {
       key: 'gilded_treasure_bangle',
       item: 'tt:gilded_treasure_bangle',
-      chance: 0.06,
+      chance: 0.0075, // 原 0.06 的 1/8
       tables: [
         'minecraft:chests/buried_treasure',
         'minecraft:chests/shipwreck_treasure',

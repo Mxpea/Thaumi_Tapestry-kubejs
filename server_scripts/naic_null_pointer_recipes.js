@@ -63,11 +63,11 @@
     event.shaped('naic:pointer', [
       ' Q ',
       'QDQ',
-      ' P '
+      ' N '
     ], {
       Q: 'minecraft:quartz_block',
       D: 'minecraft:dragon_breath',
-      P: 'minecraft:purpur_block'
+      N: 'enderscape:nebulite'
     }).id('naic:pointer')
   })
 
