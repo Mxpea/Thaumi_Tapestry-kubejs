@@ -118,6 +118,10 @@
   const MISA_B_WITHER_LINGER = 40  // 离开雾后剩余凋零最多再跳 2 秒
   const MISA_B_SLOW_EVERY = 10
   const MISA_B_SLOW_DUR = 30       // 缓慢 I 每次刷新 1.5 秒，离开雾后自然到期
+  const MAW_B_DAMAGE_MULT = 16     // 独头弹基础直伤 = 原版单颗配置 ×16（0.7→11.2，弹速 3 下约 34）
+  const MAW_B_MARK_TICKS = 30      // 深渊印记时长 12→30 tick（1.5 秒，略延长）
+  const MAW_B_MARK_STACKS = 4      // 每次命中直接 +4 层
+  const MAW_B_SHOT_CD = 20         // 射击间隔 20 tick（1 秒）< 印记 30 tick，停火到点才炸
 
   let SOUL_FUSED_TYPE = null, SHOTGUN_PELLET_TYPE = null
 
@@ -144,6 +148,9 @@
   const PERIL_ADR_SPEED = new Map() // uuid -> 当前已加移速比例（仅3层+）
   const MAW_RELOAD_UNTIL = new Map()
   const MAW_WATCH = new Map()       // entity uuid -> clock (直到何时允许把印记钳到上限)
+  const MAW_B_FIRST = new Map()     // player uuid -> clock：这一轮的第一枚独头弹
+  const MAW_B_HIT = new Map()       // entity uuid -> clock：独头弹命中后等待原版 addEffect 的窗口
+  const MAW_B_CD = new Map()        // player uuid -> clock：把这一发的冷却定为 20 tick
   const SPITE_LAST_PELLET = new Map()
   const MAW_LAST_PELLET = new Map()   // player uuid -> clock（每轮只补一次弹丸）
   const MISA_B_CD = new Map()       // player uuid -> clock：半自动冷却挂到枪上的时刻
@@ -557,6 +564,17 @@
     try { p.getCooldowns().addCooldown(stack, MISA_B_CD_TICKS) } catch (eMcd) {}
   }
 
+  // 巨口 B · 独头弹：原版每次射击会挂 25 tick（Marksman 45 tick）冷却。
+  // B 的印记只有 30 tick，下一 tick 把冷却改成 20 tick，保证下一发总能赶在引爆前续层。
+  function tickMawB(p, key) {
+    var due = MAW_B_CD.get(key)
+    if (due === undefined || clock < due) return
+    MAW_B_CD.delete(key)
+    var stack = p.mainHandItem
+    if (heldId(stack) !== GUN_MAW) return
+    try { p.getCooldowns().addCooldown(stack, MAW_B_SHOT_CD) } catch (eMcd2) {}
+  }
+
   // 命中/落点：同一点附近 2 格内的旧雾合并并续到 8 秒，避免连射堆出一堆重叠雾团。
   function addMisaFog(level, owner, x, y, z) {
     try {
@@ -843,6 +861,13 @@
         if (num(mbTag.getDoubleOr('shot', 0.0), 0) > 0) MISA_B_CD.set(key, clock + 1)
       }
 
+      // 巨口 B · 独头弹：只在这一发真的开火（shot>0）时安排下一 tick 校准冷却。
+      // 换弹（shot<=0）保持原版 12 发弹仓与 8 血代价，不享受 A 面的换弹减半。
+      if (id === GUN_MAW && bagB(p, RING_MAW)) {
+        var mawBTag = readTag(stack)
+        if (num(mawBTag.getDoubleOr('shot', 0.0), 0) > 0) MAW_B_CD.set(key, clock + 1)
+      }
+
       if (id === GUN_MAW && worn(p, RING_MAW)) {
         var mtag = readTag(stack)
         var ms = num(mtag.getDoubleOr('shot', 0.0), 0)
@@ -980,6 +1005,35 @@
     } catch (e) {}
   })
 
+  // 巨口 B · 独头弹：原版一次会生 5+1 颗 VoidPellet。这里只放行每轮第一颗（改成高伤、零散布的独头弹），
+  // 其余在 EntityJoinLevel 阶段用 event.cancel() 取消，避免它们也叠印记或造成伤害。
+  // event.cancel()/EventExit 必须在 try/catch 之外调用。
+  EntityEvents.spawned(event => {
+    var cancelSpawn = false
+    try {
+      if (ensureMod()) {
+        var bE = event.entity
+        if (bE instanceof $VoidPellet) {
+          var bOwner = bE.getOwner()
+          if (bOwner instanceof $Player) {
+            var bKey = String(bOwner.uuid)
+            if (bagB(bOwner, RING_MAW) && heldId(bOwner.mainHandItem) === GUN_MAW) {
+              if (MAW_B_FIRST.get(bKey) === clock) {
+                cancelSpawn = true
+              } else {
+                MAW_B_FIRST.set(bKey, clock)
+                bE.setBaseDamage(num($Config.ELDRITCHMAW.get(), 0.7) * MAW_B_DAMAGE_MULT)
+                var bLook = bOwner.getLookAngle()
+                bE.shoot(bLook.x, bLook.y, bLook.z, 3.0, 0.0)
+              }
+            }
+          }
+        }
+      }
+    } catch (eBv) {}
+    if (cancelSpawn) event.cancel()
+  })
+
   // =========================================================================
   // 事件：受伤前（增伤 / 自射保命 / 换弹代价 / 印记观测）
   // =========================================================================
@@ -1012,8 +1066,13 @@
       // 这样下面的 MobEffectEvent.Applicable 才能把无上限的印记钳到 10 层。
       if (de instanceof $VoidPellet) {
         var mwOwner = de.getOwner()
-        if (mwOwner instanceof $Player && worn(mwOwner, RING_MAW) && victim !== mwOwner) {
-          MAW_WATCH.set(String(victim.uuid), clock + 80)
+        if (mwOwner instanceof $Player && victim !== mwOwner) {
+          if (worn(mwOwner, RING_MAW)) {
+            MAW_WATCH.set(String(victim.uuid), clock + 80)
+          } else if (bagB(mwOwner, RING_MAW) && heldId(mwOwner.mainHandItem) === GUN_MAW) {
+            // 巨口 B：这一枚独头弹命中后，原版会紧接着 addEffect(深渊印记)；在 Applicable 里改写成 +4 层。
+            MAW_B_HIT.set(String(victim.uuid), clock + 5)
+          }
         }
       }
 
@@ -1095,8 +1154,12 @@
 
       if (de instanceof $VoidPellet) {
         var vOwner = de.getOwner()
-        if (vOwner instanceof $Player && worn(vOwner, RING_MAW) && victim !== vOwner) {
-          MAW_WATCH.set(key, clock + 80)
+        if (vOwner instanceof $Player && victim !== vOwner) {
+          if (worn(vOwner, RING_MAW)) {
+            MAW_WATCH.set(key, clock + 80)
+          } else if (bagB(vOwner, RING_MAW) && heldId(vOwner.mainHandItem) === GUN_MAW) {
+            MAW_B_HIT.set(key, clock + 5)
+          }
         }
       }
 
@@ -1125,6 +1188,7 @@
         try { tickHeresyB(p, key) } catch (eHB) {}
         if (clock % 10 === 0) try { tickMisanthropy(p, key) } catch (eM) {}
         try { tickMisanthropyB(p, key) } catch (eMB) {}
+        try { tickMawB(p, key) } catch (eMawB) {}
         if (clock % 5 === 0) try { tickPerilAdrenaline(p, key) } catch (ePA2) {}
         try {
           var pu = PERIL_HEAL_UNTIL.get(key)
@@ -1197,9 +1261,26 @@
       var inst = event.getEffectInstance()
       if (inst == null) return
       if (!inst.getEffect().equals(ABYSS_MARK)) return
-      if (inst.getAmplifier() <= MAW_MARK_MAX) return
       var ent = event.getEntity()
       var key = String(ent.uuid)
+
+      // 巨口 B · 独头弹：原版这次 addEffect 只打算 +1 层，命中窗口内改成当前层数 +4，并把时长延长到 30 tick。
+      var bUntil = MAW_B_HIT.get(key)
+      if (bUntil !== undefined && clock < bUntil) {
+        MAW_B_HIT.delete(key)
+        var cur = ent.getEffect(ABYSS_MARK)
+        var curAmp = cur != null ? cur.getAmplifier() : -1
+        var nextAmp = Math.min(MAW_MARK_MAX, curAmp + MAW_B_MARK_STACKS)
+        var nextDur = Math.max(inst.getDuration(), MAW_B_MARK_TICKS)
+        event.setResult($ApplicableResult.DO_NOT_APPLY)
+        mawBusy = true
+        try {
+          ent.addEffect(new $MobEffectInstance(ABYSS_MARK, nextDur, nextAmp, inst.isAmbient(), inst.isVisible()))
+        } finally { mawBusy = false }
+        return
+      }
+
+      if (inst.getAmplifier() <= MAW_MARK_MAX) return
       var watch = MAW_WATCH.get(key)
       if (watch === undefined || clock >= watch) return
       event.setResult($ApplicableResult.DO_NOT_APPLY)
@@ -1236,6 +1317,9 @@
       PERIL_B_GUARD.delete(key)
       PERIL_B_MSG.delete(key)
       MAW_RELOAD_UNTIL.delete(key)
+      MAW_B_FIRST.delete(key)
+      MAW_B_HIT.delete(key)
+      MAW_B_CD.delete(key)
       SPITE_LAST_PELLET.delete(key)
       MAW_LAST_PELLET.delete(key)
       SELF_BURN_NEXT.delete(key)
@@ -1261,6 +1345,9 @@
     PERIL_B_MSG.clear()
     MAW_RELOAD_UNTIL.clear()
     MAW_WATCH.clear()
+    MAW_B_FIRST.clear()
+    MAW_B_HIT.clear()
+    MAW_B_CD.clear()
     SPITE_LAST_PELLET.clear()
     MAW_LAST_PELLET.clear()
     BURN_STACKS.clear()
