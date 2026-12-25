@@ -147,7 +147,7 @@
       overlay(p, '第一钉入肉。 1/3', 0xff8f8f)
     } else if (n === 2) {
       pd.putLong(K_BLEED_AT, now + 100)
-      try { p.addEffect(new $MobEffectInstance($MobEffects.BLINDNESS, 40, 0, true, false, false)) } catch (eBl) {}
+      try { p.addEffect(new $MobEffectInstance($MobEffects.BLINDNESS, 200, 0, true, false, false)) } catch (eBl) {}
       overlay(p, '第二钉入眼。 2/3', 0xff8f8f)
     } else if (n === 3) {
       pd.putLong(K_DEATH_AT, now + 900)
