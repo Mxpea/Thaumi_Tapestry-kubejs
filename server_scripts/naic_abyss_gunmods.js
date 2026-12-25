@@ -18,6 +18,7 @@
   const $Attributes = Java.loadClass('net.minecraft.world.entity.ai.attributes.Attributes')
   const $AttrMod = Java.loadClass('net.minecraft.world.entity.ai.attributes.AttributeModifier')
   const $Op = Java.loadClass('net.minecraft.world.entity.ai.attributes.AttributeModifier$Operation')
+  const $Pose = Java.loadClass('net.minecraft.world.entity.Pose')
 
   // 这些 mod 类不能在 server_scripts 顶层 Java.loadClass：这时数据组件尚未绑定，
   // MCreator 实体类的静态初始化会抛 "Components not bound yet"。等到第一次运行时事件再加载。
@@ -258,6 +259,7 @@
     if (until !== undefined) {
       if (clock < until) {
         try { p.setShiftKeyDown(false) } catch (eS) {}
+        try { p.setPose($Pose.STANDING) } catch (eP) {}
         heresyExposeMod(p, -0.20)
       } else {
         HERESY_EXPOSE.delete(key)
@@ -276,6 +278,20 @@
       }
     }
   }
+
+  // isCrouching 看的是 Pose，不是 shift 字段；ServerEvents.tick 里设了也可能被当 tick 的玩家更新覆盖。
+  // 在 PlayerEvents.tick（玩家 tick 之后）再强制一次站姿和 shift=false，覆盖整段 10 秒暴露。
+  PlayerEvents.tick(event => {
+    try {
+      var pe = event.player
+      if (pe == null) return
+      var pu = HERESY_EXPOSE.get(String(pe.uuid))
+      if (pu !== undefined && clock < pu) {
+        try { pe.setShiftKeyDown(false) } catch (eS1) {}
+        try { pe.setPose($Pose.STANDING) } catch (eP1) {}
+      }
+    } catch (e) {}
+  })
 
   function adjustHeresyArrow(e, owner, ctx) {
     var look = owner.getLookAngle()
