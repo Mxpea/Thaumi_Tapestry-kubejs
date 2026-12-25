@@ -289,12 +289,30 @@
     } catch (e) {}
   })
 
+  // 区块卸载前先清掉万花信筒的临时灯光，避免 light 方块随区块存档永久留下。
+  var $ChunkUnload = Java.loadClass('net.neoforged.neoforge.event.level.ChunkEvent$Unload')
+  NativeEvents.onEvent($ChunkUnload, function (event) {
+    try {
+      var ch = event.getChunk(), cp = ch.getPos(), cx = cp.x, cz = cp.z, lvl = event.getLevel()
+      for (var ui = LIGHTS.length - 1; ui >= 0; ui--) {
+        var ul = LIGHTS[ui]
+        if (ul.level !== lvl) continue
+        if ((ul.pos.getX() >> 4) !== cx || (ul.pos.getZ() >> 4) !== cz) continue
+        try { if (ul.level.getBlockState(ul.pos).is($Blocks.LIGHT)) ul.level.setBlock(ul.pos, $Blocks.AIR.defaultBlockState(), 3) } catch (eUl) {}
+        LIGHTS.splice(ui, 1)
+      }
+    } catch (e) {}
+  })
+
   ServerEvents.tick(event => {
     clock = (clock + 1) % 2147483647
     // 熄灭照明并在 60 tick 后移除；爆炸/方块替换不会恢复（简单实现）
     for (var li = LIGHTS.length - 1; li >= 0; li--) {
       var lit = LIGHTS[li]
       if (clock < lit.due) continue
+      var litLoaded = false
+      try { litLoaded = lit.level.hasChunkAt(lit.pos) } catch (eLc) {}
+      if (!litLoaded) { LIGHTS.splice(li, 1); continue }
       try {
         if (lit.level.getBlockState(lit.pos).is($Blocks.LIGHT)) lit.level.setBlock(lit.pos, $Blocks.AIR.defaultBlockState(), 3)
       } catch (eL) {}
@@ -311,6 +329,9 @@
       try {
         var lx = Math.floor(tr.x), ly = Math.floor(tr.y) + 1, lz = Math.floor(tr.z)
         var lpos = new $BlockPos(lx, ly, lz)
+        var trLoaded = false
+        try { trLoaded = tr.level.hasChunkAt(lpos) } catch (eThc) {}
+        if (!trLoaded) continue
         if (tr.level.getBlockState(lpos).isAir()) {
           tr.level.setBlock(lpos, $Blocks.LIGHT.defaultBlockState(), 3)
           LIGHTS.push({ level: tr.level, pos: lpos, due: clock + 60 })
