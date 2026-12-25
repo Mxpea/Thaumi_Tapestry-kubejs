@@ -32,6 +32,7 @@
   const PENDING = new Map() // uuid -> { tick, main, extras, cd }
   const SLOW_UNTIL = new Map()
   const LAST_MARK = new Map()
+  const VOLLEY_UNTIL = new Map() // 玩家 uuid -> clock：这轮万花弹体命中期间不读受伤无敌帧
   const LIGHTS = []
   let clock = 0
   let wxBusy = false
@@ -111,6 +112,7 @@
       } catch (eInv) {}
       var key = String(p.uuid)
       PENDING.set(key, { tick: clock, main: main, extras: extras, cd: Math.max(FLARES[main].cd + extras.length * COOLDOWN_PER_KIND, 100) })
+      VOLLEY_UNTIL.set(key, clock + 60)
       SLOW_UNTIL.set(key, clock + SLOW_TICKS)
     } catch (e) { try { console.warn('[naic][wanhua] rightClicked failed: ' + e) } catch (eL) {} }
   })
@@ -171,6 +173,9 @@
       var owner = direct.getOwner()
       if (!(owner instanceof $Player) || !worn(owner)) return
       var key = String(owner.uuid)
+      // 万花粉弹命中的一轮里，每一发命中后把目标的受伤无敌时间清零，下一发可继续结算。
+      // 只对当前这一轮万花弹体生效（VOLLEY_UNTIL），不影响其它来源。
+      try { if (clock < (VOLLEY_UNTIL.get(key) || 0)) event.entity.invulnerableTime = 0 } catch (eIframe) {}
       if (LAST_MARK.get(key) === clock) return
       LAST_MARK.set(key, clock)
       markHostiles(owner, direct)
@@ -215,6 +220,6 @@
   PlayerEvents.loggedOut(event => { try { PENDING.delete(String(event.player.uuid)); SLOW_UNTIL.delete(String(event.player.uuid)); } catch (e) {} })
   ServerEvents.unloaded(event => {
     for (var li = 0; li < LIGHTS.length; li++) { try { var lit = LIGHTS[li]; if (lit.level.getBlockState(lit.pos).is($Blocks.LIGHT)) lit.level.setBlock(lit.pos, $Blocks.AIR.defaultBlockState(), 3) } catch (e) {} }
-    LIGHTS.length = 0; PENDING.clear(); SLOW_UNTIL.clear(); LAST_MARK.clear()
+    LIGHTS.length = 0; PENDING.clear(); SLOW_UNTIL.clear(); LAST_MARK.clear(); VOLLEY_UNTIL.clear()
   })
 })()
