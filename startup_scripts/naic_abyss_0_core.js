@@ -1,6 +1,6 @@
 // naic_abyss_core.js — 深暗虚空 · 通用 charm 线（Ⅰ–Ⅳ）共用逻辑
 // 目标：Minecraft 26.1.2 / KubeCurios 1.4.1
-// Ⅰ 窥渊之眼 → Ⅱ 蚀骨念珠 → Ⅲ 殉道者披袍 → Ⅳ 叛教者圣痕
+// Ⅰ 窥渊之眼 → Ⅱ 蚀骨骨铃 → Ⅲ 殉道者披袍 → Ⅳ 叛教者圣痕
 // 升阶累积：Ⅱ 继承Ⅰ，Ⅲ 继承Ⅰ+Ⅱ，Ⅳ 继承Ⅰ+Ⅱ+Ⅲ。
 (function () {
   const $Player = Java.loadClass('net.minecraft.world.entity.player.Player')
@@ -267,7 +267,7 @@
         if (p == null) return
         var dmg = ctx.damage()
         if (!(dmg > 0)) return
-        // 用户改：蚀骨念珠从“击杀叠层”改为“攻击命中叠层”。
+        // 用户改：蚀骨骨铃从“击杀叠层”改为“攻击命中叠层”。
         if (tier >= 2) {
           var now = nowTicks(p)
           var b = boneOf(p, now)

@@ -1,5 +1,5 @@
 // naic_abyss_9_items.js — 深暗虚空 · 通用 charm 线物品注册
-// Ⅰ 窥渊之眼 → Ⅱ 蚀骨念珠 → Ⅲ 殉道者披袍 → Ⅳ 叛教者圣痕
+// Ⅰ 窥渊之眼 → Ⅱ 蚀骨骨铃 → Ⅲ 殉道者披袍 → Ⅳ 叛教者圣痕
 (function () {
   const $Comp = Java.loadClass('net.minecraft.network.chat.Component')
   const $DC = Java.loadClass('net.minecraft.core.component.DataComponents')
@@ -50,12 +50,12 @@
 
     var b2 = event.create('naic:abyss_boneprayer', 'kubecurios:curio')
       .slot('charm')
-      .displayName('蚀骨念珠')
+      .displayName('蚀骨骨铃')
       .texture('naic:item/abyss_boneprayer')
       .component($DC.RARITY, $Rarity.RARE)
       .hideAttribute()
-      .tooltip(t('骨头会在夜里记住你杀过谁。', COL.lore))
-      .holdTooltip('shift', t('蚀骨念珠 · 效果', COL.light),
+      .tooltip(t('它不超度亡魂。每响一声，它只替你数——自己还剩几分像人。', COL.lore))
+      .holdTooltip('shift', t('蚀骨骨铃 · 效果', COL.light),
         t('【继承】保留窥渊之眼的全部效果。', COL.lore),
         t('【蚀骨】每次攻击命中叠 1 层（最多 5 层、8 秒）：每层伤害 +3%；受伤 −1 层。', COL.bone),
         t('深暗虚空 / 深坑全额；其他维度数值减半。升阶保留此阶全部效果。', COL.lore))
@@ -71,7 +71,7 @@
       .hideAttribute()
       .tooltip(t('疼不是代价，疼是祷词。', COL.lore))
       .holdTooltip('shift', t('殉道者披袍 · 效果', COL.light),
-        t('【继承】保留蚀骨念珠的全部效果（含窥渊之眼）。', COL.lore),
+        t('【继承】保留蚀骨骨铃的全部效果（含窥渊之眼）。', COL.lore),
         t('【殉道】每次被生物打伤叠 1 层（最多 5 层、10 秒）：每层伤害 +5%、受到治疗 −6%。', COL.martyr),
         t('【披袍】被察觉范围 −30%（约 −3 格）；只算这一阶，不继承。', COL.gold),
         t('深暗虚空 / 深坑全额；其他维度数值减半。升阶保留此阶全部效果。', COL.lore))

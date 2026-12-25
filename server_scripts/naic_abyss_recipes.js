@@ -9,7 +9,7 @@
       'the_deep_void:grim_shard', 'the_deep_void:grim_shard', 'the_deep_void:grim_shard'
     ]).id('naic:abyss_gaze')
 
-    // Ⅱ 蚀骨念珠：Boss 前的洞穴高阶晶矿线
+    // Ⅱ 蚀骨骨铃：Boss 前的洞穴高阶晶矿线
     event.shapeless('naic:abyss_boneprayer', [
       'naic:abyss_gaze',
       'the_deep_void:grim_gem', 'the_deep_void:grim_gem', 'the_deep_void:grim_gem',
