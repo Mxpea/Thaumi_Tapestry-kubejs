@@ -13,6 +13,9 @@
   const $Operation = Java.loadClass('net.minecraft.world.entity.ai.attributes.AttributeModifier$Operation')
   const $EquipmentSlot = Java.loadClass('net.minecraft.world.entity.EquipmentSlot')
   const $BlockPos = Java.loadClass('net.minecraft.core.BlockPos')
+  const $BlockHitResult = Java.loadClass('net.minecraft.world.phys.BlockHitResult')
+  const $AABB = Java.loadClass('net.minecraft.world.phys.AABB')
+  const $ProjectileImpactEvent = Java.loadClass('net.neoforged.neoforge.event.entity.ProjectileImpactEvent')
   const $Blocks = Java.loadClass('net.minecraft.world.level.block.Blocks')
 
   const RING = 'naic:wanhua_xintong'
@@ -208,6 +211,36 @@
       var sk = sourceKeyOf(src)
       var ownBlast = causedBy === victim || sk.indexOf('explosion') >= 0 || sk === 'minecraft:on_fire' || sk === 'minecraft:in_fire'
       if (ownProjectile || ownBlast) event.setDamage(0)
+    } catch (e) {}
+  })
+
+  // 落地照明：ProjectileImpactEvent 才是弹体撞方块的补充点；命中实体仍由 afterHurt 处理。
+  NativeEvents.onEvent($ProjectileImpactEvent, function (event) {
+    try {
+      var proj = event.getProjectile(); if (proj == null) return
+      if (!typeId(proj).endsWith('_flare_shot')) return
+      var owner = proj.getOwner()
+      if (!(owner instanceof $Player) || !worn(owner)) return
+      var ray = event.getRayTraceResult()
+      if (!(ray instanceof $BlockHitResult)) return
+      var level = proj.level
+      var bp = ray.getBlockPos()
+      var lp = new $BlockPos(bp.getX() + ray.getDirection().getStepX(), bp.getY() + ray.getDirection().getStepY(), bp.getZ() + ray.getDirection().getStepZ())
+      var lightState = level.getBlockState(lp)
+      if (lightState.isAir()) {
+        level.setBlock(lp, $Blocks.LIGHT.defaultBlockState(), 3)
+        LIGHTS.push({ level: level, pos: lp, due: clock + 60 })
+      }
+      var deep = false
+      try { deep = String(level.dimension.getNamespace()) === 'the_deep_void' } catch (eDp) {}
+      var rad = deep ? 16.0 : 12.0
+      var dur = deep ? 240 : 160
+      var cx = lp.getX(), cy = lp.getY(), cz = lp.getZ()
+      var list = level.getEntities(proj, new $AABB(cx - rad, cy - rad, cz - rad, cx + rad, cy + rad, cz + rad), t => t instanceof $Enemy && t.isAlive())
+      for (var i = 0; i < list.size(); i++) {
+        try { list.get(i).addEffect(new $MobEffectInstance($MobEffects.GLOWING, dur, 0, true, false, true)) } catch (eAdd2) {}
+      }
+      try { console.info('[naic][wanhua] landed light at ' + cx + ',' + cy + ',' + cz + ' marked=' + list.size()) } catch (eLog) {}
     } catch (e) {}
   })
 
