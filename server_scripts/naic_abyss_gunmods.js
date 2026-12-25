@@ -114,10 +114,29 @@
   const BURN_STACKS = new Map()     // entity uuid -> { stacks, expireAt }
   const BURN_PENDING = new Map()    // entity uuid -> { target, n }
   const SELF_BURN_NEXT = new Map()  // player uuid -> clock
+  const PERIL_B_GUARD = new Map() // uuid -> true：B面一次性护身，下一枪出手时清除
+  const PERIL_B_MSG = new Map()
 
   // 枪械零件袋（hands）：按当前主手自动视为装备那把枪的专属 ring。Ⅴ 不再兼管六环。
+  function bagMode(p) {
+    try { return p.persistentData.getInt('naicGunBagSide').orElse(0) } catch (eBm) { return 0 }
+  }
+  function bagB(p, itemId) {
+    try {
+      if (bagMode(p) !== 1 || CuriosUtils.findEquipped(p, 'naic:gun_parts_bag').isEmpty()) return false
+      var held = heldId(p.mainHandItem)
+      if (held === GUN_APOS) return itemId === RING_APOS
+      if (held === GUN_HERESY) return itemId === RING_HERESY
+      if (held === GUN_MISA) return itemId === RING_MISA
+      if (held === GUN_PERIL) return itemId === RING_PERIL
+      if (held === GUN_MAW) return itemId === RING_MAW
+      if (held === GUN_SPITE) return itemId === RING_SPITE
+    } catch (eBb) {}
+    return false
+  }
   function wornByGunBag(p, itemId) {
     try {
+      if (bagMode(p) !== 0) return false
       if (CuriosUtils.findEquipped(p, 'naic:gun_parts_bag').isEmpty()) return false
       var held = heldId(p.mainHandItem)
       if (held === GUN_APOS) return itemId === RING_APOS
@@ -369,6 +388,20 @@
     BURN_PENDING.clear()
   }
 
+  function perilGuardSet(p, on) {
+    try {
+      var ms = p.getAttribute($Attributes.MOVEMENT_SPEED)
+      if (ms != null) ms.addOrUpdateTransientModifier(new $AttrMod($Identifier.parse('naic:peril_b_speed'), on ? 0.20 : 0.0, $Op.ADD_MULTIPLIED_BASE))
+      var kb = p.getAttribute($Attributes.KNOCKBACK_RESISTANCE)
+      if (kb != null) kb.addOrUpdateTransientModifier(new $AttrMod($Identifier.parse('naic:peril_b_kb'), on ? 1.0 : 0.0, $Op.ADDITION))
+    } catch (eG) {}
+  }
+  function clearPerilGuard(p, key) {
+    if (!PERIL_B_GUARD.has(key)) return
+    PERIL_B_GUARD.delete(key)
+    perilGuardSet(p, false)
+  }
+
   function perilAdrenalineOf(p) {
     try {
       if (heldId(p.mainHandItem) !== GUN_PERIL) return 0
@@ -489,6 +522,16 @@
       if (stack == null || stack.isEmpty()) return
       var id = heldId(stack)
       var key = String(p.uuid)
+      var anyGun = (id === GUN_APOS || id === GUN_HERESY || id === GUN_MISA || id === GUN_PERIL || id === GUN_MAW || id === GUN_SPITE)
+      if (anyGun && PERIL_B_GUARD.has(key)) clearPerilGuard(p, key)
+
+      // 危难B：倒置轮盘，自射率按当前肾上腺素 1/2,1/3,1/4,1/5,1/6 递减；原版仍负责 roll。
+      if (id === GUN_PERIL && bagB(p, RING_PERIL)) {
+        var btag = readTag(stack)
+        var badr = Math.floor(num(btag.getDoubleOr('adrenaline', 0.0), 0))
+        btag.putDouble('selfShot', Math.min(6, 2 + badr))
+        writeTag(stack, btag)
+      }
 
       if (id === GUN_APOS && worn(p, RING_APOS)) {
         var tag = readTag(stack)
@@ -628,6 +671,9 @@
       var de = directOf(event.source)
       var dmg = num(event.getDamage(), 0)
 
+      // 危难B护身：下一次开火前，减伤 30%（任何来源的受伤）。
+      if (victim instanceof $Player && PERIL_B_GUARD.has(String(victim.uuid))) { dmg = dmg * 0.70; event.setDamage(dmg) }
+
       // 危难自持（重做）：肾上腺素 1–4 层每层使危难枪子弹伤害 +10%，到 5 层总加成改为 +66.6%。
       if (de != null && (de instanceof $PerilBullet || de instanceof $PerilBulletNoCooldown)) {
         var adrAtk = null
@@ -673,6 +719,11 @@
           if (adrNow < 3) {
             var hp = victim.getHealth()
             if (dmg >= hp) event.setDamage(Math.max(0, hp - 1))
+            // 仅 B 面：前两发自射不致命，并给一层持续到下一枪出手的护身。
+            if (bagB(victim, RING_PERIL)) {
+              PERIL_B_GUARD.set(key, true)
+              perilGuardSet(victim, true)
+            }
           }
           PERIL_HEAL_UNTIL.set(key, clock + HEAL_BLOCK_PERIL)
         }
@@ -846,6 +897,8 @@
       }
       PERIL_HEAL_UNTIL.delete(key)
       PERIL_ADR_SPEED.delete(key)
+      PERIL_B_GUARD.delete(key)
+      PERIL_B_MSG.delete(key)
       MAW_RELOAD_UNTIL.delete(key)
       SPITE_LAST_PELLET.delete(key)
       MAW_LAST_PELLET.delete(key)
@@ -862,6 +915,8 @@
     HERESY_WARN.clear()
     PERIL_HEAL_UNTIL.clear()
     PERIL_ADR_SPEED.clear()
+    PERIL_B_GUARD.clear()
+    PERIL_B_MSG.clear()
     MAW_RELOAD_UNTIL.clear()
     MAW_WATCH.clear()
     SPITE_LAST_PELLET.clear()

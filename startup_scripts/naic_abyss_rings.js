@@ -108,10 +108,13 @@
       .texture('naic:item/gun_parts_bag')
       .component($DC.RARITY, $Rarity.EPIC)
       .hideAttribute()
+      .activeSkillCooldown(1)
+      .script('naic:gun_parts_bag')
       .tooltip(t('六件枪械零件收进一只袋子。', COL.lore))
       .holdTooltip('shift', t('枪械零件袋 · 效果', COL.light),
         t('【集成】按当前主手自动启用对应枪的专属改件；终铸只适配叛教者，其他枪同理。', COL.body),
-        t('【独立】Ⅴ「叛教者罪刃」不再兼管六环；万花信筒仍在 belt 槽独立生效。', COL.lore))
+        t('【独立】Ⅴ「叛教者罪刃」不再兼管六环；万花信筒仍在 belt 槽独立生效。', COL.lore),
+        t('【切换】按 V 在 A「普适化改造」/ B「实验化改件」之间翻面；同一时间只启用一面。', COL.light))
 
 // Ⅴ · 叛教者罪刃（charm；三枚钉）
     var b5 = event.create('naic:apostate_sinblade', 'kubecurios:curio')
@@ -167,4 +170,19 @@
   } else {
     try { console.warn('[naic][sinblade] core definition missing; V active script not bound') } catch (eW) {}
   }
+  try {
+    CurioScripts.define('naic:gun_parts_bag', {
+      onActivate: function (ctx) {
+        try {
+          var p = ctx.entity(); if (p == null) return
+          var pd = p.persistentData
+          var cur = pd.getInt('naicGunBagSide').orElse(0)
+          var next = cur === 0 ? 1 : 0
+          pd.putInt('naicGunBagSide', next)
+          p.sendOverlayMessage(t(next === 1 ? '枪械零件袋：实验化改件（B面）' : '枪械零件袋：普适化改造（A面）', next === 1 ? COL.gold : COL.light))
+        } catch (eBagAct) {}
+      }
+    })
+  } catch (eBagDef) {}
+
 })()
