@@ -39,19 +39,19 @@
       'naic:abyss_ring_peril', 'naic:abyss_ring_maw', 'naic:abyss_ring_spite'
     ]).id('naic:gun_parts_bag')
 
-    // Ⅴ「叛教者罪刃」——注魔祭坛「三钉刑」：中心Ⅳ圣痕，16 个基座（6 ring + 终局材）。
+    // Ⅴ「叛教者罪刃」——注魔祭坛「三钉刑」：中心Ⅳ圣痕，16 个基座（六种首领证物各1 + 终局材）。不再消耗六环。
     // 源质各 100：感官/工具/移动对应三钉，死亡/监禁/虚空作受刑；不稳定度 12（占位）。
     try {
       event.recipes.thaumaturge.infusion(
         'naic:apostate_sinblade',
         'naic:abyss_stigmata',
         [
-          'naic:abyss_ring_apostasy',
-          'naic:abyss_ring_heresy',
-          'naic:abyss_ring_misanthropy',
-          'naic:abyss_ring_peril',
-          'naic:abyss_ring_maw',
-          'naic:abyss_ring_spite',
+          'the_deep_void:soul_shard',
+          'the_deep_void:bottle_of_ambrosia',
+          'the_deep_void:flesh_bone',
+          'the_deep_void:misted_heart',
+          'the_deep_void:sacred_cinnabar',
+          'the_deep_void:bone_crawler_molt_piece',
           'the_deep_void:voidrium_alloy', 'the_deep_void:voidrium_alloy', 'the_deep_void:voidrium_alloy',
           'the_deep_void:soul_fused_ingot', 'the_deep_void:soul_fused_ingot', 'the_deep_void:soul_fused_ingot',
           'the_deep_void:void_matter', 'the_deep_void:void_matter', 'the_deep_void:void_matter',
