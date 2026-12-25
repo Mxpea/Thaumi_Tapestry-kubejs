@@ -709,21 +709,20 @@
       if (victim instanceof $Player) {
         var key = String(victim.uuid)
 
-        // 危难自持：0–2 层自射致死仍锁 1 血；达到 3 层起不再免死（原版肾上腺素照样增加）。
-        if (srcKey === 'the_deep_void:suicide' && worn(victim, RING_PERIL)) {
+        // 危难 A 面：0–2 层锁 1 血，3–5 层自射 ×6.66。B 面关闭 A 面，只做“前两发不致命 + 护身”。
+        var perilA = worn(victim, RING_PERIL)
+        var perilB = bagB(victim, RING_PERIL)
+        if (srcKey === 'the_deep_void:suicide' && (perilA || perilB)) {
           var adrNow = Math.floor(num(readTag(victim.mainHandItem).getDoubleOr('adrenaline', 0.0), 0))
-          if (adrNow >= 3) {
-            dmg = dmg * 6.66
-            event.setDamage(dmg)
-          }
-          if (adrNow < 3) {
-            var hp = victim.getHealth()
+          var hp = victim.getHealth()
+          if (perilA) {
+            if (adrNow >= 3) { dmg = dmg * 6.66; event.setDamage(dmg) }
+            if (adrNow < 3 && dmg >= hp) event.setDamage(Math.max(0, hp - 1))
+          } else if (adrNow < 3) {
+            // B 面：前两发自射不致命，给一层下一枪出手前有效的减伤/移速/击退抗性。
             if (dmg >= hp) event.setDamage(Math.max(0, hp - 1))
-            // 仅 B 面：前两发自射不致命，并给一层持续到下一枪出手的护身。
-            if (bagB(victim, RING_PERIL)) {
-              PERIL_B_GUARD.set(key, true)
-              perilGuardSet(victim, true)
-            }
+            PERIL_B_GUARD.set(key, true)
+            perilGuardSet(victim, true)
           }
           PERIL_HEAL_UNTIL.set(key, clock + HEAL_BLOCK_PERIL)
         }
