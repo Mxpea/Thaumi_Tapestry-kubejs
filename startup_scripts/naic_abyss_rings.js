@@ -67,7 +67,7 @@
       .texture('naic:item/abyss_ring_peril')
       .component($DC.RARITY, $Rarity.EPIC)
       .hideAttribute()
-      .tooltip(t('枪口对着自己，才有活路。', COL.lore))
+      .tooltip(t('枪口对着自己。活下来，就舍不得停手。', COL.lore))
       .holdTooltip('shift', t('危难自持 · 效果', COL.light),
         t('【强化】肾上腺素 1–4 层时，每层使危难枪子弹伤害 +10%；到 5 层总加成改为 +66.6%。', COL.body),
         t('【自持】0–2 层时潜行自射致死会锁到 1 点生命；3 层起不再免死，3–4 层移速 +10%，5 层移速 +20%。', COL.body),
