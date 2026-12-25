@@ -197,7 +197,6 @@
           try { p.persistentData.putLong(KEY_LIGHT_AT, 0) } catch (eT0) {}
         }
 
-        try { ctx.glowNearbyHostiles(f === 1 ? 16 : 8, 0x49e6d0) } catch (eGlow) {}
         try { p.persistentData.putInt(KEY_TIER, tier) } catch (eTier) {}
       },
 

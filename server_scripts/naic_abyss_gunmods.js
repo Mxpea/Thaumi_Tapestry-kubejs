@@ -282,6 +282,8 @@
   // isCrouching 看的是 Pose，不是 shift 字段；ServerEvents.tick 里设了也可能被当 tick 的玩家更新覆盖。
   // 在 PlayerEvents.tick（玩家 tick 之后）再强制一次站姿和 shift=false，覆盖整段 10 秒暴露。
   PlayerEvents.tick(event => {
+    // 暴露期必须每 tick 覆盖站姿，不能按 tickCount % N 节流；无暴露玩家时开头直接 return。
+    if (HERESY_EXPOSE.size === 0) return
     try {
       var pe = event.player
       if (pe == null) return
@@ -387,7 +389,7 @@
         var other = list.get(j)
         if (other == null || other === victim || other === wearer) continue
         if (!other.isAlive() || other.isRemoved()) continue
-        try { other.hurt(source, dmg) } catch (eHurt) {}
+        try { other.hurtServer(level, source, dmg) } catch (eHurt) {}
       }
     } catch (e) {} finally { burstBusy = false }
   }
@@ -429,7 +431,7 @@
       while (it.hasNext()) {
         var mi = it.next()
         if (!isHarmful(mi)) continue
-        try { best.addEffect(mi) } catch (eAdd) {}
+        try { best.addEffect(new $MobEffectInstance(mi)) } catch (eAdd) {}
       }
     } catch (e) {}
   }
@@ -697,7 +699,7 @@
         var key = String(p.uuid)
         try { tickApos(p, key) } catch (eA) {}
         try { tickHeresy(p, key) } catch (eH) {}
-        try { tickMisanthropy(p, key) } catch (eM) {}
+        if (clock % 10 === 0) try { tickMisanthropy(p, key) } catch (eM) {}
         try {
           var pu = PERIL_HEAL_UNTIL.get(key)
           if (pu !== undefined && clock >= pu) PERIL_HEAL_UNTIL.delete(key)
@@ -708,6 +710,9 @@
         } catch (eC) {}
       }
       processBurnPending()
+      if (BURN_STACKS.size > 0) {
+        BURN_STACKS.forEach(function (v, k) { if (v == null || clock >= v.expireAt) BURN_STACKS.delete(k) })
+      }
       if (MAW_WATCH.size > 0) {
         MAW_WATCH.forEach(function (until, key) { if (clock >= until) MAW_WATCH.delete(key) })
       }
@@ -726,12 +731,12 @@
       if (!(amt > 0)) return
 
       var perilUntil = PERIL_HEAL_UNTIL.get(key)
-      if (perilUntil !== undefined && clock < perilUntil && worn(p, RING_PERIL)) {
+      if (perilUntil !== undefined && clock < perilUntil) {
         event.setAmount(0)
         return
       }
       var aposUntil = APOS_HEAL_UNTIL.get(key)
-      if (aposUntil !== undefined && clock < aposUntil && worn(p, RING_APOS)) {
+      if (aposUntil !== undefined && clock < aposUntil) {
         event.setAmount(amt * 0.5)
       }
     } catch (e) {}

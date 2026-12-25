@@ -19,6 +19,9 @@
   const $AABB = Java.loadClass('net.minecraft.world.phys.AABB')
   const $ProjectileImpactEvent = Java.loadClass('net.neoforged.neoforge.event.entity.ProjectileImpactEvent')
   const $Blocks = Java.loadClass('net.minecraft.world.level.block.Blocks')
+  const $InteractionHand = Java.loadClass('net.minecraft.world.InteractionHand')
+  var $FTBChunksAPI = null, $FTBProtection = null
+  try { $FTBChunksAPI = Java.loadClass('dev.ftb.mods.ftbchunks.api.FTBChunksAPI'); $FTBProtection = Java.loadClass('dev.ftb.mods.ftbchunks.api.Protection') } catch (eFtb) {}
 
   const RING = 'naic:wanhua_xintong'
   const GUN = 'the_deep_void:onyx_flare_gun'
@@ -33,6 +36,7 @@
     'the_deep_void:ichor_flare': { shot: 'the_deep_void:ichor_flare_shot', dmg: 3.0, speed: 2.7, inacc: 4.0, cd: 40 }
   }
   const EXTRA_MAX = 8
+  const SPREAD_ANGLES = [18, -18, 27, -27, 36, -36, 45, -45] // 至少覆盖最大 7 种额外弹，成对对称
   const COOLDOWN_PER_KIND = 40  // 用户改：每额外发射1颗弹体，武器冷却额外 +2 秒（包括2颗同种散弹）
   const GUNS = ['the_deep_void:onyx_flare_gun', 'the_deep_void:apostasy', 'the_deep_void:heresy', 'the_deep_void:misanthropy', 'the_deep_void:peril', 'the_deep_void:eldritch_maw', 'the_deep_void:double_barrel_shotgun']
   const SLOW_TICKS = 100  // 散射后至少 5 秒不能再开火，移速 −10% 同步持续
@@ -68,8 +72,22 @@
     var a = deg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a)
     return { x: look.x * c - look.z * s, y: look.y, z: look.x * s + look.z * c }
   }
-  function trackFlare(e) {
-    try { if (e != null) TRACKED.set(e.id, { level: e.level, x: e.getX(), y: e.getY(), z: e.getZ() }) } catch (eTr) {}
+  function canPlaceLightAt(p, pos) {
+    if (p == null) return false
+    if (LIGHTS.length >= 32) return false
+    if ($FTBChunksAPI && $FTBProtection) {
+      try {
+        var api = $FTBChunksAPI.api()
+        if (api && api.isManagerLoaded()) {
+          var mgr = api.getManager()
+          if (mgr && mgr.shouldPreventInteraction(p, $InteractionHand.MAIN_HAND, pos, $FTBProtection.EDIT_BLOCK, null)) return false
+        }
+      } catch (eF) { return false }
+    }
+    return true
+  }
+  function trackFlare(e, owner) {
+    try { if (e != null) TRACKED.set(e.id, { level: e.level, owner: owner, x: e.getX(), y: e.getY(), z: e.getZ() }) } catch (eTr) {}
   }
 
   // EntityEvents.spawned 在 tm4 里没有收到信号弹的生成事件（诊断日志证实）；下一 tick 兜底自行补发。
@@ -80,14 +98,12 @@
       for (var i = 0; i < list.size(); i++) {
         var cand = list.get(i); if (cand == null || cand.isRemoved()) continue
         try { cand.setBaseDamage(info.dmg * 0.6) } catch (eA) {}
-        trackFlare(cand); break
+        trackFlare(cand, owner); break
       }
     } catch (eFind) {}
     spawnFlare(owner, pend.main, 9)
     spawnFlare(owner, pend.main, -9)
-    var angles = [18, -18, 27]
-    for (var j = 0; j < pend.extras.length; j++) spawnFlare(owner, pend.extras[j], angles[j])
-    try { console.info('[naic][wanhua] fallback spread: main=' + pend.main + ' extras=' + pend.extras.length) } catch (eLog) {}
+    for (var j = 0; j < pend.extras.length; j++) spawnFlare(owner, pend.extras[j], SPREAD_ANGLES[j % SPREAD_ANGLES.length])
   }
 
   function spawnFlare(owner, itemId, deg) {
@@ -101,7 +117,7 @@
       e.setPos(owner.getX(), owner.getEyeY() - 0.1, owner.getZ())
       e.shoot(look.x, look.y, look.z, info.speed, deg === 0 ? info.inacc : Math.min(info.inacc, 1.5))
       owner.level.addFreshEntity(e)
-      trackFlare(e)
+      trackFlare(e, owner)
     } catch (eSp) { try { console.warn('[naic][wanhua] spawnFlare failed: ' + eSp) } catch (eL) {} }
   }
 
@@ -111,7 +127,6 @@
     var lockUntil = LOCK_UNTIL.get(String(p.uuid))
     if (lockUntil !== undefined && clock < lockUntil && GUNS.indexOf(idOf(p.mainHandItem)) >= 0) {
       try { p.sendOverlayMessage($Component.literal('禁射中：' + Math.ceil((lockUntil - clock) / 20) + ' 秒').withColor(0xff8f8f)) } catch (eLockMsg) {}
-      try { console.info('[naic][wanhua] shot blocked by lock, until=' + lockUntil) } catch (eDbgLock) {}
       return true
     }
     return false
@@ -127,7 +142,6 @@
       if (GUNS.indexOf(idOf(p.getMainHandItem())) < 0) return
       event.setCanceled(true)
       try { event.setCancellationResult($InteractionResult.FAIL) } catch (eRes) {}
-      try { console.info('[naic][wanhua] native blocked locked shot, until=' + lk) } catch (eDbg) {}
     } catch (e) {}
   }
   NativeEvents.onEvent($Priority.HIGH, 'net.neoforged.neoforge.event.entity.player.PlayerInteractEvent$RightClickItem', nativeBlockLockedRightClick)
@@ -140,12 +154,11 @@
       var p = event.player
       if (p == null) return
       var pkey = String(p.uuid)
-      try { console.info('[naic][wanhua] rightClicked p=' + (p != null) + ' worn=' + (p != null ? worn(p) : false) + ' main=' + (p != null ? idOf(p.mainHandItem) : '') + ' off=' + (p != null ? idOf(p.getOffhandItem()) : '')) } catch (eDbg) {}
       if (!p || !worn(p)) return
       if (idOf(p.mainHandItem) !== GUN) return
       var main = idOf(p.getOffhandItem())
       if (!FLARES[main]) return
-      try { console.info('[naic][wanhua] rightClicked accepted main=' + main) } catch (eDbg2) {}
+      try { if (p.getCooldowns().isOnCooldown(p.mainHandItem)) return } catch (eCdChk) {}
       var extras = []
       try {
         var inv = p.getInventory()
@@ -174,7 +187,6 @@
       var e = event.entity; if (e == null) return
       if (!typeId(e).endsWith('_flare_shot')) return
       var owner = e.getOwner()
-      try { console.info('[naic][wanhua] flare spawned type=' + typeId(e) + ' owner=' + (owner instanceof $Player ? String(owner.uuid) : 'nonplayer') + ' pending=' + (owner instanceof $Player ? PENDING.has(String(owner.uuid)) : false)) } catch (eDbg3) {}
       if (!(owner instanceof $Player)) return
       var key = String(owner.uuid)
       var pend = PENDING.get(key)
@@ -186,18 +198,16 @@
       try {
         spawnFlare(owner, pend.main, 9)
         spawnFlare(owner, pend.main, -9)
-        var angles = [18, -18, 27]
-        for (var i = 0; i < pend.extras.length; i++) spawnFlare(owner, pend.extras[i], angles[i])
+        for (var i = 0; i < pend.extras.length; i++) spawnFlare(owner, pend.extras[i], SPREAD_ANGLES[i % SPREAD_ANGLES.length])
       } finally { wxBusy = false }
-      try { console.info('[naic][wanhua] spread fired: main=' + pend.main + ' extras=' + pend.extras.length + ' (' + pend.extras.join(',') + ')') } catch (eLog) {}
     } catch (e) { wxBusy = false }
   })
 
-  function lightLanding(e) {
+  function lightLanding(e, owner) {
     try {
-      if (LIGHTS.length >= 32) return
       var level = e.level
       var pos = new $BlockPos(Math.floor(e.getX()), Math.floor(e.getY()) + 1, Math.floor(e.getZ()))
+      if (!canPlaceLightAt(owner, pos)) return
       if (level.getBlockState(pos).isAir()) {
         level.setBlock(pos, $Blocks.LIGHT.defaultBlockState(), 3)
         LIGHTS.push({ level: level, pos: pos, due: clock + 60 })
@@ -253,7 +263,7 @@
       var bp = ray.getBlockPos()
       var lp = new $BlockPos(bp.getX() + ray.getDirection().getStepX(), bp.getY() + ray.getDirection().getStepY(), bp.getZ() + ray.getDirection().getStepZ())
       var lightState = level.getBlockState(lp)
-      if (lightState.isAir()) {
+      if (lightState.isAir() && canPlaceLightAt(owner, lp)) {
         level.setBlock(lp, $Blocks.LIGHT.defaultBlockState(), 3)
         LIGHTS.push({ level: level, pos: lp, due: clock + 60 })
       }
@@ -266,7 +276,6 @@
       for (var i = 0; i < list.size(); i++) {
         try { list.get(i).addEffect(new $MobEffectInstance($MobEffects.GLOWING, dur, 0, true, false, true)) } catch (eAdd2) {}
       }
-      try { console.info('[naic][wanhua] landed light at ' + cx + ',' + cy + ',' + cz + ' marked=' + list.size()) } catch (eLog) {}
     } catch (e) {}
   })
 
@@ -285,7 +294,7 @@
       if (LAST_MARK.get(key) === clock) return
       LAST_MARK.set(key, clock)
       markHostiles(owner, direct)
-      lightLanding(direct)
+      lightLanding(direct, owner)
     } catch (e) {}
   })
 
@@ -298,7 +307,7 @@
         var ul = LIGHTS[ui]
         if (ul.level !== lvl) continue
         if ((ul.pos.getX() >> 4) !== cx || (ul.pos.getZ() >> 4) !== cz) continue
-        try { if (ul.level.getBlockState(ul.pos).is($Blocks.LIGHT)) ul.level.setBlock(ul.pos, $Blocks.AIR.defaultBlockState(), 3) } catch (eUl) {}
+        try { if (ul.level.getBlockState(ul.pos).is($Blocks.LIGHT)) ul.level.setBlock(ul.pos, $Blocks.AIR.defaultBlockState(), 2) } catch (eUl) {}
         LIGHTS.splice(ui, 1)
       }
     } catch (e) {}
@@ -332,7 +341,7 @@
         var trLoaded = false
         try { trLoaded = tr.level.hasChunkAt(lpos) } catch (eThc) {}
         if (!trLoaded) continue
-        if (tr.level.getBlockState(lpos).isAir()) {
+        if (tr.level.getBlockState(lpos).isAir() && canPlaceLightAt(tr.owner, lpos)) {
           tr.level.setBlock(lpos, $Blocks.LIGHT.defaultBlockState(), 3)
           LIGHTS.push({ level: tr.level, pos: lpos, due: clock + 60 })
         }
@@ -343,7 +352,6 @@
         for (var tj = 0; tj < tlist.size(); tj++) {
           try { tlist.get(tj).addEffect(new $MobEffectInstance($MobEffects.GLOWING, tdur, 0, true, false, true)) } catch (eTAdd) {}
         }
-        try { console.info('[naic][wanhua] flare gone at ' + lx + ',' + ly + ',' + lz + ' light=1 marked=' + tlist.size()) } catch (eTLog) {}
       } catch (eTL) {}
     }
     var arr
@@ -364,8 +372,8 @@
       var lk = LOCK_UNTIL.get(key)
       if (lk !== undefined && clock >= lk) LOCK_UNTIL.delete(key)
       if (lk !== undefined && clock < lk) {
-        // 禁射的真实手段：给背包里的其它枪也挂原版冷却，右键不会进入 use（不会吞弹）。
-        try {
+        // 禁射的真实手段：给背包里的其它枪也挂原版冷却，右键不会进入 use（不会吞弹）。每 5 tick 扫一次背包。
+        if (clock % 5 === 0) try {
           var inv = p.getInventory()
           for (var gi = 0; gi < inv.getContainerSize(); gi++) {
             var gs = inv.getItem(gi); if (gs == null || gs.isEmpty()) continue

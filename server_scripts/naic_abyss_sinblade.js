@@ -244,7 +244,7 @@
       if (n <= 0) continue
 
       if (n >= 2) {
-        try { p.addEffect(new $MobEffectInstance($MobEffects.BLINDNESS, 30, 0, true, false, false)) } catch (eBl) {}
+        if (now % 20 === 0) try { p.addEffect(new $MobEffectInstance($MobEffects.BLINDNESS, 30, 0, true, false, false)) } catch (eBl) {}
         var bleedAt = getLong(p, K_BLEED_AT)
         if (bleedAt <= 0) {
           bleedAt = now + 100
@@ -264,7 +264,7 @@
       }
 
       if (n >= 3) {
-        slowMod(p, -0.40)
+        if (now % 10 === 0) slowMod(p, -0.40)
         var deathAt = getLong(p, K_DEATH_AT)
         if (deathAt > 0 && now >= deathAt) {
           clearVision(p, key)
