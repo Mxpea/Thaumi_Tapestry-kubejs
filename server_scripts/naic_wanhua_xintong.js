@@ -93,17 +93,25 @@
     } catch (eSp) { try { console.warn('[naic][wanhua] spawnFlare failed: ' + eSp) } catch (eL) {} }
   }
 
+  function cancelIfLocked(event) {
+    var p = event.player
+    if (p == null) return false
+    var lockUntil = LOCK_UNTIL.get(String(p.uuid))
+    if (lockUntil !== undefined && clock < lockUntil && GUNS.indexOf(idOf(p.mainHandItem)) >= 0) {
+      try { p.sendOverlayMessage($Component.literal('禁射中：' + Math.ceil((lockUntil - clock) / 20) + ' 秒').withColor(0xff8f8f)) } catch (eLockMsg) {}
+      try { console.info('[naic][wanhua] shot blocked by lock, until=' + lockUntil) } catch (eDbgLock) {}
+      return true
+    }
+    return false
+  }
+
   ItemEvents.rightClicked(event => {
+    // event.cancel() 在 KubeJS 里靠抛 EventExit 生效，必须在 try/catch 之外调用。
+    if (cancelIfLocked(event)) { event.cancel(); return }
     try {
       var p = event.player
       if (p == null) return
       var pkey = String(p.uuid)
-      var lockUntil = LOCK_UNTIL.get(pkey)
-      if (lockUntil !== undefined && clock < lockUntil && GUNS.indexOf(idOf(p.mainHandItem)) >= 0) {
-        try { event.cancel() } catch (eCancel) {}
-        try { p.sendOverlayMessage($Component.literal('禁射中：' + Math.ceil((lockUntil - clock) / 20) + ' 秒').withColor(0xff8f8f)) } catch (eLockMsg) {}
-        return
-      }
       try { console.info('[naic][wanhua] rightClicked p=' + (p != null) + ' worn=' + (p != null ? worn(p) : false) + ' main=' + (p != null ? idOf(p.mainHandItem) : '') + ' off=' + (p != null ? idOf(p.getOffhandItem()) : '')) } catch (eDbg) {}
       if (!p || !worn(p)) return
       if (idOf(p.mainHandItem) !== GUN) return
@@ -177,6 +185,30 @@
       }
     } catch (eMark) {}
   }
+  function sourceKeyOf(src) {
+    try { var o = src.typeHolder().unwrapKey(); if (o.isPresent()) return String(o.get().identifier()) } catch (e) {}
+    try { return String(src.getMsgId()) } catch (e2) {}
+    return ''
+  }
+
+  // 万花信筒散射出去的都是自己的信号弹，不应把射手本人炸死/烧死。
+  EntityEvents.beforeHurt(event => {
+    try {
+      var victim = event.entity
+      if (!(victim instanceof $Player)) return
+      var vu = VOLLEY_UNTIL.get(String(victim.uuid))
+      if (vu === undefined || clock >= vu) return
+      var src = event.source; if (!src) return
+      var causedBy = null, direct = null
+      try { causedBy = src.getEntity() } catch (e0) {}
+      try { direct = src.getDirectEntity() } catch (e1) {}
+      var ownProjectile = direct != null && direct !== victim && direct.getOwner && direct.getOwner() === victim
+      var sk = sourceKeyOf(src)
+      var ownBlast = causedBy === victim || sk.indexOf('explosion') >= 0 || sk === 'minecraft:on_fire' || sk === 'minecraft:in_fire'
+      if (ownProjectile || ownBlast) event.setDamage(0)
+    } catch (e) {}
+  })
+
   EntityEvents.afterHurt(event => {
     try {
       var src = event.source; if (!src) return
@@ -184,6 +216,7 @@
       if (!typeId(direct).endsWith('_flare_shot')) return
       var owner = direct.getOwner()
       if (!(owner instanceof $Player) || !worn(owner)) return
+      if (event.entity === owner) return
       var key = String(owner.uuid)
       // 万花粉弹命中的一轮里，每一发命中后把目标的受伤无敌时间清零，下一发可继续结算。
       // 只对当前这一轮万花弹体生效（VOLLEY_UNTIL），不影响其它来源。
