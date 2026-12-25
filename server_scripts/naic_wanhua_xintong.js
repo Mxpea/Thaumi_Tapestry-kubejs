@@ -4,6 +4,7 @@
   const $LivingEntity = Java.loadClass('net.minecraft.world.entity.LivingEntity')
   const $Enemy = Java.loadClass('net.minecraft.world.entity.monster.Enemy')
   const $Identifier = Java.loadClass('net.minecraft.resources.Identifier')
+  const $Component = Java.loadClass('net.minecraft.network.chat.Component')
   const $BuiltInRegistries = Java.loadClass('net.minecraft.core.registries.BuiltInRegistries')
   const $MobEffects = Java.loadClass('net.minecraft.world.effect.MobEffects')
   const $MobEffectInstance = Java.loadClass('net.minecraft.world.effect.MobEffectInstance')
@@ -27,10 +28,12 @@
     'the_deep_void:ichor_flare': { shot: 'the_deep_void:ichor_flare_shot', dmg: 3.0, speed: 2.7, inacc: 4.0, cd: 40 }
   }
   const EXTRA_MAX = 8
-  const COOLDOWN_PER_KIND = 20
+  const COOLDOWN_PER_KIND = 40  // 用户改：每多带1种信号弹，冷却额外 +2 秒
+  const GUNS = ['the_deep_void:onyx_flare_gun', 'the_deep_void:apostasy', 'the_deep_void:heresy', 'the_deep_void:misanthropy', 'the_deep_void:peril', 'the_deep_void:eldritch_maw', 'the_deep_void:double_barrel_shotgun']
   const SLOW_TICKS = 100  // 散射后至少 5 秒不能再开火，移速 −10% 同步持续
   const PENDING = new Map() // uuid -> { tick, main, extras, cd }
   const SLOW_UNTIL = new Map()
+  const LOCK_UNTIL = new Map()   // 散射后真正禁射的截止 clock（所有枪都按不了右键）
   const LAST_MARK = new Map()
   const VOLLEY_UNTIL = new Map() // 玩家 uuid -> clock：这轮万花弹体命中期间不读受伤无敌帧
   const LIGHTS = []
@@ -93,6 +96,14 @@
   ItemEvents.rightClicked(event => {
     try {
       var p = event.player
+      if (p == null) return
+      var pkey = String(p.uuid)
+      var lockUntil = LOCK_UNTIL.get(pkey)
+      if (lockUntil !== undefined && clock < lockUntil && GUNS.indexOf(idOf(p.mainHandItem)) >= 0) {
+        try { event.cancel() } catch (eCancel) {}
+        try { p.sendOverlayMessage($Component.literal('禁射中：' + Math.ceil((lockUntil - clock) / 20) + ' 秒').withColor(0xff8f8f)) } catch (eLockMsg) {}
+        return
+      }
       try { console.info('[naic][wanhua] rightClicked p=' + (p != null) + ' worn=' + (p != null ? worn(p) : false) + ' main=' + (p != null ? idOf(p.mainHandItem) : '') + ' off=' + (p != null ? idOf(p.getOffhandItem()) : '')) } catch (eDbg) {}
       if (!p || !worn(p)) return
       if (idOf(p.mainHandItem) !== GUN) return
@@ -114,6 +125,7 @@
       PENDING.set(key, { tick: clock, main: main, extras: extras, cd: Math.max(FLARES[main].cd + extras.length * COOLDOWN_PER_KIND, 100) })
       VOLLEY_UNTIL.set(key, clock + 60)
       SLOW_UNTIL.set(key, clock + SLOW_TICKS)
+      LOCK_UNTIL.set(key, clock + SLOW_TICKS)
     } catch (e) { try { console.warn('[naic][wanhua] rightClicked failed: ' + e) } catch (eL) {} }
   })
 
@@ -209,6 +221,8 @@
           if (pend.extras.length > 0) { try { gun.hurtAndBreak(pend.extras.length, p, $EquipmentSlot.MAINHAND) } catch (eHurt) {} }
         }
       }
+      var lk = LOCK_UNTIL.get(key)
+      if (lk !== undefined && clock >= lk) LOCK_UNTIL.delete(key)
       var su = SLOW_UNTIL.get(key)
       if (su !== undefined) {
         if (clock < su + 4) slowMod(p, -0.10)
@@ -217,9 +231,9 @@
     }
   })
 
-  PlayerEvents.loggedOut(event => { try { PENDING.delete(String(event.player.uuid)); SLOW_UNTIL.delete(String(event.player.uuid)); } catch (e) {} })
+  PlayerEvents.loggedOut(event => { try { var k = String(event.player.uuid); PENDING.delete(k); SLOW_UNTIL.delete(k); LOCK_UNTIL.delete(k); } catch (e) {} })
   ServerEvents.unloaded(event => {
     for (var li = 0; li < LIGHTS.length; li++) { try { var lit = LIGHTS[li]; if (lit.level.getBlockState(lit.pos).is($Blocks.LIGHT)) lit.level.setBlock(lit.pos, $Blocks.AIR.defaultBlockState(), 3) } catch (e) {} }
-    LIGHTS.length = 0; PENDING.clear(); SLOW_UNTIL.clear(); LAST_MARK.clear(); VOLLEY_UNTIL.clear()
+    LIGHTS.length = 0; PENDING.clear(); SLOW_UNTIL.clear(); LOCK_UNTIL.clear(); LAST_MARK.clear(); VOLLEY_UNTIL.clear()
   })
 })()
