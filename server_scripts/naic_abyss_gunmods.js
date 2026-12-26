@@ -97,12 +97,13 @@
   const MAW_EXTRA_PELLETS = 4  // 用户 2026-12-24：深渊巨口每发 6→10 颗，方便打满 10 层印记
 
   // B 面「实验化改件」只在 bagB(...) 为真时生效，A 面路径保持原样。
-  const APOS_B_FRAGMENTS = 9        // 每发合计 9 枚残片（不含主弹）；满仓时原版自己会给 4 枚，只补差额
+  const APOS_B_FRAGMENTS = 12       // B面每发合计 12 枚残片（不含主弹）；满仓时原版自己会给 4 枚，只补差额
   const APOS_B_MAIN_SPEED = 4.0     // 主弹 8.0 → 4.0（射程减半）
   const APOS_B_FRAG_SPEED = 0.5     // 残片 1.0 → 0.5（射程减半）
   const APOS_B_FRAG_INACC = 6.0
   const APOS_B_RELOAD_CD = 2        // 弹仓补满后再挂 2 tick 冷却：整段 25 tick → 约 12 tick
-  const APOS_B_DMG_MULT = 2.0       // B面弹速减半会把实际伤害砍半：基础伤害×2补偿（主弹≈31，残片≈4/枚）
+  const APOS_B_MAIN_DMG_MULT = 1.0  // B面主弹削弱：不再吃×2补偿（基础3.8，弹速4 → 约16）
+  const APOS_B_FRAG_DMG_MULT = 2.0  // B面残片补偿弹速减半：基础伤害×2（弹速0.5 → 约4/枚）
   const APOS_A_SHOT_CD = 35         // A面终铸射击间隔：原版 25 tick → 35 tick
   // 异端 B · 脓血弹：多 DOT 混合，直伤压低，靠脓毒/圣露烧伤/中毒/凋零压血线。
   const HERESY_B_DMG_MULT = 0.75      // 普通/残片血弹直伤 ×0.75（“低一点”）
@@ -316,33 +317,11 @@
   // =========================================================================
   // 1) 叛教者-终铸
   // =========================================================================
-  function spawnAposFragments(p, count) {
-    if (!ensureMod() || SOUL_FUSED_TYPE == null) return
-    var look = p.getLookAngle()
-    var dmg = num($Config.APOSTASYSOULFUSEDSHOT.get(), 3.8)
-    var made = 0
-    for (var i = 0; i < count; i++) {
-      try {
-        var e = p.level.createEntity(SOUL_FUSED_TYPE)
-        if (e == null) continue
-        e.setOwner(p)
-        e.setBaseDamage(dmg)
-        e.setSilent(true)
-        e.setPierceLevel(2)
-        e.setPos(p.getX(), p.getEyeY() - 0.1, p.getZ())
-        e.shoot(look.x, look.y, look.z, 1.0, 6.0)
-        p.level.addFreshEntity(e)
-        made++
-      } catch (eSp) { bWarnOnce('aposAFragSpawn', eSp) }
-    }
-    bLog('apos A extra fragments made=' + made + '/' + count)
-  }
-
-  // 终铸 B：同样的融魂残片，但无穿透、弹速减半（射程约减半）。
+  // 终铸 B：12枚融魂残片，全部无穿透、弹速减半（射程约减半），基础伤害×2补偿弹速。
   function spawnAposBFragments(p, count) {
     if (!ensureMod() || SOUL_FUSED_TYPE == null) return
     var look = p.getLookAngle()
-    var dmg = num($Config.APOSTASYSOULFUSEDSHOT.get(), 3.8) * APOS_B_DMG_MULT
+    var dmg = num($Config.APOSTASYSOULFUSEDSHOT.get(), 3.8) * APOS_B_FRAG_DMG_MULT
     var made = 0
     for (var i = 0; i < count; i++) {
       try {
@@ -407,20 +386,10 @@
         APOS_STATE.delete(key)
       }
     } else if (st.kind === 'shot') {
-      if (st.extra) {
-        // 原版打满仓会先塞 4 片并落到 3；我们补到 8 片并把弹数修到 5。
-        bLog('apos A full-shot extra tick rounds=' + rounds)
-        if (rounds === 3) {
-          tag.putDouble('deep_void:rounds', 5.0)
-          writeTag(stack, tag)
-          spawnAposFragments(p, 4)
-        }
-      } else {
-        // 实际是 4 发但不满仓：先把 rounds 临时改成 3 以绕过原版 ==4 的碎片分支
-        if (rounds === 2) {
-          tag.putDouble('deep_void:rounds', 3.0)
-          writeTag(stack, tag)
-        }
+      // A面只打主弹：原版本来会在弹数==4时多喷4片；开火前先临时设3绕过，开火扣到2后在这里还原成3。
+      if (rounds === 2) {
+        tag.putDouble('deep_void:rounds', 3.0)
+        writeTag(stack, tag)
       }
       APOS_STATE.delete(key)
     }
@@ -975,16 +944,12 @@
         if (rounds > 0) APOS_A_CD.set(key, clock + 1)
         if (rounds <= 0) {
           APOS_STATE.set(key, { kind: 'reload', due: clock + 1, before: p.getHealth(), extra: false })
-        } else if (rounds === 6) {
-          tag.putDouble('deep_void:rounds', 4.0)
-          writeTag(stack, tag)
-          APOS_STATE.set(key, { kind: 'shot', due: clock + 1, extra: true })
         } else if (rounds === 4) {
           tag.putDouble('deep_void:rounds', 3.0)
           writeTag(stack, tag)
           APOS_STATE.set(key, { kind: 'shot', due: clock + 1, extra: false })
         } else {
-          // 5 / 3 / 2 / 1 走原版递减即可（5→4 时下次按「非满仓的 4」处理）
+          // A面只打主弹：6 / 5 / 3 / 2 / 1 发都走原版递减即可；只有开火前是4的那发要绕过原版碎片分支。
           APOS_STATE.delete(key)
         }
       }
@@ -1106,12 +1071,11 @@
         var abKey = String(owner.uuid)
         var abSt = APOS_B_SHOT.get(abKey)
         if (abSt == null || abSt.tick !== clock) { bLog('apos soul shot with no pending tick=' + clock + ' has=' + (abSt != null)); return }
-        // B 面弹速减半会让 实际直伤=弹速×基础值 也减半；基础伤害×2 补偿，主弹仍旧射程减半/无穿透。
-        try { e.setBaseDamage(num(e.getBaseDamage(), 0) * APOS_B_DMG_MULT) } catch (eAbD) { bWarnOnce('aposBDirectDmg', eAbD) }
         var abLook = owner.getLookAngle()
         if (!abSt.mainSeen) {
           // 本发第一枚生成的融魂弹是主弹：无穿透、弹速 8→4。
           abSt.mainSeen = true
+          try { e.setBaseDamage(num(e.getBaseDamage(), 0) * APOS_B_MAIN_DMG_MULT) } catch (eAbD) { bWarnOnce('aposBDirectDmg', eAbD) }
           try { e.setPierceLevel(0) } catch (ePmr) { bWarnOnce('aposMainPierce', ePmr) }
           e.shoot(abLook.x, abLook.y, abLook.z, APOS_B_MAIN_SPEED, 0.0)
           var abNowRounds = num(readTag(owner.mainHandItem).getDoubleOr('deep_void:rounds', 0.0), 0)
@@ -1124,6 +1088,7 @@
           }
         } else {
           // 原版在满仓（rounds==4）时自己生的 4 枚残片：同样取消穿透、弹速 1→0.5。
+          try { e.setBaseDamage(num(e.getBaseDamage(), 0) * APOS_B_FRAG_DMG_MULT) } catch (eAbF) { bWarnOnce('aposBFragDmg', eAbF) }
           try { e.setPierceLevel(0) } catch (ePfr) { bWarnOnce('aposFragPierce', ePfr) }
           e.shoot(abLook.x, abLook.y, abLook.z, APOS_B_FRAG_SPEED, APOS_B_FRAG_INACC)
           bLog('apos B mod-fragment adjusted id=' + e.id)
@@ -1324,20 +1289,17 @@
         }
       }
 
-      // 叛教者 A：终铸弹片会在同一 tick 命中同一目标，原版受伤无敌帧会把除第一枚外的伤害全部挡掉
-      // （日志能看到弹片 generated，但实际只有主弹结算）。逐枚命中前把 invulnerableTime 归零，
-      // 让同一轮的主弹+残片都各自结算；A面对带「缠灵」的目标仍额外 +25%。
-      // B面按用户要求暂不动（共用这段但仅 aposA 生效）。
+      // 终铸B：12枚弹片会在同一 tick 命中同一目标，原版受伤无敌帧会把除第一枚外的伤害全部挡掉
+      // （日志能看到弹片 generated，但实际只有主弹结算）。B面每次命中前把 invulnerableTime 归零，
+      // 让同一轮的主弹+12枚残片都各自结算。A面只打主弹，不需要重置；缠灵+25%保留。
       if (de instanceof $SoulFusedShot) {
         var aposOwner = de.getOwner()
         if (aposOwner instanceof $Player && victim instanceof $LivingEntity) {
           var aposA = worn(aposOwner, RING_APOS)
-          var aposBLog = bagB(aposOwner, RING_APOS)
-          bLog('apos SoulFusedShot hit id=' + de.id + ' dmg=' + dmg + ' invuln=' + victim.invulnerableTime + ' aposA=' + aposA + ' aposB=' + aposBLog + ' victim=' + victim.uuid)
-          if (aposA) {
-            try { victim.invulnerableTime = 0 } catch (eAposInv) { bWarnOnce('aposInvulnReset', eAposInv) }
-            if (victim.hasEffect(HEXED)) event.setDamage(dmg * 1.25)
-          }
+          var aposBRing = bagB(aposOwner, RING_APOS)
+          bLog('apos SoulFusedShot hit id=' + de.id + ' dmg=' + dmg + ' invuln=' + victim.invulnerableTime + ' aposA=' + aposA + ' aposB=' + aposBRing + ' victim=' + victim.uuid)
+          if (aposBRing) { try { victim.invulnerableTime = 0 } catch (eAposInv) { bWarnOnce('aposInvulnReset', eAposInv) } }
+          if (aposA && victim.hasEffect(HEXED)) event.setDamage(dmg * 1.25)
         }
       }
 
