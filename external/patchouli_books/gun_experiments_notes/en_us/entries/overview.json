@@ -1,6 +1,6 @@
 {
   "name": "naic.book.gun_experiments.entry.overview",
-  "category": "naic:experimental_mods",
+  "category": "patchouli:experimental_mods",
   "icon": "naic:gun_parts_bag",
   "sortnum": 0,
   "pages": [
