@@ -1317,12 +1317,18 @@
         }
       }
 
-      // 叛教者：对带「缠灵」的目标伤害 +25%
+      // 叛教者 A：终铸弹片会在同一 tick 命中同一目标，原版受伤无敌帧会把除第一枚外的伤害全部挡掉
+      // （日志能看到弹片 generated，但实际只有主弹结算）。逐枚命中前把 invulnerableTime 归零，
+      // 让同一轮的主弹+残片都各自结算；A面对带「缠灵」的目标仍额外 +25%。
+      // B面按用户要求暂不动（共用这段但仅 aposA 生效）。
       if (de instanceof $SoulFusedShot) {
         var aposOwner = de.getOwner()
-        if (aposOwner instanceof $Player && worn(aposOwner, RING_APOS)
-            && victim instanceof $LivingEntity && victim.hasEffect(HEXED)) {
-          event.setDamage(dmg * 1.25)
+        if (aposOwner instanceof $Player && victim instanceof $LivingEntity) {
+          var aposA = worn(aposOwner, RING_APOS)
+          if (aposA) {
+            try { victim.invulnerableTime = 0 } catch (eAposInv) { bWarnOnce('aposInvulnReset', eAposInv) }
+            if (victim.hasEffect(HEXED)) event.setDamage(dmg * 1.25)
+          }
         }
       }
 
