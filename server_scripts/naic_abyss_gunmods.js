@@ -168,7 +168,9 @@
 
   // 枪械零件袋（hands）：按当前主手自动视为装备那把枪的专属 ring。Ⅴ 不再兼管六环。
   function bagMode(p) {
-    try { return p.persistentData.getInt('naicGunBagSide').orElse(0) } catch (eBm) { return 0 }
+    // Rhino 里 Optional.orElse(Integer) 返回的是 Java 包装对象，`=== 1` / `!== 1` 对它会得到 false/true。
+    // 必须先 Number() 成 JS 数字，否则写进 1 也永远判成 A 面。
+    try { return num(p.persistentData.getInt('naicGunBagSide').orElse(0), 0) } catch (eBm) { return 0 }
   }
   function bagB(p, itemId) {
     try {

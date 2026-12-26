@@ -115,7 +115,7 @@
       .texture('naic:item/gun_parts_bag')
       .component($DC.RARITY, $Rarity.EPIC)
       .hideAttribute()
-      .activeSkillCooldown(1)
+      .activeSkillCooldown(20)
       .script('naic:gun_parts_bag')
       .tooltip(t('六件枪械零件收进一只袋子。', COL.lore))
       .holdTooltip('shift', t('枪械零件袋 · 效果', COL.light),
@@ -185,10 +185,13 @@
         try {
           var p = ctx.entity(); if (p == null) return
           var pd = p.persistentData
-          var cur = pd.getInt('naicGunBagSide').orElse(0)
+          // Rhino 的 Optional.orElse(Integer) 是 Java 包装对象，严格 === 比较会得到 false；先转成 JS 数字。
+          var cur = Number(pd.getInt('naicGunBagSide').orElse(0))
+          if (isNaN(cur)) cur = 0
           var next = cur === 0 ? 1 : 0
           pd.putInt('naicGunBagSide', next)
           p.sendOverlayMessage(t(next === 1 ? '枪械零件袋：实验化改件（B面）' : '枪械零件袋：普适化改造（A面）', next === 1 ? COL.gold : COL.light))
+          try { console.info('[naic][bag] side=' + next) } catch (eBagLog) {}
         } catch (eBagAct) {}
       }
     })
