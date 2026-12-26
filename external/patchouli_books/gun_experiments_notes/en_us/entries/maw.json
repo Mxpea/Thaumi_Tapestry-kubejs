@@ -6,11 +6,11 @@
   "pages": [
     {
       "type": "text",
-      "text": "Every shot fires a single Void slug. No scatter.$(br2)Direct damage is weakened: 0.7→5.6 per base hit (×8; about 17 at speed 3).$(br2)Most damage comes from the Abyssal Mark explosion."
+      "text": "Every shot fires a single Void slug. No scatter.$(br2)Direct damage is weakened: 0.7→4.2 per base hit (×6; about 13 at speed 3).$(br2)Most damage comes from the Abyssal Mark explosion."
     },
     {
       "type": "text",
-      "text": "Every hit directly applies 15 Abyssal Mark layers (amplifier 14); it is not built up one layer at a time.$(br2)The mark lasts only 12 tick; the vanilla expiry queues the explosion about 8 tick later, before your next shot.$(br2)Shot interval 30 tick (1.5 s): one shot, one explosion, no chaining layers."
+      "text": "Every hit directly applies 12 Abyssal Mark layers (amplifier 11); it is not built up one layer at a time.$(br2)The mark lasts only 12 tick; the vanilla expiry queues the explosion about 8 tick later, before your next shot.$(br2)Shot interval 30 tick (1.5 s): one shot, one explosion, no chaining layers."
     },
     {
       "type": "text",

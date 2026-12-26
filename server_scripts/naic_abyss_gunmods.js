@@ -133,8 +133,8 @@
   const MISA_B_WITHER_LINGER = 40  // 离开雾后剩余凋零最多再跳 2 秒
   const MISA_B_SLOW_EVERY = 10
   const MISA_B_SLOW_DUR = 30       // 缓慢 I 每次刷新 1.5 秒，离开雾后自然到期
-  const MAW_B_DAMAGE_MULT = 8      // 巨口 B · 独头弹：直伤削弱，原版单颗 ×8（0.7→5.6，弹速 3 约 17）
-  const MAW_B_MARK_AMP = 14        // 每次命中直接叠 15 层深渊印记（amplifier 14；不同于 A 的 10 层上限）
+  const MAW_B_DAMAGE_MULT = 6      // 巨口 B · 独头弹：直伤再低一点，原版单颗 ×6（0.7→4.2，弹速 3 约 13）
+  const MAW_B_MARK_AMP = 11        // 每次命中直接叠 12 层深渊印记（amplifier 11；不同于 A 的 10 层上限）
   const MAW_B_MARK_TICKS = 12      // 印记保持原版 12 tick；到期后原版还会延迟 8 tick 引爆
   const MAW_B_SHOT_CD = 30         // 射击间隔 30 tick（1.5 秒）> 印记到期+延迟引爆的 20 tick：一发一爆
   const SPITE_B_INACC = 24.0       // 原版 60/35 的散弹扩散收窄到 24
@@ -175,7 +175,7 @@
   const MAW_WATCH = new Map()       // entity uuid -> clock (直到何时允许把印记钳到上限)
   const MAW_B_FIRST = new Map()     // player uuid -> clock：这一轮的第一枚独头弹
   const MAW_B_HIT = new Map()       // entity uuid -> { until, owner }：独头弹命中后等待原版 addEffect 的窗口
-  const MAW_B_WINDOW = new Map()    // player uuid -> { until, player }：开火后 20t 的印记兜底窗口（beforeHurt 没抓到也能改 15 层）
+  const MAW_B_WINDOW = new Map()    // player uuid -> { until, player }：开火后 20t 的印记兜底窗口（beforeHurt 没抓到也能改 12 层）
   const MAW_B_CD = new Map()        // player uuid -> clock：把这一发的冷却定为 30 tick
   const SPITE_LAST_PELLET = new Map()
   const SPITE_B_CLEAR = new Map()   // player uuid -> clock：本次开火后清空自身负面
@@ -1498,7 +1498,7 @@
       var ent = event.getEntity()
       var key = String(ent.uuid)
 
-      // 巨口 B · 独头弹（定稿）：一次命中直接叠 15 层深渊印记（amplifier 14），不沿用原版的 +1 累加；
+      // 巨口 B · 独头弹（12层调参）：一次命中直接叠 12 层深渊印记（amplifier 11），不沿用原版的 +1 累加；
       // 印记保持原版 12 tick，原版到期后延迟 8 tick 引爆；下一次射击要 30 tick 后 → 一发一爆。
       var bHit = MAW_B_HIT.get(key)
       var bOwner = null
@@ -1531,8 +1531,8 @@
         try {
           ent.addEffect(new $MobEffectInstance(ABYSS_MARK, nextDur, nextAmp, inst.isAmbient(), inst.isVisible()))
         } finally { mawBusy = false }
-        bLog('maw B mark fifteen via ' + bVia + ' amp=' + inst.getAmplifier() + ' -> ' + nextAmp + ' dur=' + nextDur)
-        try { bOwner.sendOverlayMessage($Component.literal('独头弹命中：深渊印记 XV（约 1 秒后引爆）').withColor(0xffd37a)) } catch (eMawMsg) {}
+        bLog('maw B mark twelve via ' + bVia + ' amp=' + inst.getAmplifier() + ' -> ' + nextAmp + ' dur=' + nextDur)
+        try { bOwner.sendOverlayMessage($Component.literal('独头弹命中：深渊印记 XII（约 1 秒后引爆）').withColor(0xffd37a)) } catch (eMawMsg) {}
         return
       }
 
