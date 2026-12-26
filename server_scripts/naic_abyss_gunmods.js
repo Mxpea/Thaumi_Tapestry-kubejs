@@ -133,7 +133,7 @@
   const MISA_B_WITHER_LINGER = 40  // 离开雾后剩余凋零最多再跳 2 秒
   const MISA_B_SLOW_EVERY = 10
   const MISA_B_SLOW_DUR = 30       // 缓慢 I 每次刷新 1.5 秒，离开雾后自然到期
-  const MAW_B_DAMAGE_MULT = 6      // 巨口 B · 独头弹：直伤再低一点，原版单颗 ×6（0.7→4.2，弹速 3 约 13）
+  const MAW_B_DAMAGE_MULT = 8      // 巨口 B · 独头弹：单发再高一点，原版单颗 ×8（0.7→5.6，弹速 2 约 12）
   const MAW_B_MARK_AMP = 11        // 每次命中直接叠 12 层深渊印记（amplifier 11；不同于 A 的 10 层上限）
   const MAW_B_SPEED = 2.0          // 巨口 B：弹速 3.0→2.0，射程约缩到2/3，避免和异端单发狙抢远程定位
   const MAW_B_MARK_TICKS = 12      // 印记保持原版 12 tick；到期后原版还会延迟 8 tick 引爆
@@ -1203,9 +1203,6 @@
               var sbExtra = SPITE_B_PER_DEBUFF * sbTypes
               var sbTotal = SPITE_B_BASE_PELLETS + sbExtra
               bLog('spite B harmfulTypes=' + sbTypes + ' extra=' + sbExtra + ' total=' + sbTotal)
-              try {
-                owner.sendOverlayMessage($Component.literal('同罪 B：自身负面 ' + sbTypes + ' 种 → 额外 +' + sbExtra + ' 弹丸（' + SPITE_B_BASE_PELLETS + ' → ' + sbTotal + '）').withColor(0xffd37a))
-              } catch (eSpiteMsg) {}
               if (sbExtra > 0) {
                 spiteAdding = true
                 try {
@@ -1533,7 +1530,6 @@
           ent.addEffect(new $MobEffectInstance(ABYSS_MARK, nextDur, nextAmp, inst.isAmbient(), inst.isVisible()))
         } finally { mawBusy = false }
         bLog('maw B mark twelve via ' + bVia + ' amp=' + inst.getAmplifier() + ' -> ' + nextAmp + ' dur=' + nextDur)
-        try { bOwner.sendOverlayMessage($Component.literal('独头弹命中：深渊印记 XII（约 1 秒后引爆）').withColor(0xffd37a)) } catch (eMawMsg) {}
         return
       }
 
