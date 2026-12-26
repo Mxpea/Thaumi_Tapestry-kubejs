@@ -165,6 +165,7 @@
   const SELF_BURN_NEXT = new Map()  // player uuid -> clock
   const PERIL_B_GUARD = new Map() // uuid -> true：B面一次性护身，下一枪出手时清除
   const PERIL_B_MSG = new Map()
+  const PERIL_ADR_SHOT = new Map() // uuid -> 开火前读到的肾上腺素层数（原版在自射伤害前会先把 NBT 清零）
 
   // 枪械零件袋（hands）：按当前主手自动视为装备那把枪的专属 ring。Ⅴ 不再兼管六环。
   function bagMode(p) {
@@ -835,11 +836,16 @@
       if (anyGun && PERIL_B_GUARD.has(key)) clearPerilGuard(p, key)
 
       // 危难B：倒置轮盘，自射率按当前肾上腺素 1/2,1/3,1/4,1/5,1/6 递减；原版仍负责 roll。
-      if (id === GUN_PERIL && bagB(p, RING_PERIL)) {
+      // 同时给 A/B 的 beforeHurt 存一份开火前层数快照：原版自射成功时先把 NBT 的 adrenaline 清成 0 再 hurt，
+      // 到 beforeHurt 再读 mainHandItem 只能读到 0，3 层起的判断会永远失效。
+      if (id === GUN_PERIL) {
         var btag = readTag(stack)
         var badr = Math.floor(num(btag.getDoubleOr('adrenaline', 0.0), 0))
-        btag.putDouble('selfShot', Math.min(6, 2 + badr))
-        writeTag(stack, btag)
+        PERIL_ADR_SHOT.set(key, badr)
+        if (bagB(p, RING_PERIL)) {
+          btag.putDouble('selfShot', Math.min(6, 2 + badr))
+          writeTag(stack, btag)
+        }
       }
 
       if (id === GUN_APOS && worn(p, RING_APOS)) {
@@ -1155,7 +1161,9 @@
         var perilA = worn(victim, RING_PERIL)
         var perilB = bagB(victim, RING_PERIL)
         if (srcKey === 'the_deep_void:suicide' && (perilA || perilB)) {
-          var adrNow = Math.floor(num(readTag(victim.mainHandItem).getDoubleOr('adrenaline', 0.0), 0))
+          var adrSnap = PERIL_ADR_SHOT.get(key)
+          var adrNow = adrSnap !== undefined ? adrSnap : Math.floor(num(readTag(victim.mainHandItem).getDoubleOr('adrenaline', 0.0), 0))
+          PERIL_ADR_SHOT.delete(key)
           var hp = victim.getHealth()
           if (perilA) {
             if (adrNow >= 3) { dmg = dmg * 6.66; event.setDamage(dmg) }
@@ -1380,6 +1388,7 @@
       PERIL_ADR_SPEED.delete(key)
       PERIL_B_GUARD.delete(key)
       PERIL_B_MSG.delete(key)
+      PERIL_ADR_SHOT.delete(key)
       MAW_RELOAD_UNTIL.delete(key)
       MAW_B_FIRST.delete(key)
       MAW_B_HIT.delete(key)
@@ -1408,6 +1417,7 @@
     PERIL_ADR_SPEED.clear()
     PERIL_B_GUARD.clear()
     PERIL_B_MSG.clear()
+    PERIL_ADR_SHOT.clear()
     MAW_RELOAD_UNTIL.clear()
     MAW_WATCH.clear()
     MAW_B_FIRST.clear()
