@@ -133,7 +133,7 @@
   const MISA_B_WITHER_LINGER = 40  // 离开雾后剩余凋零最多再跳 2 秒
   const MISA_B_SLOW_EVERY = 10
   const MISA_B_SLOW_DUR = 30       // 缓慢 I 每次刷新 1.5 秒，离开雾后自然到期
-  const MAW_B_DAMAGE_MULT = 16     // 巨口 B · 独头弹：弹速降到1后补偿基础值（0.7→11.2；speed1 仍约12，等于speed2×8）
+  const MAW_B_DAMAGE_MULT = 8      // 巨口 B · 独头弹：不补偿弹速，原版单颗 ×8（0.7→5.6；speed1 下实际约6）
   const MAW_B_MARK_AMP = 11        // 每次命中直接叠 12 层深渊印记（amplifier 11；不同于 A 的 10 层上限）
   const MAW_B_SPEED = 1.0          // 巨口 B：弹速 3.0→1.0，射程约缩到1/3，避免和异端单发狙抢远程定位
   const MAW_B_MARK_TICKS = 12      // 印记保持原版 12 tick；到期后原版还会延迟 8 tick 引爆
