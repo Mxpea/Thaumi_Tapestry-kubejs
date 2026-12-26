@@ -343,8 +343,9 @@
     bLog('apos fragments made=' + made + '/' + count)
   }
 
-  // 终铸 B：每次开火在原版主弹之外再补 1 枚同规格主弹体。调用时 aposBBusy=true，避免被当成碎片二次改弹道。
-  function spawnAposBExtraMain(p) {
+  // 终铸 B：每次开火在原版主弹之外再补 1 枚同规格主弹体。用原版主弹出膛时的位置/方向快照，
+  // 不受下一 tick 玩家被后坐力推走或转头影响。调用时 aposBBusy=true，避免被当成碎片二次改弹道。
+  function spawnAposBExtraMain(p, snap) {
     if (!ensureMod() || SOUL_FUSED_TYPE == null) return
     try {
       var e = p.level.createEntity(SOUL_FUSED_TYPE)
@@ -353,11 +354,10 @@
       e.setBaseDamage(num($Config.APOSTASYSOULFUSEDSHOT.get(), 3.8) * APOS_B_MAIN_DMG_MULT)
       e.setSilent(true)
       try { e.setPierceLevel(0) } catch (eMainP) { bWarnOnce('aposExtraMainPierce', eMainP) }
-      var look = p.getLookAngle()
-      e.setPos(p.getX(), p.getEyeY() - 0.1, p.getZ())
-      e.shoot(look.x, look.y, look.z, APOS_B_MAIN_SPEED, 0.0)
+      e.setPos(snap.x, snap.y, snap.z)
+      e.shoot(snap.lx, snap.ly, snap.lz, APOS_B_MAIN_SPEED, 0.0)
       p.level.addFreshEntity(e)
-      bLog('apos B extra main made id=' + e.id)
+      bLog('apos B extra main made id=' + e.id + ' (shot snapshot)')
     } catch (eMainS) { bWarnOnce('aposBExtraMain', eMainS) }
   }
 
@@ -365,11 +365,11 @@
   // A 面（worn 为真）不走这里；B 面也不享受 A 面的 25% 血量折扣，仍付原版 50%。
   function tickAposB(p, key) {
     var ae = APOS_B_EXTRA_MAIN.get(key)
-    if (ae !== undefined && clock >= ae) {
+    if (ae !== undefined && clock >= ae.due) {
       APOS_B_EXTRA_MAIN.delete(key)
       if (bagB(p, RING_APOS) && heldId(p.mainHandItem) === GUN_APOS) {
         aposBBusy = true
-        try { for (var aem = 0; aem < APOS_B_EXTRA_MAINS; aem++) spawnAposBExtraMain(p) } finally { aposBBusy = false }
+        try { for (var aem = 0; aem < APOS_B_EXTRA_MAINS; aem++) spawnAposBExtraMain(p, ae) } finally { aposBBusy = false }
       }
     }
     var rd = APOS_B_RELOAD.get(key)
@@ -1129,7 +1129,13 @@
           }
           // 额外主弹不能在首枚主弹的 Join 事件里立刻 addFreshEntity（会把原版主弹挤得不再命中）。
           // 排到下一 tick 的 tickAposB 再补，原版主弹先正常入世。
-          if (APOS_B_EXTRA_MAINS > 0) APOS_B_EXTRA_MAIN.set(abKey, clock + 1)
+          if (APOS_B_EXTRA_MAINS > 0) {
+            APOS_B_EXTRA_MAIN.set(abKey, {
+              due: clock + 1,
+              x: owner.getX(), y: owner.getEyeY() - 0.1, z: owner.getZ(),
+              lx: abLook.x, ly: abLook.y, lz: abLook.z
+            })
+          }
         } else {
           // 原版在满仓（rounds==4）时自己生的 4 枚残片：同样取消穿透，弹速保持原版1.0。
           try { e.setBaseDamage(num(e.getBaseDamage(), 0) * APOS_B_FRAG_DMG_MULT) } catch (eAbF) { bWarnOnce('aposBFragDmg', eAbF) }
