@@ -169,6 +169,7 @@
   const APOS_HEAL_UNTIL = new Map() // uuid -> clock
   const APOS_B_SHOT = new Map()     // uuid -> { tick, mainSeen }
   const APOS_B_RELOAD = new Map()   // uuid -> { tick }
+  const APOS_B_EXTRA_MAIN = new Map() // uuid -> clock：下一 tick 才补主弹，避免在首枚主弹的 Join 事件里递归 addFreshEntity 把它挤没
   const HERESY_SHOT = new Map()     // uuid -> { tick, volley, golden, full }
   const HERESY_B_SNIPE = new Map()  // uuid -> { tick, spawned }：B 面潜行单发狙，只放行第一颗原版齐射弹
   const HERESY_B_CD = new Map()     // uuid -> clock：下一 tick 把这一发的冷却校准为 35 tick
@@ -363,6 +364,14 @@
   // 终铸 B：原版补弹 lambda 在 +10 tick 把 rounds 写回 4 后，把余下冷却压到 2 tick。
   // A 面（worn 为真）不走这里；B 面也不享受 A 面的 25% 血量折扣，仍付原版 50%。
   function tickAposB(p, key) {
+    var ae = APOS_B_EXTRA_MAIN.get(key)
+    if (ae !== undefined && clock >= ae) {
+      APOS_B_EXTRA_MAIN.delete(key)
+      if (bagB(p, RING_APOS) && heldId(p.mainHandItem) === GUN_APOS) {
+        aposBBusy = true
+        try { for (var aem = 0; aem < APOS_B_EXTRA_MAINS; aem++) spawnAposBExtraMain(p) } finally { aposBBusy = false }
+      }
+    }
     var rd = APOS_B_RELOAD.get(key)
     if (rd !== undefined) {
       var stack = p.mainHandItem
@@ -1114,13 +1123,13 @@
           var abModFrags = Math.floor(abNowRounds) === 4 ? 4 : 0
           var abExtra = APOS_B_FRAGMENTS - abModFrags
           bLog('apos B main adjusted id=' + e.id + ' roundsNow=' + abNowRounds + ' extra=' + abExtra + ' plannedTotal=' + APOS_B_FRAGMENTS)
-          if (abExtra > 0 || APOS_B_EXTRA_MAINS > 0) {
+          if (abExtra > 0) {
             aposBBusy = true
-            try {
-              for (var abm = 0; abm < APOS_B_EXTRA_MAINS; abm++) spawnAposBExtraMain(owner)
-              if (abExtra > 0) spawnAposBFragments(owner, abExtra)
-            } finally { aposBBusy = false }
+            try { spawnAposBFragments(owner, abExtra) } finally { aposBBusy = false }
           }
+          // 额外主弹不能在首枚主弹的 Join 事件里立刻 addFreshEntity（会把原版主弹挤得不再命中）。
+          // 排到下一 tick 的 tickAposB 再补，原版主弹先正常入世。
+          if (APOS_B_EXTRA_MAINS > 0) APOS_B_EXTRA_MAIN.set(abKey, clock + 1)
         } else {
           // 原版在满仓（rounds==4）时自己生的 4 枚残片：同样取消穿透，弹速保持原版1.0。
           try { e.setBaseDamage(num(e.getBaseDamage(), 0) * APOS_B_FRAG_DMG_MULT) } catch (eAbF) { bWarnOnce('aposBFragDmg', eAbF) }
@@ -1383,6 +1392,14 @@
       var de = directOf(event.source)
       var key = String(victim.uuid)
 
+      if (de instanceof $SoulFusedShot) {
+        var aposAfterOwner = de.getOwner()
+        if (aposAfterOwner instanceof $Player) {
+          var aposAfterDmg = typeof event.getDamage === 'function' ? Number(event.getDamage()) : Number(event.damage)
+          bLog('apos SoulFusedShot afterHurt id=' + de.id + ' dmg=' + aposAfterDmg + ' victim=' + victim.uuid)
+        }
+      }
+
       if (de instanceof $IchorSpit) {
         var mOwner = de.getOwner()
         if (mOwner instanceof $Player && worn(mOwner, RING_MISA)) {
@@ -1583,6 +1600,7 @@
       APOS_HEAL_UNTIL.delete(key)
       APOS_B_SHOT.delete(key)
       APOS_B_RELOAD.delete(key)
+      APOS_B_EXTRA_MAIN.delete(key)
       HERESY_SHOT.delete(key)
       HERESY_B_CD.delete(key)
       HERESY_B_SNIPE.delete(key)
@@ -1616,6 +1634,7 @@
     APOS_HEAL_UNTIL.clear()
     APOS_B_SHOT.clear()
     APOS_B_RELOAD.clear()
+    APOS_B_EXTRA_MAIN.clear()
     HERESY_SHOT.clear()
     HERESY_B_CD.clear()
     HERESY_B_SNIPE.clear()
