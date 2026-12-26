@@ -174,7 +174,7 @@
   const MAW_RELOAD_UNTIL = new Map()
   const MAW_WATCH = new Map()       // entity uuid -> clock (直到何时允许把印记钳到上限)
   const MAW_B_FIRST = new Map()     // player uuid -> clock：这一轮的第一枚独头弹
-  const MAW_B_HIT = new Map()       // entity uuid -> clock：独头弹命中后等待原版 addEffect 的窗口
+  const MAW_B_HIT = new Map()       // entity uuid -> { until, owner }：独头弹命中后等待原版 addEffect 的窗口
   const MAW_B_CD = new Map()        // player uuid -> clock：把这一发的冷却定为 20 tick
   const SPITE_LAST_PELLET = new Map()
   const SPITE_B_CLEAR = new Map()   // player uuid -> clock：本次开火后清空自身负面
@@ -1283,7 +1283,7 @@
             MAW_WATCH.set(String(victim.uuid), clock + 80)
           } else if (bagB(mwOwner, RING_MAW) && heldId(mwOwner.mainHandItem) === GUN_MAW) {
             // 巨口 B：这一枚独头弹命中后，原版会紧接着 addEffect(深渊印记)；在 Applicable 里把那一次印记的时长延长。
-            MAW_B_HIT.set(String(victim.uuid), clock + 5)
+            MAW_B_HIT.set(String(victim.uuid), { until: clock + 5, owner: mwOwner })
             bLog('maw B hit armed victim=' + String(victim.uuid) + ' clock=' + clock)
           }
         }
@@ -1384,7 +1384,7 @@
           if (worn(vOwner, RING_MAW)) {
             MAW_WATCH.set(key, clock + 80)
           } else if (bagB(vOwner, RING_MAW) && heldId(vOwner.mainHandItem) === GUN_MAW) {
-            MAW_B_HIT.set(key, clock + 5)
+            MAW_B_HIT.set(key, { until: clock + 5, owner: vOwner })
           }
         }
       }
@@ -1494,8 +1494,8 @@
 
       // 巨口 B · 独头弹（定稿）：一次命中直接叠 15 层深渊印记（amplifier 14），不沿用原版的 +1 累加；
       // 印记保持原版 12 tick，原版到期后延迟 8 tick 引爆；下一次射击要 30 tick 后 → 一发一爆。
-      var bUntil = MAW_B_HIT.get(key)
-      if (bUntil !== undefined && clock < bUntil) {
+      var bHit = MAW_B_HIT.get(key)
+      if (bHit != null && clock < bHit.until) {
         MAW_B_HIT.delete(key)
         var nextAmp = MAW_B_MARK_AMP
         var nextDur = Math.max(inst.getDuration(), MAW_B_MARK_TICKS)
@@ -1505,6 +1505,7 @@
           ent.addEffect(new $MobEffectInstance(ABYSS_MARK, nextDur, nextAmp, inst.isAmbient(), inst.isVisible()))
         } finally { mawBusy = false }
         bLog('maw B mark fifteen amp=' + inst.getAmplifier() + ' -> ' + nextAmp + ' dur=' + nextDur)
+        try { bHit.owner.sendOverlayMessage($Component.literal('独头弹命中：深渊印记 XV（约 1 秒后引爆）').withColor(0xffd37a)) } catch (eMawMsg) {}
         return
       }
 
