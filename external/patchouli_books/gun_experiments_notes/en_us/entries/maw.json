@@ -6,7 +6,7 @@
   "pages": [
     {
       "type": "text",
-      "text": "Every shot fires a single Void slug. No scatter.$(br2)Direct damage is weakened: 0.7→4.2 per base hit (×6; about 13 at speed 3).$(br2)Most damage comes from the Abyssal Mark explosion."
+      "text": "Every shot fires a single Void slug. No scatter.$(br2)Direct damage is weakened: 0.7→4.2 per base hit (×6; about 13 at speed 3).$(br2)Projectile speed 3→2 cuts range to about 2/3: this is a mid-range weapon that stays out of the Heresy sniper's long-range role.$(br2)Most damage comes from the Abyssal Mark explosion."
     },
     {
       "type": "text",
