@@ -102,7 +102,7 @@
   const APOS_B_FRAG_SPEED = 0.5     // 残片 1.0 → 0.5（射程减半）
   const APOS_B_FRAG_INACC = 6.0
   const APOS_B_RELOAD_CD = 2        // 弹仓补满后再挂 2 tick 冷却：整段 25 tick → 约 12 tick
-  const APOS_B_DMG_MULT = 2.0       // B面弹速减半会把实际伤害砍半：基础伤害×2补偿（主弹≈31，残片≈4/枚）
+  const APOS_B_DMG_MULT = 1.25      // B面弹速减半补偿取×1.25（原枪/A面DPS已30+，×2会到50+偏高）：主弹≈19，残片≈3/枚，单发≈46
   // 异端 B · 脓血弹：多 DOT 混合，直伤压低，靠脓毒/圣露烧伤/中毒/凋零压血线。
   const HERESY_B_DMG_MULT = 0.75      // 普通/残片血弹直伤 ×0.75（“低一点”）
   const HERESY_B_SHOT_CD = 35         // B 面每次正常开火后 35 tick（原版 25t → 1.75s）
