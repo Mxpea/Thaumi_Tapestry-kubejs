@@ -139,6 +139,7 @@
   const MAW_B_SHOT_CD = 30         // 射击间隔 30 tick（1.5 秒）> 印记到期+延迟引爆的 20 tick：一发一爆
   const SPITE_B_INACC = 24.0       // 原版 60/35 的散弹扩散收窄到 24
   const SPITE_B_PER_DEBUFF = 2     // 自身每有 1 种负面效果，这次射击多 2 颗弹丸
+  const SPITE_B_BASE_PELLETS = 12  // 原版双管霰弹每发 12 颗，用于反馈「12 → 18」这类计数
 
   let SOUL_FUSED_TYPE = null, SHOTGUN_PELLET_TYPE = null
 
@@ -1191,7 +1192,13 @@
             e.shoot(slook.x, slook.y, slook.z, 3.0, SPITE_B_INACC)
             if (SPITE_LAST_PELLET.get(skey) !== clock) {
               SPITE_LAST_PELLET.set(skey, clock)
-              var sbExtra = SPITE_B_PER_DEBUFF * countHarmfulTypes(owner)
+              var sbTypes = countHarmfulTypes(owner)
+              var sbExtra = SPITE_B_PER_DEBUFF * sbTypes
+              var sbTotal = SPITE_B_BASE_PELLETS + sbExtra
+              bLog('spite B harmfulTypes=' + sbTypes + ' extra=' + sbExtra + ' total=' + sbTotal)
+              try {
+                owner.sendOverlayMessage($Component.literal('同罪 B：自身负面 ' + sbTypes + ' 种 → 额外 +' + sbExtra + ' 弹丸（' + SPITE_B_BASE_PELLETS + ' → ' + sbTotal + '）').withColor(0xffd37a))
+              } catch (eSpiteMsg) {}
               if (sbExtra > 0) {
                 spiteAdding = true
                 try {
