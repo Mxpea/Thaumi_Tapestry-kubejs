@@ -1060,12 +1060,13 @@
     } catch (eMp) {}
   }
 
-  EntityEvents.spawned(event => {
+  NativeEvents.onEvent($Priority.NORMAL, 'net.neoforged.neoforge.event.entity.EntityJoinLevelEvent', function (event) {
     var cancelHeresySniper = false
     try {
+      if (event.loadedFromDisk() || event.getLevel().isClientSide()) return
       if (!ensureMod()) return
       if (spiteAdding || mawAdding || aposBBusy) return
-      var e = event.entity
+      var e = event.getEntity()
       if (e == null) return
       var owner = null
 
@@ -1201,17 +1202,18 @@
         return
       }
     } catch (e) { bWarnOnce('spawned', e) }
-    if (cancelHeresySniper) { try { event.cancel() } catch (eHc) {} }
+    if (cancelHeresySniper) { try { event.setCanceled(true) } catch (eHc) {} }
   })
 
   // 巨口 B · 独头弹：原版一次会生 5+1 颗 VoidPellet。这里只放行每轮第一颗（改成高伤、零散布的独头弹），
   // 其余在 EntityJoinLevel 阶段用 event.cancel() 取消，避免它们也叠印记或造成伤害。
   // event.cancel()/EventExit 必须在 try/catch 之外调用。
-  EntityEvents.spawned(event => {
+  NativeEvents.onEvent($Priority.NORMAL, 'net.neoforged.neoforge.event.entity.EntityJoinLevelEvent', function (event) {
     var cancelSpawn = false
     try {
+      if (event.loadedFromDisk() || event.getLevel().isClientSide()) return
       if (ensureMod()) {
-        var bE = event.entity
+        var bE = event.getEntity()
         if (bE instanceof $VoidPellet) {
           var bOwner = bE.getOwner()
           if (bOwner instanceof $Player) {
@@ -1232,7 +1234,7 @@
         }
       }
     } catch (eBv) { bWarnOnce('mawSpawn', eBv) }
-    if (cancelSpawn) { if (!bLogged['mawCancelLog']) { bLogged['mawCancelLog'] = true; bLog('maw B cancel requested') } event.cancel() }
+    if (cancelSpawn) { if (!bLogged['mawCancelLog']) { bLogged['mawCancelLog'] = true; bLog('maw B cancel requested') } try { event.setCanceled(true) } catch (eBc) {} }
   })
 
   // =========================================================================
