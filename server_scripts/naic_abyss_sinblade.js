@@ -22,8 +22,8 @@
   const K_WARD_UNTIL = 'naicSinWardUntil'
   const K_AID_UNTIL = 'naicSinAidUntil'
 
-  const BLOOD_LOSS_KEY = $ResourceKey.create($Registries.DAMAGE_TYPE, $Identifier.parse('naic:blood_loss'))
-  const VISION_SOURCE = 'naic:sinblade_vision'
+  const BLOOD_LOSS_KEY = $ResourceKey.create($Registries.DAMAGE_TYPE, $Identifier.parse('tt:blood_loss'))
+  const VISION_SOURCE = 'tt:sinblade_vision'
   const VISION_RGB = 0xffd678
   const VISION_LIFE = 40
   const VISION_REFRESH = 5
@@ -80,7 +80,7 @@
     try {
       var inst = p.getAttribute($Attributes.MOVEMENT_SPEED)
       if (inst == null) return
-      inst.addOrUpdateTransientModifier(new $AttributeModifier($Identifier.parse('naic:sinblade_nail_weight'), amount, $Operation.ADD_MULTIPLIED_BASE))
+      inst.addOrUpdateTransientModifier(new $AttributeModifier($Identifier.parse('tt:sinblade_nail_weight'), amount, $Operation.ADD_MULTIPLIED_BASE))
     } catch (e) {}
   }
 
@@ -180,7 +180,7 @@
     try {
       var src = event.source
       if (!src) return
-      if (sourceKey(src) === 'naic:blood_loss') return
+      if (sourceKey(src) === 'tt:blood_loss') return
       var victim = event.entity
       var dmg = num(event.getDamage(), 0)
       if (!(dmg > 0)) return
@@ -191,7 +191,7 @@
         if (vn >= 1) dmg = dmg * 0.75
         var aidUntil = getLong(victim, K_AID_UNTIL)
         if (aidUntil > 0 && nowTicks(victim) < aidUntil) dmg = dmg * 0.90
-        // 第三钉 · 生命无法低于 1（只是钉刑期间；血流尽结算用 naic:blood_loss，已在此前跳过）。
+        // 第三钉 · 生命无法低于 1（只是钉刑期间；血流尽结算用 tt:blood_loss，已在此前跳过）。
         if (vn >= 3 && nowTicks(victim) < getLong(victim, K_WARD_UNTIL)) {
           var cap = Math.max(0, victim.getHealth() - 1)
           if (dmg > cap) dmg = cap

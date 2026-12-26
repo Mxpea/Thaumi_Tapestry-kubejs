@@ -1,12 +1,12 @@
 {
-  "name": "item.naic.gun_experiments_book",
-  "landing_text": "naic.book.gun_experiments.landing",
+  "name": "item.tt.gun_experiments_book",
+  "landing_text": "tt.book.gun_experiments.landing",
   "book_texture": "patchouli:textures/gui/book_purple.png",
   "model": "patchouli:book_purple",
   "creative_tab": "minecraft:tools_and_utilities",
   "use_resource_pack": true,
   "i18n": true,
-  "index_icon": "naic:gun_parts_bag",
+  "index_icon": "tt:gun_parts_bag",
   "version": "1.0",
   "show_toasts": true,
   "pause_game": true

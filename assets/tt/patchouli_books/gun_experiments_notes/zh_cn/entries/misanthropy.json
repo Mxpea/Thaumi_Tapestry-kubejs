@@ -1,0 +1,20 @@
+{
+  "name": "tt.book.gun_experiments.entry.misanthropy",
+  "category": "patchouli:experimental_mods",
+  "icon": "tt:abyss_ring_misanthropy",
+  "sortnum": 3,
+  "pages": [
+    {
+      "type": "text",
+      "text": "半自动慢点射：每次开火后 0.8 秒（16 tick）冷却，按住不再连喷。$(br2)弹体命中生物，或在落点消失时，留下 8 秒毒雾，半径 3.5 格。"
+    },
+    {
+      "type": "text",
+      "text": "雾内目标每秒叠 1 层圣露烧伤，至多 5 层；同时获得中毒 I、凋零 I、缓慢 I。$(br2)三种 DOT 独立计时：圣露烧伤每 10 tick、中毒每 25 tick、凋零每 40 tick。刷新雾不会吞掉下一跳。$(br2)离开雾后不再叠层或续时，剩余 DOT 照常烧完。"
+    },
+    {
+      "type": "text",
+      "text": "直伤与 32 发弹匣保持原版。$(br2)雾不伤自己。"
+    }
+  ]
+}

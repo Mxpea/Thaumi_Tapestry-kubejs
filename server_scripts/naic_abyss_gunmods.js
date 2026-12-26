@@ -69,12 +69,12 @@
     }
   }
 
-  const RING_APOS = 'naic:abyss_ring_apostasy'
-  const RING_HERESY = 'naic:abyss_ring_heresy'
-  const RING_MISA = 'naic:abyss_ring_misanthropy'
-  const RING_PERIL = 'naic:abyss_ring_peril'
-  const RING_MAW = 'naic:abyss_ring_maw'
-  const RING_SPITE = 'naic:abyss_ring_spite'
+  const RING_APOS = 'tt:abyss_ring_apostasy'
+  const RING_HERESY = 'tt:abyss_ring_heresy'
+  const RING_MISA = 'tt:abyss_ring_misanthropy'
+  const RING_PERIL = 'tt:abyss_ring_peril'
+  const RING_MAW = 'tt:abyss_ring_maw'
+  const RING_SPITE = 'tt:abyss_ring_spite'
 
   const GUN_APOS = 'the_deep_void:apostasy'
   const GUN_HERESY = 'the_deep_void:heresy'
@@ -206,7 +206,7 @@
   }
   function bagB(p, itemId) {
     try {
-      if (bagMode(p) !== 1 || CuriosUtils.findEquipped(p, 'naic:gun_parts_bag').isEmpty()) return false
+      if (bagMode(p) !== 1 || CuriosUtils.findEquipped(p, 'tt:gun_parts_bag').isEmpty()) return false
       var held = heldId(p.mainHandItem)
       if (held === GUN_APOS) return itemId === RING_APOS
       if (held === GUN_HERESY) return itemId === RING_HERESY
@@ -220,7 +220,7 @@
   function wornByGunBag(p, itemId) {
     try {
       if (bagMode(p) !== 0) return false
-      if (CuriosUtils.findEquipped(p, 'naic:gun_parts_bag').isEmpty()) return false
+      if (CuriosUtils.findEquipped(p, 'tt:gun_parts_bag').isEmpty()) return false
       var held = heldId(p.mainHandItem)
       if (held === GUN_APOS) return itemId === RING_APOS
       if (held === GUN_HERESY) return itemId === RING_HERESY
@@ -429,7 +429,7 @@
     try {
       var inst = p.getAttribute($Attributes.MOVEMENT_SPEED)
       if (inst == null) return
-      inst.addOrUpdateTransientModifier(new $AttrMod($Identifier.parse('naic:abyss_heresy_expose'), amount, $Op.ADD_MULTIPLIED_BASE))
+      inst.addOrUpdateTransientModifier(new $AttrMod($Identifier.parse('tt:abyss_heresy_expose'), amount, $Op.ADD_MULTIPLIED_BASE))
     } catch (e) {}
   }
 
@@ -478,7 +478,7 @@
   // 刷新只延长各 expire/Until；nextTick / nextIchor / nextPoison / nextWither 只在首次挂状态时设置，
   // 所以重新上效果不会吞掉已经排好的下一跳。原版 Blood Boil（热血沸腾）由弹体命中自行施加。
   function pusDamageSource(level) {
-    if (PUS_DAMAGE_KEY == null) PUS_DAMAGE_KEY = $ResourceKey.create($Registries.DAMAGE_TYPE, $Identifier.parse('naic:pus_blood'))
+    if (PUS_DAMAGE_KEY == null) PUS_DAMAGE_KEY = $ResourceKey.create($Registries.DAMAGE_TYPE, $Identifier.parse('tt:pus_blood'))
     return level.damageSources().source(PUS_DAMAGE_KEY)
   }
 
@@ -645,9 +645,9 @@
   function perilGuardSet(p, on) {
     try {
       var ms = p.getAttribute($Attributes.MOVEMENT_SPEED)
-      if (ms != null) ms.addOrUpdateTransientModifier(new $AttrMod($Identifier.parse('naic:peril_b_speed'), on ? 0.20 : 0.0, $Op.ADD_MULTIPLIED_BASE))
+      if (ms != null) ms.addOrUpdateTransientModifier(new $AttrMod($Identifier.parse('tt:peril_b_speed'), on ? 0.20 : 0.0, $Op.ADD_MULTIPLIED_BASE))
       var kb = p.getAttribute($Attributes.KNOCKBACK_RESISTANCE)
-      if (kb != null) kb.addOrUpdateTransientModifier(new $AttrMod($Identifier.parse('naic:peril_b_kb'), on ? 1.0 : 0.0, $Op.ADDITION))
+      if (kb != null) kb.addOrUpdateTransientModifier(new $AttrMod($Identifier.parse('tt:peril_b_kb'), on ? 1.0 : 0.0, $Op.ADDITION))
     } catch (eG) {}
   }
   function clearPerilGuard(p, key) {
@@ -665,7 +665,7 @@
   function perilSetSpeedMod(p, pct) {
     try {
       var inst = p.getAttribute($Attributes.MOVEMENT_SPEED)
-      if (inst != null) inst.addOrUpdateTransientModifier(new $AttrMod($Identifier.parse('naic:abyss_peril_adrenaline_speed'), pct, $Op.ADD_MULTIPLIED_BASE))
+      if (inst != null) inst.addOrUpdateTransientModifier(new $AttrMod($Identifier.parse('tt:abyss_peril_adrenaline_speed'), pct, $Op.ADD_MULTIPLIED_BASE))
     } catch (ePS) {}
   }
   function tickPerilAdrenaline(p, key) {

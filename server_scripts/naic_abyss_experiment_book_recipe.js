@@ -6,7 +6,7 @@
       event.shapeless(Item.of('patchouli:guide_book[patchouli:book="patchouli:gun_experiments_notes"]'), [
         'minecraft:book',
         'the_deep_void:simple_gun_part'
-      ]).id('naic:gun_experiments_notes_book')
+      ]).id('tt:gun_experiments_notes_book')
     } catch (eBookRecipe) {
       console.warn('[naic][book] recipe register failed: ' + eBookRecipe)
     }

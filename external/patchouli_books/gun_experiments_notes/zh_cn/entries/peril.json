@@ -1,7 +1,7 @@
 {
-  "name": "naic.book.gun_experiments.entry.peril",
+  "name": "tt.book.gun_experiments.entry.peril",
   "category": "patchouli:experimental_mods",
-  "icon": "naic:abyss_ring_peril",
+  "icon": "tt:abyss_ring_peril",
   "sortnum": 4,
   "pages": [
     {

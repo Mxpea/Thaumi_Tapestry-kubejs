@@ -1,2 +1,2 @@
 // Ⅲ 殉道者披袍
-global.naicAbyssCore.define('naic:abyss_martyrrobe', 3)
+global.naicAbyssCore.define('tt:abyss_martyrrobe', 3)

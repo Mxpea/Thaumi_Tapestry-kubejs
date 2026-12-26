@@ -7,7 +7,7 @@
     "prismwing:radiant_magic",
     "naic:stack_overflow",
     "naic:null_dereference",
-    "naic:blood_loss",
-    "naic:pus_blood"
+    "tt:blood_loss",
+    "tt:pus_blood"
   ]
 }

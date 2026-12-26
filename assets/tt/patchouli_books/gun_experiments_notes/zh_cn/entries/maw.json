@@ -1,0 +1,20 @@
+{
+  "name": "tt.book.gun_experiments.entry.maw",
+  "category": "patchouli:experimental_mods",
+  "icon": "tt:abyss_ring_maw",
+  "sortnum": 5,
+  "pages": [
+    {
+      "type": "text",
+      "text": "每次只射 1 发虚空独头弹，不再散射。$(br2)直伤：原版单颗 0.7→5.6（×8；弹速 1 时约 6）。$(br2)弹速 3→1，射程约缩到 1/3，定位偏贴脸，不抢异端单发狙的长射程。$(br2)伤害主要来自深渊印记引爆。"
+    },
+    {
+      "type": "text",
+      "text": "每次命中直接叠 12 层深渊印记（amplifier 11），不靠逐层累加。$(br2)印记只持续 12 tick；到期后原版延迟约 8 tick 引爆，早于下一发。$(br2)射击间隔 30 tick（1.5 秒）——一发一爆，不能连续续层。"
+    },
+    {
+      "type": "text",
+      "text": "保留 12 发弹仓与原版 8 血换弹。$(br2)单发、无散射、不能清群；没打中就没有印记和引爆。$(br2)A 面的 10 层钳制是 A 环的，不带到 B 面。"
+    }
+  ]
+}

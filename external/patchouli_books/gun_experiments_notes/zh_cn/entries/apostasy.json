@@ -1,7 +1,7 @@
 {
-  "name": "naic.book.gun_experiments.entry.apostasy",
+  "name": "tt.book.gun_experiments.entry.apostasy",
   "category": "patchouli:experimental_mods",
-  "icon": "naic:abyss_ring_apostasy",
+  "icon": "tt:abyss_ring_apostasy",
   "sortnum": 1,
   "pages": [
     {

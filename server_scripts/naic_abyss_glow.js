@@ -5,7 +5,7 @@
   const $LivingEntity = Java.loadClass('net.minecraft.world.entity.LivingEntity')
 
   const TIER_KEY = 'naicAbyssTier'
-  const GLOW_SOURCE = 'naic:abyss_glow'
+  const GLOW_SOURCE = 'tt:abyss_glow'
   const GLOW_RGB = 0x49e6d0
   const GLOW_LIFE = 40
   const REFRESH_TICKS = 5

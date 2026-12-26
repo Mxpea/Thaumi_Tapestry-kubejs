@@ -1,7 +1,7 @@
 {
-  "name": "naic.book.gun_experiments.entry.heresy",
+  "name": "tt.book.gun_experiments.entry.heresy",
   "category": "patchouli:experimental_mods",
-  "icon": "naic:abyss_ring_heresy",
+  "icon": "tt:abyss_ring_heresy",
   "sortnum": 2,
   "pages": [
     {

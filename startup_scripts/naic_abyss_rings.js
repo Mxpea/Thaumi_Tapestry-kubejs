@@ -22,10 +22,10 @@
 
   StartupEvents.registry('item', event => {
     // 叛教者 · 叛教者-终铸
-    event.create('naic:abyss_ring_apostasy', 'kubecurios:curio')
+    event.create('tt:abyss_ring_apostasy', 'kubecurios:curio')
       .slot('ring')
       .displayName('叛教者-终铸')
-      .texture('naic:item/abyss_ring_apostasy')
+      .texture('tt:item/abyss_ring_apostasy')
       .component($DC.RARITY, $Rarity.EPIC)
       .hideAttribute()
       .tooltip(t('弹仓里多出的两发，账记在你身上。', COL.lore))
@@ -35,10 +35,10 @@
         t('仅主手持有 叛教者 且佩戴本戒时生效。', COL.lore))
 
     // 异端 · 七重圣礼
-    event.create('naic:abyss_ring_heresy', 'kubecurios:curio')
+    event.create('tt:abyss_ring_heresy', 'kubecurios:curio')
       .slot('ring')
       .displayName('七重圣礼')
-      .texture('naic:item/abyss_ring_heresy')
+      .texture('tt:item/abyss_ring_heresy')
       .component($DC.RARITY, $Rarity.EPIC)
       .hideAttribute()
       .tooltip(t('七发齐出，然后不许再躲。', COL.lore))
@@ -48,10 +48,10 @@
         t('仅主手持有 异端 且佩戴本戒时生效。', COL.lore))
 
     // 厌世 · 不厌
-    event.create('naic:abyss_ring_misanthropy', 'kubecurios:curio')
+    event.create('tt:abyss_ring_misanthropy', 'kubecurios:curio')
       .slot('ring')
       .displayName('不厌')
-      .texture('naic:item/abyss_ring_misanthropy')
+      .texture('tt:item/abyss_ring_misanthropy')
       .component($DC.RARITY, $Rarity.EPIC)
       .hideAttribute()
       .tooltip(t('你嫌世界厌，世界也嫌你。', COL.lore))
@@ -61,10 +61,10 @@
         t('仅主手持有 厌世 且佩戴本戒时生效（自身叠层只看是否佩戴）。', COL.lore))
 
     // 危难 · 危难自持
-    event.create('naic:abyss_ring_peril', 'kubecurios:curio')
+    event.create('tt:abyss_ring_peril', 'kubecurios:curio')
       .slot('ring')
       .displayName('危难自持')
-      .texture('naic:item/abyss_ring_peril')
+      .texture('tt:item/abyss_ring_peril')
       .component($DC.RARITY, $Rarity.EPIC)
       .hideAttribute()
       .tooltip(t('枪口对着自己。活下来，就舍不得停手。', COL.lore))
@@ -76,10 +76,10 @@
         t('仅主手持有 危难 且佩戴本戒时生效。', COL.lore))
 
     // 深渊巨口 · 张开的巨口
-    event.create('naic:abyss_ring_maw', 'kubecurios:curio')
+    event.create('tt:abyss_ring_maw', 'kubecurios:curio')
       .slot('ring')
       .displayName('张开的巨口')
-      .texture('naic:item/abyss_ring_maw')
+      .texture('tt:item/abyss_ring_maw')
       .component($DC.RARITY, $Rarity.EPIC)
       .hideAttribute()
       .tooltip(t('嘴里塞满虚空，也吞得下自己。', COL.lore))
@@ -89,10 +89,10 @@
         t('仅主手持有 深渊巨口 且佩戴本戒时生效。', COL.lore))
 
     // 怨恨 · 同罪
-    event.create('naic:abyss_ring_spite', 'kubecurios:curio')
+    event.create('tt:abyss_ring_spite', 'kubecurios:curio')
       .slot('ring')
       .displayName('同罪')
-      .texture('naic:item/abyss_ring_spite')
+      .texture('tt:item/abyss_ring_spite')
       .component($DC.RARITY, $Rarity.RARE)
       .hideAttribute()
       .tooltip(t('恨意不会消失，只会多带一个人。', COL.lore))
@@ -102,14 +102,14 @@
         t('仅主手持有 怨恨 且佩戴本戒时生效。', COL.lore))
 
         // 枪械零件袋 · hands 集成饰品：枪线六环的集成件
-    event.create('naic:gun_parts_bag', 'kubecurios:curio')
+    event.create('tt:gun_parts_bag', 'kubecurios:curio')
       .slot('hands')
       .displayName('枪械零件袋')
-      .texture('naic:item/gun_parts_bag')
+      .texture('tt:item/gun_parts_bag')
       .component($DC.RARITY, $Rarity.EPIC)
       .hideAttribute()
       .activeSkillCooldown(20)
-      .script('naic:gun_parts_bag')
+      .script('tt:gun_parts_bag')
       .tooltip(t('六件枪械零件收进一只袋子。', COL.lore))
       .holdTooltip('shift', t('枪械零件袋 · 效果', COL.light),
         t('【集成】按当前主手自动启用对应枪的专属改件；终铸只适配叛教者，其他枪同理。', COL.body),
@@ -117,10 +117,10 @@
         t('【切换】按 V 在 A「普适化改造」/ B「实验化改件」之间翻面；同一时间只启用一面。B 面效果见《枪械改件实验录》。', COL.light))
 
 // Ⅴ · 叛教者罪刃（charm；三枚钉）
-    var b5 = event.create('naic:apostate_sinblade', 'kubecurios:curio')
+    var b5 = event.create('tt:apostate_sinblade', 'kubecurios:curio')
       .slot('charm')
       .displayName('叛教者罪刃')
-      .texture('naic:item/apostate_sinblade')
+      .texture('tt:item/apostate_sinblade')
       .component($DC.RARITY, $Rarity.EPIC)
       .hideAttribute()
       .tooltip(t('三枚钉，钉死一个伪神。', COL.lore))
@@ -133,7 +133,7 @@
         t('第三钉：移速 −40%；钉后 15 秒内生命无法低于 1；周围其他玩家获得 10% 减伤，持续 15 秒。', COL.bad),
         t('三钉全部钉入 45 秒后，血流尽而亡。', COL.bad))
       .activeSkillCooldown(1)
-      .script('naic:apostate_sinblade')
+      .script('tt:apostate_sinblade')
     b5.onEquip(ctx => { try { global.naicAbyssCore.equip(ctx.entity(), 4) } catch (eEq) {} })
     b5.onUnequip(ctx => { try { global.naicAbyssCore.unequip(ctx.entity()) } catch (eUq) {} })
   })
@@ -166,12 +166,12 @@
         try { console.warn('[naic][sinblade] onActivate failed: ' + eAct) } catch (eL) {}
       }
     }
-    CurioScripts.define('naic:apostate_sinblade', sinDef)
+    CurioScripts.define('tt:apostate_sinblade', sinDef)
   } else {
     try { console.warn('[naic][sinblade] core definition missing; V active script not bound') } catch (eW) {}
   }
   try {
-    CurioScripts.define('naic:gun_parts_bag', {
+    CurioScripts.define('tt:gun_parts_bag', {
       onActivate: function (ctx) {
         try {
           var p = ctx.entity(); if (p == null) return

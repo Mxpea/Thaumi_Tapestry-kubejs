@@ -1,0 +1,16 @@
+{
+  "name": "tt.book.gun_experiments.entry.overview",
+  "category": "patchouli:experimental_mods",
+  "icon": "tt:gun_parts_bag",
+  "sortnum": 0,
+  "pages": [
+    {
+      "type": "text",
+      "text": "The Gun Parts Bag sits in the hands slot. It enables the mod for whichever gun is in your main hand.$(br2)Press V to flip between A, Generalised Mods, and B, Experimental Mods. Only one side is active at a time, and the side is saved.$(br2)This book covers the B side only; A-side effects stay on their own rings."
+    },
+    {
+      "type": "text",
+      "text": "The B side changes how a gun is used; the gun's own vanilla mechanics still apply.$(br2)While on B, the matching A-side effects are off. Peril's own adrenaline damage formula is still handled by the gun.$(br2)The six B sides: Close-Quarters Execution, Pus-Blood Rounds, Miasma Field, Inverted Roulette, Slug, Debuff Recycler."
+    }
+  ]
+}

@@ -5,10 +5,10 @@
   const $Rarity = Java.loadClass('net.minecraft.world.item.Rarity')
   function t(text, color) { return $Comp.literal(text).withColor(color) }
   StartupEvents.registry('item', event => {
-    event.create('naic:wanhua_xintong', 'kubecurios:curio')
+    event.create('tt:wanhua_xintong', 'kubecurios:curio')
       .slot('belt')
       .displayName('万花信筒')
-      .texture('naic:item/wanhua_xintong')
+      .texture('tt:item/wanhua_xintong')
       .component($DC.RARITY, $Rarity.RARE)
       .hideAttribute()
       .tooltip(t('一枪撒开，满洞开花。', 0xb9b3ce))

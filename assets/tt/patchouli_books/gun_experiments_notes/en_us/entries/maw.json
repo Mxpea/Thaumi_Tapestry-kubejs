@@ -1,0 +1,20 @@
+{
+  "name": "tt.book.gun_experiments.entry.maw",
+  "category": "patchouli:experimental_mods",
+  "icon": "tt:abyss_ring_maw",
+  "sortnum": 5,
+  "pages": [
+    {
+      "type": "text",
+      "text": "Every shot fires a single Void slug. No scatter.$(br2)Direct damage: 0.7→5.6 per base hit (×8; about 6 at speed 1).$(br2)Projectile speed 3→1 cuts range to about 1/3: this is a close-range weapon that stays out of the Heresy sniper's long-range role.$(br2)Most damage comes from the Abyssal Mark explosion."
+    },
+    {
+      "type": "text",
+      "text": "Every hit directly applies 12 Abyssal Mark layers (amplifier 11); it is not built up one layer at a time.$(br2)The mark lasts only 12 tick; the vanilla expiry queues the explosion about 8 tick later, before your next shot.$(br2)Shot interval 30 tick (1.5 s): one shot, one explosion, no chaining layers."
+    },
+    {
+      "type": "text",
+      "text": "Keeps the 12-round magazine and vanilla 8 health reload.$(br2)Single projectile, no scatter, no crowd clearing; a miss means no mark and no explosion.$(br2)A-side 10-layer cap belongs to the A ring and does not apply on B."
+    }
+  ]
+}

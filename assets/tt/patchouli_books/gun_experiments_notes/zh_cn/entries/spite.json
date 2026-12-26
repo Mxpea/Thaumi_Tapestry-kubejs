@@ -1,0 +1,16 @@
+{
+  "name": "tt.book.gun_experiments.entry.spite",
+  "category": "patchouli:experimental_mods",
+  "icon": "tt:abyss_ring_spite",
+  "sortnum": 6,
+  "pages": [
+    {
+      "type": "text",
+      "text": "自身每有 1 种负面效果，本次射击多 2 颗弹丸（只数效果种类，不数层数）。$(br2)原版 60/35 的散射收窄到 24。$(br2)基础弹丸仍是 12 颗。"
+    },
+    {
+      "type": "text",
+      "text": "开火后清空自身全部负面效果，增益保留。$(br2)A 面的 12→18 颗、负面扩散、自身负面时长 +30% 在 B 面关闭。"
+    }
+  ]
+}

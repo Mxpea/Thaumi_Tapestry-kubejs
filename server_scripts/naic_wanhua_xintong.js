@@ -23,7 +23,7 @@
   var $FTBChunksAPI = null, $FTBProtection = null
   try { $FTBChunksAPI = Java.loadClass('dev.ftb.mods.ftbchunks.api.FTBChunksAPI'); $FTBProtection = Java.loadClass('dev.ftb.mods.ftbchunks.api.Protection') } catch (eFtb) {}
 
-  const RING = 'naic:wanhua_xintong'
+  const RING = 'tt:wanhua_xintong'
   const GUN = 'the_deep_void:onyx_flare_gun'
   const FLARES = {
     'the_deep_void:red_flare': { shot: 'the_deep_void:red_flare_shot', dmg: 1.8, speed: 3.0, inacc: 2.0, cd: 40 },
@@ -61,12 +61,12 @@
     try { if (!CuriosUtils.findEquipped(p, RING).isEmpty()) return true } catch (e) {}
     // Ⅴ 叛教者罪刃：主手为腐烂信号枪时自动适配万花信筒。
     try {
-      if (!CuriosUtils.findEquipped(p, 'naic:apostate_sinblade').isEmpty() && idOf(p.mainHandItem) === GUN) return true
+      if (!CuriosUtils.findEquipped(p, 'tt:apostate_sinblade').isEmpty() && idOf(p.mainHandItem) === GUN) return true
     } catch (eV) {}
     return false
   }
   function slowMod(p, amount) {
-    try { p.getAttribute($Attributes.MOVEMENT_SPEED).addOrUpdateTransientModifier(new $AttributeModifier($Identifier.parse('naic:wanhua_xintong_spread'), amount, $Operation.ADD_MULTIPLIED_BASE)) } catch (e) {}
+    try { p.getAttribute($Attributes.MOVEMENT_SPEED).addOrUpdateTransientModifier(new $AttributeModifier($Identifier.parse('tt:wanhua_xintong_spread'), amount, $Operation.ADD_MULTIPLIED_BASE)) } catch (e) {}
   }
   function rotated(look, deg) {
     var a = deg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a)

@@ -1,7 +1,7 @@
 {
-  "name": "naic.book.gun_experiments.entry.maw",
+  "name": "tt.book.gun_experiments.entry.maw",
   "category": "patchouli:experimental_mods",
-  "icon": "naic:abyss_ring_maw",
+  "icon": "tt:abyss_ring_maw",
   "sortnum": 5,
   "pages": [
     {
