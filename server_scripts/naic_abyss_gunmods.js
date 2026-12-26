@@ -103,7 +103,10 @@
   const APOS_B_FRAG_INACC = 6.0
   const APOS_B_RELOAD_CD = 2        // 弹仓补满后再挂 2 tick 冷却：整段 25 tick → 约 12 tick
   // 异端 B · 脓血弹：多 DOT 混合，直伤压低，靠脓毒/圣露烧伤/中毒/凋零压血线。
-  const HERESY_B_DMG_MULT = 0.5       // 所有血弹直伤 ×0.5
+  const HERESY_B_DMG_MULT = 0.75      // 普通/残片血弹直伤 ×0.75（“低一点”）
+  const HERESY_B_SHOT_CD = 35         // B 面每次正常开火后 35 tick（原版 25t → 1.75s）
+  const HERESY_B_SNIPE_SHOTS = 4.5    // 潜行独头狙：伤害约等于 4.5 发 B 面普通血弹（4–5 发之间）
+  const HERESY_B_SNIPE_RANGE_MULT = 2.0 // 潜行独头狙：弹速×2 = 射程翻倍
   const HERESY_B_PUS_MAX = 5           // 自建脓毒最多 5 层（不走 MobEffect 的 amplifier）
   const HERESY_B_PUS_TICKS = 200       // 脓毒持续 10 秒；每次命中刷新
   const HERESY_B_PUS_EVERY = 40        // 脓毒每 2 秒结算一次（独立 nextTick）
@@ -159,6 +162,8 @@
   const APOS_B_SHOT = new Map()     // uuid -> { tick, mainSeen }
   const APOS_B_RELOAD = new Map()   // uuid -> { tick }
   const HERESY_SHOT = new Map()     // uuid -> { tick, volley, golden, full }
+  const HERESY_B_SNIPE = new Map()  // uuid -> { tick, spawned }：B 面潜行单发狙，只放行第一颗原版齐射弹
+  const HERESY_B_CD = new Map()     // uuid -> clock：下一 tick 把这一发的冷却校准为 35 tick
   const PUS_B_VICTIMS = new Map()   // entity uuid -> { target, stacks, nextTick, expireAt, logged }：脓血独立 DOT 时钟
   const HERESY_EXPOSE = new Map()   // uuid -> clock
   const HERESY_RELOAD = new Map()   // uuid -> { before }
@@ -438,6 +443,20 @@
       HERESY_WARN.delete(key)
       }
     }
+  }
+
+  // 异端 B：正常/残片直伤 ×0.75 后，下一 tick 把原版 25t 冷却改成 35t（原版 procedure 会在同一 tick 先写25）。
+  function tickHeresyB(p, key) {
+    var cd = HERESY_B_CD.get(key)
+    if (cd !== undefined && clock >= cd) {
+      var stack = p.mainHandItem
+      if (heldId(stack) === GUN_HERESY) {
+        try { p.getCooldowns().addCooldown(stack, HERESY_B_SHOT_CD); bLog('heresy B shot cooldown ' + HERESY_B_SHOT_CD) } catch (eHcd) { bWarnOnce('heresyBCd', eHcd) }
+      }
+      HERESY_B_CD.delete(key)
+    }
+    var sn = HERESY_B_SNIPE.get(key)
+    if (sn !== undefined && clock > sn.tick + 2) HERESY_B_SNIPE.delete(key)
   }
 
   // 异端 B · 脓血弹：每个目标一套独立 DOT 状态，不是新的 MobEffect。
@@ -970,6 +989,20 @@
         }
       }
 
+      // 异端 B · 脓血弹：潜行满仓把原版 7 发齐射压成 1 发狙击弹（spawned 里取消其余 6 发）；
+      // 所有 B 面开火后下一 tick 把冷却从原版 25t 校准为 35t。空仓/换弹不记。
+      if (id === GUN_HERESY && bagB(p, RING_HERESY)) {
+        var hbTag = readTag(stack)
+        var hbRounds = num(hbTag.getDoubleOr('deep_void:rounds', 0.0), 0)
+        if (hbRounds > 0) {
+          if (Math.floor(hbRounds) === 7 && p.isShiftKeyDown()) {
+            HERESY_B_SNIPE.set(key, { tick: clock, spawned: false })
+          }
+          HERESY_B_CD.set(key, clock + 1)
+        }
+        bLog('heresy B click rounds=' + hbRounds + ' shift=' + p.isShiftKeyDown() + ' clock=' + clock)
+      }
+
       // 不厌 B · 毒雾阵地：每次真正开火后下一 tick 挂 0.8 秒冷却，按住右键不再连喷。
       if (id === GUN_MISA && bagB(p, RING_MISA)) {
         var mbTag = readTag(stack)
@@ -1028,6 +1061,7 @@
   }
 
   EntityEvents.spawned(event => {
+    var cancelHeresySniper = false
     try {
       if (!ensureMod()) return
       if (spiteAdding || mawAdding || aposBBusy) return
@@ -1071,14 +1105,36 @@
           var hc = HERESY_SHOT.get(String(owner.uuid))
           if (hc != null && hc.tick === clock) adjustHeresyArrow(e, owner, hc)
         } else if (owner instanceof $Player && bagB(owner, RING_HERESY) && heldId(owner.mainHandItem) === GUN_HERESY) {
-          // 异端 B · 脓血弹：不改弹道/穿透/弹速，只把直伤 ×0.5；叠脓血在命中时由 beforeHurt 处理。
-          try {
-            var hbOld = num(e.getBaseDamage(), 0)
-            e.setBaseDamage(hbOld * HERESY_B_DMG_MULT)
-            bLog('heresy B bullet direct damage ' + hbOld + ' -> ' + (hbOld * HERESY_B_DMG_MULT))
-          } catch (eHbm) { bWarnOnce('heresyBDirectDmg', eHbm) }
+          var hbKey = String(owner.uuid)
+          var hbSnipe = HERESY_B_SNIPE.get(hbKey)
+          if (hbSnipe != null && hbSnipe.tick === clock) {
+            // 异端 B · 潜行大狙：只放行 7 发齐射里的第一颗；其余 6 颗在事件外 event.cancel()。
+            if (hbSnipe.spawned) {
+              cancelHeresySniper = true
+              try { e.discard() } catch (eHbd) {}
+            } else {
+              hbSnipe.spawned = true
+              var hbGold = e instanceof $GoldenBloodshot
+              var hbNormBase = hbGold ? num($Config.HERESYGOLDENBLOODSHOT.get(), 2.5) : num($Config.HERESYBLOODSHOT.get(), 4.0)
+              var hbNormSpeed = hbGold ? 5.0 : 4.0
+              var hbSnipeSpeed = hbNormSpeed * HERESY_B_SNIPE_RANGE_MULT
+              // 最终伤害≈弹速×baseDamage。要把大狙控制成 4.5 发普通 B 血弹的伤害，按速度翻倍折算 baseDamage。
+              var hbSnipeBase = hbNormBase * HERESY_B_DMG_MULT * HERESY_B_SNIPE_SHOTS * hbNormSpeed / hbSnipeSpeed
+              e.setBaseDamage(hbSnipeBase)
+              var hbLook = owner.getLookAngle()
+              e.shoot(hbLook.x, hbLook.y, hbLook.z, hbSnipeSpeed, 0.0)
+              bLog('heresy B sniper first gold=' + hbGold + ' base=' + hbSnipeBase + ' speed=' + hbSnipeSpeed + ' shots=' + HERESY_B_SNIPE_SHOTS)
+            }
+          } else {
+            // 异端 B · 脓血弹：普通射击/残片不改弹道/穿透/弹速，只把直伤 ×0.75；叠脓血由 beforeHurt 处理。
+            try {
+              var hbOld = num(e.getBaseDamage(), 0)
+              e.setBaseDamage(hbOld * HERESY_B_DMG_MULT)
+              bLog('heresy B bullet direct damage ' + hbOld + ' -> ' + (hbOld * HERESY_B_DMG_MULT))
+            } catch (eHbm) { bWarnOnce('heresyBDirectDmg', eHbm) }
+          }
         }
-        return
+        if (!cancelHeresySniper) return
       }
 
       if (e instanceof $IchorSpit) {
@@ -1145,6 +1201,7 @@
         return
       }
     } catch (e) { bWarnOnce('spawned', e) }
+    if (cancelHeresySniper) { try { event.cancel() } catch (eHc) {} }
   })
 
   // 巨口 B · 独头弹：原版一次会生 5+1 颗 VoidPellet。这里只放行每轮第一颗（改成高伤、零散布的独头弹），
@@ -1343,6 +1400,7 @@
         try { tickApos(p, key) } catch (eA) { bWarnOnce('tickApos', eA) }
         try { tickAposB(p, key) } catch (eAB) { bWarnOnce('tickAposB', eAB) }
         try { tickHeresy(p, key) } catch (eH) { bWarnOnce('tickHeresy', eH) }
+        try { tickHeresyB(p, key) } catch (eHB) { bWarnOnce('tickHeresyB', eHB) }
         if (clock % 10 === 0) try { tickMisanthropy(p, key) } catch (eM) { bWarnOnce('tickMisanthropy', eM) }
         try { tickMisanthropyB(p, key) } catch (eMB) { bWarnOnce('tickMisanthropyB', eMB) }
         try { tickMawB(p, key) } catch (eMawB) { bWarnOnce('tickMawB', eMawB) }
@@ -1463,6 +1521,8 @@
       APOS_B_SHOT.delete(key)
       APOS_B_RELOAD.delete(key)
       HERESY_SHOT.delete(key)
+      HERESY_B_CD.delete(key)
+      HERESY_B_SNIPE.delete(key)
       PUS_B_VICTIMS.delete(key)
       HERESY_RELOAD.delete(key)
       if (HERESY_EXPOSE.has(key)) {
@@ -1492,6 +1552,8 @@
     APOS_B_SHOT.clear()
     APOS_B_RELOAD.clear()
     HERESY_SHOT.clear()
+    HERESY_B_CD.clear()
+    HERESY_B_SNIPE.clear()
     HERESY_EXPOSE.clear()
     HERESY_RELOAD.clear()
     HERESY_WARN.clear()
