@@ -20,7 +20,7 @@ const $FnIdentifier = Java.loadClass('net.minecraft.resources.Identifier')
 const LIGHT_THRESHOLD = 7          // 光照 > 7 为明态
 const DARK_TICKS_TO_SWITCH = 60    // 黑暗满 3 秒切暗态
 const LIGHT_HOLD_TICKS = 20        // 明亮连续满 1 秒才切回明态（迟滞，避免跑动闪形态）
-const SAVE_COOLDOWN_TICKS = 1800   // 挡灾冷却 90 秒（圆满）
+const SAVE_COOLDOWN_TICKS = 2400   // 挡灾冷却 120 秒（圆满）
 const LOCK_TICKS = 1200            // 锁定暗态 60 秒
 const MODIFIER_STEP = 5            // equipmentModifiers 每 5 tick 刷新
 const GLOW_RANGE = 50.0           // 运视描边半径
@@ -31,10 +31,10 @@ const SHOW_FORM_MESSAGE = true
 const WEAPON_JIAN = 'naic:jujian_wanman'  // 明态：巨剪「缀」·圆满
 const WEAPON_LIAN = 'naic:shouqi_wanman'  // 暗态：镰刀「收讫」·圆满
 const JIAN_EXTRA_DAMAGE = 20        // 剪刀附加：20 点魔法
-const LIAN_EXTRA_DAMAGE = 20        // 镰刀附加：20 点虚空
-const SWEEP_RADIUS = 3.5
-const SWEEP_RATIO = 0.70
-const SWEEP_COOLDOWN_TICKS = 6
+const LIAN_EXTRA_DAMAGE = 12        // 镰刀附加：12 点间接魔法
+const SWEEP_RADIUS = 3.0
+const SWEEP_RATIO = 0.45
+const SWEEP_COOLDOWN_TICKS = 8
 const SWEEP_KNOCKBACK = 0.4
 
 // server_scripts/naic_wanman_cut.js 在启动后把 add/reset 挂到这个对象上（server 的 global 是只读 Map）
@@ -56,7 +56,7 @@ function st(player) {
 
 // KubeCurios 1.2.3 的单玩家描边：只写服务端观察者状态，客户端按 outlineColor 画，
 // 不碰实体的发光标记，也不影响别人。
-let glowIds = new Set()
+const glowByPlayer = new Map()
 let glowWarned = false
 
 function glowRefresh(player, form) {
@@ -68,6 +68,8 @@ function glowRefresh(player, form) {
   } catch (e) {
     return
   }
+  W.g_uid = String(player.uuid)
+  W.g_prev = glowByPlayer.get(W.g_uid) || new Set()
   W.g_next = new Set()
   for (W.g_i = 0; W.g_i < W.g_list.size(); W.g_i++) {
     W.g_e = W.g_list.get(W.g_i)
@@ -84,14 +86,14 @@ function glowRefresh(player, form) {
     }
   }
   W.g_drop = []
-  glowIds.forEach(id => { if (!W.g_next.has(id)) W.g_drop.push(id) })
+  W.g_prev.forEach(id => { if (!W.g_next.has(id)) W.g_drop.push(id) })
   for (W.g_i = 0; W.g_i < W.g_drop.length; W.g_i++) {
     W.g_e = player.level.getEntity(W.g_drop[W.g_i])
     if (W.g_e !== null && !W.g_e.isRemoved()) {
       try { CuriosUtils.clearEntityGlow(player, W.g_e, GLOW_SOURCE) } catch (e) {}
     }
   }
-  glowIds = W.g_next
+  glowByPlayer.set(W.g_uid, W.g_next)
 }
 
 function lightAt(player) {
@@ -268,7 +270,7 @@ function isBoss(target) {
   try {
     W.boss_tags = target.getType().getTags().toList()
     for (W.boss_i = 0; W.boss_i < W.boss_tags.size(); W.boss_i++) {
-      if (String(W.boss_tags.get(W.boss_i).location()) === 'c:bosses') return true
+      if (String(W.boss_tags.get(W.boss_i).identifier()) === 'c:bosses') return true
     }
   } catch (e) {}
   try {
@@ -417,9 +419,9 @@ CurioScripts.define('naic:yunjuxian_wanman', {
     }
 
     return [
-      CurioEffects.attribute('minecraft:attack_damage', 10, 'add_value'),
-      CurioEffects.attribute('minecraft:attack_speed', 0.15, 'add_multiplied_total'),
-      CurioEffects.attribute('minecraft:entity_interaction_range', 3, 'add_value'),
+      CurioEffects.attribute('minecraft:attack_damage', 6, 'add_value'),
+      CurioEffects.attribute('minecraft:attack_speed', 0.10, 'add_multiplied_total'),
+      CurioEffects.attribute('minecraft:entity_interaction_range', 2, 'add_value'),
       CurioEffects.attribute('minecraft:max_health', -0.10, 'add_multiplied_total')
     ]
   },
@@ -454,11 +456,11 @@ CurioScripts.define('naic:yunjuxian_wanman', {
         W.d_s.fixed = 'naic'
         W.d_s.dark = DARK_TICKS_TO_SWITCH
         say(W.d_p, '真是不小心啊，笨蛋', 0xAA0000)
-        W.d_p.invulnerableTime = 40
+        W.d_p.invulnerableTime = 20
         return CurioEffects.multiplyDamage(0)
       }
     }
-    if (currentForm(W.d_s) === 'milk' && Math.random() < 0.30) {
+    if (currentForm(W.d_s) === 'milk' && Math.random() < 0.20) {
       return CurioEffects.multiplyDamage(0)
     }
   },
@@ -488,7 +490,7 @@ CurioScripts.define('naic:yunjuxian_wanman', {
       W.d_s.fixed = 'naic'
       W.d_s.dark = DARK_TICKS_TO_SWITCH
       say(target, '真是不小心啊，笨蛋', 0xAA0000)
-      target.invulnerableTime = 40
+      target.invulnerableTime = 20
     })
   },
   modifyOutgoingDamage(ctx) {
@@ -502,7 +504,7 @@ CurioScripts.define('naic:yunjuxian_wanman', {
     if (!W.h_target) return
     W.h_s = st(W.h_p)
     W.h_dealt = ctx.damage()
-    if (W.h_dealt > 0) W.h_p.heal(W.h_dealt * 0.45 + 2)
+    if (W.h_dealt > 0) W.h_p.heal(W.h_dealt * 0.20 + 1)
 
     W.h_weapon = heldWeapon(W.h_p)
     if (W.h_dealt > 0 && (W.h_weapon === WEAPON_JIAN || W.h_weapon === WEAPON_LIAN)) {
@@ -510,10 +512,8 @@ CurioScripts.define('naic:yunjuxian_wanman', {
         W.h_bonus = W.h_weapon === WEAPON_JIAN ? JIAN_EXTRA_DAMAGE : LIAN_EXTRA_DAMAGE
         W.h_src = W.h_weapon === WEAPON_JIAN
           ? W.h_p.damageSources().indirectMagic(W.h_p, W.h_p)
-          : W.h_p.damageSources().fellOutOfWorld()
-        // fellOutOfWorld 没有攻击者归属；虚空补刀前补上玩家击杀记忆，
-        // 否则击杀会丢失玩家击杀加成、经验与 killed_by_player 掉落。
-        // 只补 lastHurtByPlayer，不改成带玩家的伤害源，避免再次触发 onHit 递归。
+          : W.h_p.damageSources().indirectMagic(W.h_p, W.h_p)
+        // 不再用 fellOutOfWorld：改由带玩家归属的间接魔法结算，保留击杀/掉落归属，也避免无来源伤害。
         if (W.h_weapon === WEAPON_LIAN) {
           try { W.h_target.setLastHurtByPlayer(W.h_p, 100) } catch (e0) {}
         }
@@ -529,8 +529,9 @@ CurioScripts.define('naic:yunjuxian_wanman', {
       sweepAround(W.h_p, W.h_target, W.h_dealt)
     }
 
-    W.h_threshold = isBoss(W.h_target) ? 0.06 : 0.12
-    if (W.h_target.isAlive() && W.h_target.getHealth() <= W.h_target.getMaxHealth() * W.h_threshold) {
+    W.h_isBoss = isBoss(W.h_target)
+    W.h_threshold = 0.10
+    if (!W.h_isBoss && W.h_target.isAlive() && W.h_target.getHealth() <= W.h_target.getMaxHealth() * W.h_threshold) {
       W.h_target.kill(W.h_p.level)
     }
   },
@@ -582,8 +583,22 @@ CurioScripts.define('naic:yunjuxian_wanman', {
     if (currentForm(W.t_s) !== 'milk') return
     if (W.t_p.getFoodData().getFoodLevel() < 16) return
     if (W.t_p.getHealth() >= W.t_p.getMaxHealth()) return
-    if (Math.floor(ctx.equippedTicks() / 20) % 3 === 0) W.t_p.heal(1)
+    if (Math.floor(ctx.equippedTicks() / 20) % 5 === 0) W.t_p.heal(1)
   }
 })
 
+
+// 退出时清掉该玩家的运行态，避免内存残留。
+try {
+  const $FnPlayerLoggedOutEvent = Java.loadClass('net.neoforged.neoforge.event.entity.player.PlayerEvent$PlayerLoggedOutEvent')
+  NativeEvents.onEvent($FnPlayerLoggedOutEvent, function (event) {
+    try {
+      const pl = event.getEntity()
+      if (!pl) return
+      const uid = String(pl.uuid)
+      STATE.delete(uid)
+      glowByPlayer.delete(uid)
+    } catch (eOut) {}
+  })
+} catch (eRegOut) {}
 })()

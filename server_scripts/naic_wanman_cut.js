@@ -4,7 +4,7 @@
 (function () {
   const $CutIdentifier = Java.loadClass('net.minecraft.resources.Identifier')
   const $CutAttrs = Java.loadClass('net.minecraft.world.entity.ai.attributes.Attributes')
-  const $CutRegistries = Java.loadClass('net.minecraft.core.registries.Registries')
+  const $CutRegistries = Java.loadClass('net.minecraft.core.registries.BuiltInRegistries')
   const $CutAttrModifier = Java.loadClass('net.minecraft.world.entity.ai.attributes.AttributeModifier')
   const $CutAttrOp = Java.loadClass('net.minecraft.world.entity.ai.attributes.AttributeModifier$Operation')
   const $CutLiving = Java.loadClass('net.minecraft.world.entity.LivingEntity')
@@ -106,7 +106,7 @@
       var src = null
       try { src = event.source.getEntity() } catch (e1) {}
       if (!(src instanceof $CutPlayer)) return
-      var list = target.level.getEntities(src, src.getBoundingBox().inflate(8.0), e => e instanceof $CutPlayer && e.isAlive())
+      var list = target.level.getEntities(null, src.getBoundingBox().inflate(8.0), e => e instanceof $CutPlayer && e.isAlive())
       var i
       for (i = 0; i < list.size(); i++) {
         var p = list.get(i)
