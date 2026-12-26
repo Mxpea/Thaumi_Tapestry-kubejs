@@ -169,7 +169,6 @@
   const APOS_HEAL_UNTIL = new Map() // uuid -> clock
   const APOS_B_SHOT = new Map()     // uuid -> { tick, mainSeen }
   const APOS_B_RELOAD = new Map()   // uuid -> { tick }
-  const APOS_B_EXTRA_MAIN = new Map() // uuid -> clock：下一 tick 才补主弹，避免在首枚主弹的 Join 事件里递归 addFreshEntity 把它挤没
   const HERESY_SHOT = new Map()     // uuid -> { tick, volley, golden, full }
   const HERESY_B_SNIPE = new Map()  // uuid -> { tick, spawned }：B 面潜行单发狙，只放行第一颗原版齐射弹
   const HERESY_B_CD = new Map()     // uuid -> clock：下一 tick 把这一发的冷却校准为 35 tick
@@ -365,14 +364,6 @@
   // 终铸 B：原版补弹 lambda 在 +10 tick 把 rounds 写回 4 后，把余下冷却压到 2 tick。
   // A 面（worn 为真）不走这里；B 面也不享受 A 面的 25% 血量折扣，仍付原版 50%。
   function tickAposB(p, key) {
-    var ae = APOS_B_EXTRA_MAIN.get(key)
-    if (ae !== undefined && clock >= ae.due) {
-      APOS_B_EXTRA_MAIN.delete(key)
-      if (bagB(p, RING_APOS) && heldId(p.mainHandItem) === GUN_APOS) {
-        aposBBusy = true
-        try { for (var aem = 0; aem < APOS_B_EXTRA_MAINS; aem++) spawnAposBExtraMain(p, ae) } finally { aposBBusy = false }
-      }
-    }
     var rd = APOS_B_RELOAD.get(key)
     if (rd !== undefined) {
       var stack = p.mainHandItem
@@ -1000,8 +991,17 @@
           bLog('apos B mag clamped ' + abRounds + ' -> ' + APOS_B_MAG)
           abRounds = APOS_B_MAG
         }
-        if (abRounds > 0) APOS_B_SHOT.set(key, { tick: clock, mainSeen: false })
-        else APOS_B_RELOAD.set(key, { tick: clock })
+        if (abRounds > 0) {
+          APOS_B_SHOT.set(key, { tick: clock, mainSeen: false })
+          // 在原版开火流程之前先补一发主弹（同位置同方向，同一 tick）；这里必须用aposBBusy跳过事件改写，
+          // 否则它会被当成“第一枚主弹”吃掉 mainSeen，原版主弹反而被忽略。
+          if (APOS_B_EXTRA_MAINS > 0) {
+            var abPreLook = p.getLookAngle()
+            var abPreSnap = { x: p.getX(), y: p.getEyeY() - 0.1, z: p.getZ(), lx: abPreLook.x, ly: abPreLook.y, lz: abPreLook.z }
+            aposBBusy = true
+            try { for (var abpm = 0; abpm < APOS_B_EXTRA_MAINS; abpm++) spawnAposBExtraMain(p, abPreSnap) } finally { aposBBusy = false }
+          }
+        } else APOS_B_RELOAD.set(key, { tick: clock })
         bLog('apos click rounds=' + abRounds + ' clock=' + clock)
       }
 
@@ -1127,15 +1127,6 @@
           if (abExtra > 0) {
             aposBBusy = true
             try { spawnAposBFragments(owner, abExtra) } finally { aposBBusy = false }
-          }
-          // 额外主弹不能在首枚主弹的 Join 事件里立刻 addFreshEntity（会把原版主弹挤得不再命中）。
-          // 排到下一 tick 的 tickAposB 再补，原版主弹先正常入世。
-          if (APOS_B_EXTRA_MAINS > 0) {
-            APOS_B_EXTRA_MAIN.set(abKey, {
-              due: clock + 1,
-              x: owner.getX(), y: owner.getEyeY() - 0.1, z: owner.getZ(),
-              lx: abLook.x, ly: abLook.y, lz: abLook.z
-            })
           }
         } else {
           // 原版在满仓（rounds==4）时自己生的 4 枚残片：同样取消穿透，弹速保持原版1.0。
@@ -1607,7 +1598,6 @@
       APOS_HEAL_UNTIL.delete(key)
       APOS_B_SHOT.delete(key)
       APOS_B_RELOAD.delete(key)
-      APOS_B_EXTRA_MAIN.delete(key)
       HERESY_SHOT.delete(key)
       HERESY_B_CD.delete(key)
       HERESY_B_SNIPE.delete(key)
@@ -1641,7 +1631,6 @@
     APOS_HEAL_UNTIL.clear()
     APOS_B_SHOT.clear()
     APOS_B_RELOAD.clear()
-    APOS_B_EXTRA_MAIN.clear()
     HERESY_SHOT.clear()
     HERESY_B_CD.clear()
     HERESY_B_SNIPE.clear()
