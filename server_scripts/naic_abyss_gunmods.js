@@ -1279,6 +1279,26 @@
   })
 
   // =========================================================================
+  // 受伤判定前：终铸B的每枚SoulFusedShot在该次 hurtServer 的无敌帧判断之前清 invulnerableTime。
+  // KubeJS EntityEvents.beforeHurt 实际是 LivingDamageEvent.Pre（在无敌帧判定/扣减之后），
+  // 在那里清零对本次伤害无效，所以必须用更早的 NeoForge LivingIncomingDamageEvent。
+  // =========================================================================
+  NativeEvents.onEvent($Priority.NORMAL, 'net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent', function (event) {
+    try {
+      if (!ensureMod()) return
+      var v = event.getEntity()
+      var de = directOf(event.getSource())
+      if (!(v instanceof $LivingEntity) || !(de instanceof $SoulFusedShot)) return
+      var owner = de.getOwner()
+      if (!(owner instanceof $Player)) return
+      if (!bagB(owner, RING_APOS)) return
+      var invBefore = v.invulnerableTime
+      v.invulnerableTime = 0
+      bLog('apos B early incoming id=' + de.id + ' amount=' + event.getAmount() + ' invulnBefore=' + invBefore + ' -> 0 victim=' + v.uuid)
+    } catch (eAposEarly) { bWarnOnce('aposBEarlyIncoming', eAposEarly) }
+  })
+
+  // =========================================================================
   // 事件：受伤前（增伤 / 自射保命 / 换弹代价 / 印记观测）
   // =========================================================================
   EntityEvents.beforeHurt(event => {
@@ -1331,16 +1351,15 @@
         }
       }
 
-      // 终铸B：12枚弹片会在同一 tick 命中同一目标，原版受伤无敌帧会把除第一枚外的伤害全部挡掉
-      // （日志能看到弹片 generated，但实际只有主弹结算）。B面每次命中前把 invulnerableTime 归零，
-      // 让同一轮的主弹+12枚残片都各自结算。A面只打主弹，不需要重置；缠灵+25%保留。
+      // 终铸B：无敌帧清零在更早的 LivingIncomingDamageEvent 里做（见上方 apos B early incoming）。
+      // 此处 beforeHurt 是 LivingDamageEvent.Pre，发生的时机已经晚于无敌帧判定，不能再在这里清零。
+      // A面只打主弹，不需要重置；缠灵+25%保留。
       if (de instanceof $SoulFusedShot) {
         var aposOwner = de.getOwner()
         if (aposOwner instanceof $Player && victim instanceof $LivingEntity) {
           var aposA = worn(aposOwner, RING_APOS)
           var aposBRing = bagB(aposOwner, RING_APOS)
           bLog('apos SoulFusedShot hit id=' + de.id + ' dmg=' + dmg + ' invuln=' + victim.invulnerableTime + ' aposA=' + aposA + ' aposB=' + aposBRing + ' victim=' + victim.uuid)
-          if (aposBRing) { try { victim.invulnerableTime = 0 } catch (eAposInv) { bWarnOnce('aposInvulnReset', eAposInv) } }
           if (aposA && victim.hasEffect(HEXED)) event.setDamage(dmg * 1.25)
         }
       }
