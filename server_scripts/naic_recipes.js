@@ -27,26 +27,22 @@ ServerEvents.recipes(event => {
     .instability(30)
     .id('naic:yunjuxian_infusion')
 
-  // 终局升级：圆满（奥术注魔）。中央放双生，8 台座（全部顶级材料）+ 666+666 源质，不稳定度 66。
+  // 中后期进阶：圆满（奥术注魔）。中央放双生，4 台座（中后期材料）+ 333+333 源质，不稳定度 40。
   event.recipes.thaumaturge.infusion(
     'naic:yunjuxian_wanman',
     'naic:yunjuxian',
     [
-      'macabre:dead_god_egg',
-      'thaumaturge:primordial_pearl',
-      'thaumaturgetinker:ichorium',
-      'upfall:fold_heart',
-      'astral_dimension:pure_velka',
+      'botania:terrasteel_ingot',
       'the_deep_void:voidrium_alloy',
-      'anvilcraft:transcendium_ingot',
-      'botania:gaia_ingot'
+      'upfall:nimbusite_ingot',
+      'astral_dimension:lucid_ingot'
     ],
     {
-      'thaumaturge:victus': 666,
-      'thaumaturge:mortuus': 666
+      'thaumaturge:victus': 333,
+      'thaumaturge:mortuus': 333
     }
   )
-    .instability(66)
+    .instability(40)
     .id('naic:yunjuxian_wanman_infusion')
 })
 })()
