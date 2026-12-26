@@ -134,6 +134,13 @@
   let spiteAdding = false
   let mawAdding = false
   let aposBBusy = false
+  let bLogged = {}
+  function bLog(msg) { try { console.info('[naic][abyss][B] ' + msg) } catch (eLg) {} }
+  function bWarnOnce(tag, err) {
+    if (bLogged[tag]) return
+    bLogged[tag] = true
+    try { console.warn('[naic][abyss][B] ' + tag + ' failed: ' + err) } catch (eLg2) {}
+  }
 
   const APOS_STATE = new Map()      // uuid -> { kind:'reload'|'shot', due, before, extra }
   const APOS_HEAL_UNTIL = new Map() // uuid -> clock
@@ -312,6 +319,7 @@
     if (!ensureMod() || SOUL_FUSED_TYPE == null) return
     var look = p.getLookAngle()
     var dmg = num($Config.APOSTASYSOULFUSEDSHOT.get(), 3.8)
+    var made = 0
     for (var i = 0; i < count; i++) {
       try {
         var e = p.level.createEntity(SOUL_FUSED_TYPE)
@@ -319,12 +327,14 @@
         e.setOwner(p)
         e.setBaseDamage(dmg)
         e.setSilent(true)
-        e.setPierceLevel(0)
+        try { e.setPierceLevel(0) } catch (ePierce) { bWarnOnce('aposFragPierce', ePierce) }
         e.setPos(p.getX(), p.getEyeY() - 0.1, p.getZ())
         e.shoot(look.x, look.y, look.z, APOS_B_FRAG_SPEED, APOS_B_FRAG_INACC)
         p.level.addFreshEntity(e)
-      } catch (eSp) {}
+        made++
+      } catch (eSp) { bWarnOnce('aposFragSpawn', eSp) }
     }
+    bLog('apos fragments made=' + made + '/' + count)
   }
 
   // 终铸 B：原版补弹 lambda 在 +10 tick 把 rounds 写回 4 后，把余下冷却压到 2 tick。
@@ -336,7 +346,7 @@
       if (heldId(stack) !== GUN_APOS) { APOS_B_RELOAD.delete(key); return }
       var rounds = num(readTag(stack).getDoubleOr('deep_void:rounds', 0.0), 0)
       if (rounds > 0) {
-        try { p.getCooldowns().addCooldown(stack, APOS_B_RELOAD_CD) } catch (eCd) {}
+        try { p.getCooldowns().addCooldown(stack, APOS_B_RELOAD_CD); bLog('apos B reload cooldown trimmed') } catch (eCd) { bWarnOnce('aposReloadCd', eCd) }
         APOS_B_RELOAD.delete(key)
       } else if (clock - rd.tick > 200) {
         APOS_B_RELOAD.delete(key)
@@ -427,7 +437,7 @@
     if (cd !== undefined && clock >= cd.tick) {
       var cstack = p.mainHandItem
       if (heldId(cstack) === GUN_HERESY) {
-        try { p.getCooldowns().addCooldown(cstack, cd.ticks) } catch (eHcd) {}
+        try { p.getCooldowns().addCooldown(cstack, cd.ticks); bLog('heresy B volley cooldown ' + cd.ticks) } catch (eHcd) { bWarnOnce('heresyBCd', eHcd) }
       }
       HERESY_B_CD.delete(key)
     }
@@ -437,7 +447,7 @@
       if (heldId(stack) !== GUN_HERESY) { HERESY_B_RELOAD.delete(key); return }
       var rounds = num(readTag(stack).getDoubleOr('deep_void:rounds', 0.0), 0)
       if (rounds > 0) {
-        try { p.getCooldowns().addCooldown(stack, HERESY_B_RELOAD_CD) } catch (eHrcd) {}
+        try { p.getCooldowns().addCooldown(stack, HERESY_B_RELOAD_CD); bLog('heresy B reload cooldown ' + HERESY_B_RELOAD_CD) } catch (eHrcd) { bWarnOnce('heresyBReloadCd', eHrcd) }
         HERESY_B_RELOAD.delete(key)
       } else if (clock - rd.tick > 200) {
         HERESY_B_RELOAD.delete(key)
@@ -594,7 +604,7 @@
     MISA_B_CD.delete(key)
     var stack = p.mainHandItem
     if (heldId(stack) !== GUN_MISA) return
-    try { p.getCooldowns().addCooldown(stack, MISA_B_CD_TICKS) } catch (eMcd) {}
+    try { p.getCooldowns().addCooldown(stack, MISA_B_CD_TICKS); bLog('misa B cooldown ' + MISA_B_CD_TICKS) } catch (eMcd) { bWarnOnce('misaBCd', eMcd) }
   }
 
   // 巨口 B · 独头弹：原版每次射击会挂 25 tick（Marksman 45 tick）冷却。
@@ -605,7 +615,7 @@
     MAW_B_CD.delete(key)
     var stack = p.mainHandItem
     if (heldId(stack) !== GUN_MAW) return
-    try { p.getCooldowns().addCooldown(stack, MAW_B_SHOT_CD) } catch (eMcd2) {}
+    try { p.getCooldowns().addCooldown(stack, MAW_B_SHOT_CD); bLog('maw B cooldown ' + MAW_B_SHOT_CD) } catch (eMcd2) { bWarnOnce('mawBCd', eMcd2) }
   }
 
   // 同罪 B · 负面回收弹：弹丸生成完（下一 tick）再把 HARMFUL 效果全部清掉。
@@ -625,11 +635,13 @@
         var dx = old.x - x, dy = old.y - y, dz = old.z - z
         if (dx * dx + dy * dy + dz * dz <= 4.0) {
           old.x = x; old.y = y; old.z = z; old.owner = owner; old.due = clock + MISA_B_FOG_TICKS
+          bLog('misa fog merged/refreshed due=' + old.due)
           return
         }
       }
-    } catch (eMf) {}
+    } catch (eMf) { bWarnOnce('misaFogMerge', eMf) }
     MISA_B_FOGS.push({ level: level, owner: owner, x: x, y: y, z: z, r2: MISA_B_FOG_RADIUS * MISA_B_FOG_RADIUS, due: clock + MISA_B_FOG_TICKS })
+    bLog('misa fog created x=' + x.toFixed(2) + ' y=' + y.toFixed(2) + ' z=' + z.toFixed(2) + ' due=' + (clock + MISA_B_FOG_TICKS))
   }
 
   // 给雾内目标续上“剩余 DOT 时长”，只延长离雾后的结算窗口；三条 next* 计时器原样保留。
@@ -647,6 +659,7 @@
         fogSeenAt: clock, expireAt: clock + MISA_B_ICHOR_LINGER
       }
       MISA_B_VICTIMS.set(key, st)
+      bLog('misa fog victim added ' + key + ' clock=' + clock)
     } else {
       st.target = target; st.level = level
       if (clock >= st.expireAt) {
@@ -703,10 +716,10 @@
             if (dx * dx + dy * dy + dz * dz > f.r2) continue
             fogTouch(f.level, t, f)
           }
-        } catch (eScan) {}
+        } catch (eScan) { bWarnOnce('misaFogScan', eScan) }
         try {
           f.level.sendParticles($ParticleTypes.SPORE_BLOSSOM_AIR, f.x, f.y + 0.8, f.z, 6, 1.8, 0.5, 1.8, 0.01)
-        } catch (ePart) {}
+        } catch (ePart) { bWarnOnce('misaFogParticles', ePart) }
       }
     }
 
@@ -717,6 +730,7 @@
       MISA_B_VICTIMS.forEach(function (st, key) {
         var target = st.target
         if (target == null || target.isRemoved() || !target.isAlive()) { MISA_B_VICTIMS.delete(key); return }
+        if (!st.logged) { st.logged = true; bLog('misa fog victim ticking ' + key + ' stacks=' + st.ichorStacks) }
         var inFog = (clock - st.fogSeenAt) <= MISA_B_FOG_SCAN
         if (inFog && clock >= st.nextStack) {
           if (st.ichorStacks < MISA_B_BURN_MAX) st.ichorStacks++
@@ -873,6 +887,7 @@
         var abRounds = num(abTag.getDoubleOr('deep_void:rounds', 0.0), 0)
         if (abRounds > 0) APOS_B_SHOT.set(key, { tick: clock, mainSeen: false })
         else APOS_B_RELOAD.set(key, { tick: clock })
+        bLog('apos click rounds=' + abRounds + ' clock=' + clock)
       }
 
       if (id === GUN_HERESY && worn(p, RING_HERESY)) {
@@ -899,25 +914,31 @@
         } else if (hbRounds <= 0) {
           HERESY_B_RELOAD.set(key, { tick: clock })
         }
+        bLog('heresy click rounds=' + hbRounds + ' shift=' + p.isShiftKeyDown())
       }
 
       // 不厌 B · 毒雾阵地：每次真正开火后下一 tick 挂 0.8 秒冷却，按住右键不再连喷。
       if (id === GUN_MISA && bagB(p, RING_MISA)) {
         var mbTag = readTag(stack)
-        if (num(mbTag.getDoubleOr('shot', 0.0), 0) > 0) MISA_B_CD.set(key, clock + 1)
+        var mbShot = num(mbTag.getDoubleOr('shot', 0.0), 0)
+        if (mbShot > 0) MISA_B_CD.set(key, clock + 1)
+        bLog('misa click shot=' + mbShot + ' clock=' + clock)
       }
 
       // 巨口 B · 独头弹：只在这一发真的开火（shot>0）时安排下一 tick 校准冷却。
       // 换弹（shot<=0）保持原版 12 发弹仓与 8 血代价，不享受 A 面的换弹减半。
       if (id === GUN_MAW && bagB(p, RING_MAW)) {
         var mawBTag = readTag(stack)
-        if (num(mawBTag.getDoubleOr('shot', 0.0), 0) > 0) MAW_B_CD.set(key, clock + 1)
+        var mawBShot = num(mawBTag.getDoubleOr('shot', 0.0), 0)
+        if (mawBShot > 0) MAW_B_CD.set(key, clock + 1)
+        bLog('maw click shot=' + mawBShot + ' clock=' + clock)
       }
 
       // 同罪 B · 负面回收弹：开火后下一 tick 清空全部 HARMFUL 效果（增益保留）。
       if (id === GUN_SPITE && bagB(p, RING_SPITE)) {
         var spiteBTag = readTag(stack)
         if (num(spiteBTag.getDoubleOr('shot', 0.0), 0) > 0) SPITE_B_CLEAR.set(key, clock + 1)
+        bLog('spite click shot=' + num(spiteBTag.getDoubleOr('shot', 0.0), 0))
       }
 
       if (id === GUN_MAW && worn(p, RING_MAW)) {
@@ -933,7 +954,7 @@
           try { p.addEffect(new $MobEffectInstance(ABYSS_MARK, 12, amp)) } catch (eAdd) {}
         }
       }
-    } catch (e) {}
+    } catch (e) { bWarnOnce('rightClicked', e) }
   })
 
   // =========================================================================
@@ -967,24 +988,26 @@
         if (!bagB(owner, RING_APOS) || heldId(owner.mainHandItem) !== GUN_APOS) return
         var abKey = String(owner.uuid)
         var abSt = APOS_B_SHOT.get(abKey)
-        if (abSt == null || abSt.tick !== clock) return
+        if (abSt == null || abSt.tick !== clock) { bLog('apos soul shot with no pending tick=' + clock + ' has=' + (abSt != null)); return }
         var abLook = owner.getLookAngle()
         if (!abSt.mainSeen) {
           // 本发第一枚生成的融魂弹是主弹：无穿透、弹速 8→4。
           abSt.mainSeen = true
-          e.setPierceLevel(0)
+          try { e.setPierceLevel(0) } catch (ePmr) { bWarnOnce('aposMainPierce', ePmr) }
           e.shoot(abLook.x, abLook.y, abLook.z, APOS_B_MAIN_SPEED, 0.0)
           var abNowRounds = num(readTag(owner.mainHandItem).getDoubleOr('deep_void:rounds', 0.0), 0)
           var abModFrags = Math.floor(abNowRounds) === 4 ? 4 : 0
           var abExtra = APOS_B_FRAGMENTS - abModFrags
+          bLog('apos B main adjusted roundsNow=' + abNowRounds + ' extra=' + abExtra)
           if (abExtra > 0) {
             aposBBusy = true
             try { spawnAposBFragments(owner, abExtra) } finally { aposBBusy = false }
           }
         } else {
           // 原版在满仓（rounds==4）时自己生的 4 枚残片：同样取消穿透、弹速 1→0.5。
-          e.setPierceLevel(0)
+          try { e.setPierceLevel(0) } catch (ePfr) { bWarnOnce('aposFragPierce', ePfr) }
           e.shoot(abLook.x, abLook.y, abLook.z, APOS_B_FRAG_SPEED, APOS_B_FRAG_INACC)
+          bLog('apos B mod-fragment adjusted')
         }
         return
       }
@@ -1019,6 +1042,7 @@
         if (owner instanceof $Player && bagB(owner, RING_MISA) && heldId(owner.mainHandItem) === GUN_MISA) {
           try {
             MISA_B_AIR.set(e.id, { level: e.level, owner: owner, x: e.getX(), y: e.getY(), z: e.getZ(), hit: false })
+            bLog('misa air tracked id=' + e.id + ' clock=' + clock)
           } catch (eTr) {}
         }
         return
@@ -1071,7 +1095,7 @@
         }
         return
       }
-    } catch (e) {}
+    } catch (e) { bWarnOnce('spawned', e) }
   })
 
   // 巨口 B · 独头弹：原版一次会生 5+1 颗 VoidPellet。这里只放行每轮第一颗（改成高伤、零散布的独头弹），
@@ -1089,8 +1113,10 @@
             if (bagB(bOwner, RING_MAW) && heldId(bOwner.mainHandItem) === GUN_MAW) {
               if (MAW_B_FIRST.get(bKey) === clock) {
                 cancelSpawn = true
+                try { bE.discard() } catch (eDisc) {}
               } else {
                 MAW_B_FIRST.set(bKey, clock)
+                bLog('maw B first pellet customized clock=' + clock)
                 bE.setBaseDamage(num($Config.ELDRITCHMAW.get(), 0.7) * MAW_B_DAMAGE_MULT)
                 var bLook = bOwner.getLookAngle()
                 bE.shoot(bLook.x, bLook.y, bLook.z, 3.0, 0.0)
@@ -1099,8 +1125,8 @@
           }
         }
       }
-    } catch (eBv) {}
-    if (cancelSpawn) event.cancel()
+    } catch (eBv) { bWarnOnce('mawSpawn', eBv) }
+    if (cancelSpawn) { if (!bLogged['mawCancelLog']) { bLogged['mawCancelLog'] = true; bLog('maw B cancel requested') } event.cancel() }
   })
 
   // =========================================================================
@@ -1212,7 +1238,8 @@
             var hitAir = MISA_B_AIR.get(de.id)
             if (hitAir != null) hitAir.hit = true
             addMisaFog(mOwner.level, mOwner, victim.getX(), victim.getY(), victim.getZ())
-          } catch (eFogHit) {}
+            bLog('misa B spit hit fog add clock=' + clock)
+          } catch (eFogHit) { bWarnOnce('misaFogHit', eFogHit) }
         }
       }
 
@@ -1253,14 +1280,14 @@
         var p = arr.get(i)
         if (p == null) continue
         var key = String(p.uuid)
-        try { tickApos(p, key) } catch (eA) {}
-        try { tickAposB(p, key) } catch (eAB) {}
-        try { tickHeresy(p, key) } catch (eH) {}
-        try { tickHeresyB(p, key) } catch (eHB) {}
-        if (clock % 10 === 0) try { tickMisanthropy(p, key) } catch (eM) {}
-        try { tickMisanthropyB(p, key) } catch (eMB) {}
-        try { tickMawB(p, key) } catch (eMawB) {}
-        try { tickSpiteB(p, key) } catch (eSpiteB) {}
+        try { tickApos(p, key) } catch (eA) { bWarnOnce('tickApos', eA) }
+        try { tickAposB(p, key) } catch (eAB) { bWarnOnce('tickAposB', eAB) }
+        try { tickHeresy(p, key) } catch (eH) { bWarnOnce('tickHeresy', eH) }
+        try { tickHeresyB(p, key) } catch (eHB) { bWarnOnce('tickHeresyB', eHB) }
+        if (clock % 10 === 0) try { tickMisanthropy(p, key) } catch (eM) { bWarnOnce('tickMisanthropy', eM) }
+        try { tickMisanthropyB(p, key) } catch (eMB) { bWarnOnce('tickMisanthropyB', eMB) }
+        try { tickMawB(p, key) } catch (eMawB) { bWarnOnce('tickMawB', eMawB) }
+        try { tickSpiteB(p, key) } catch (eSpiteB) { bWarnOnce('tickSpiteB', eSpiteB) }
         if (clock % 5 === 0) try { tickPerilAdrenaline(p, key) } catch (ePA2) {}
         try {
           var pu = PERIL_HEAL_UNTIL.get(key)
@@ -1269,7 +1296,7 @@
           if (mu !== undefined && clock >= mu) MAW_RELOAD_UNTIL.delete(key)
         } catch (eC) {}
       }
-      try { tickMisaBFog() } catch (eFog) {}
+      try { tickMisaBFog() } catch (eFog) { bWarnOnce('tickMisaBFog', eFog) }
       processBurnPending()
       if (BURN_STACKS.size > 0) {
         BURN_STACKS.forEach(function (v, k) { if (v == null || clock >= v.expireAt) BURN_STACKS.delete(k) })
@@ -1277,7 +1304,7 @@
       if (MAW_WATCH.size > 0) {
         MAW_WATCH.forEach(function (until, key) { if (clock >= until) MAW_WATCH.delete(key) })
       }
-    } catch (e) {}
+    } catch (e) { bWarnOnce('serverTick', e) }
   })
 
   // =========================================================================
