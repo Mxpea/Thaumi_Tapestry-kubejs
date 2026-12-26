@@ -104,7 +104,7 @@
   const APOS_B_FRAG_SPEED = 1.0     // 残片弹速恢复原版 1.0（约10格，不再0.5导致只有~5格）
   const APOS_B_FRAG_INACC = 6.0
   const APOS_B_RELOAD_CD = 2        // 弹仓补满后再挂 2 tick 冷却：整段 25 tick → 约 12 tick
-  const APOS_B_MAIN_DMG_MULT = 1.0  // B面主弹削弱：不再吃×2补偿（基础3.8，弹速4 → 约16）
+  const APOS_B_MAIN_DMG_MULT = 1.3  // B面主弹由约16提到约20：基础3.8×1.3=4.94，弹速4 → ceil(19.76)=20
   const APOS_B_FRAG_DMG_MULT = 1.0  // 弹速恢复1.0后不再×2补偿：基础3.8 × 速度1.0 → 仍约4/枚
   const APOS_A_SHOT_CD = 35         // A面终铸射击间隔：原版 25 tick → 35 tick
   // 异端 B · 脓血弹：多 DOT 混合，直伤压低，靠脓毒/圣露烧伤/中毒/凋零压血线。
