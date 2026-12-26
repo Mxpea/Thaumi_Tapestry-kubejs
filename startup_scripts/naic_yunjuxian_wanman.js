@@ -512,8 +512,10 @@ CurioScripts.define('naic:yunjuxian_wanman', {
         W.h_bonus = W.h_weapon === WEAPON_JIAN ? JIAN_EXTRA_DAMAGE : LIAN_EXTRA_DAMAGE
         W.h_src = W.h_weapon === WEAPON_JIAN
           ? W.h_p.damageSources().indirectMagic(W.h_p, W.h_p)
-          : W.h_p.damageSources().indirectMagic(W.h_p, W.h_p)
-        // 不再用 fellOutOfWorld：改由带玩家归属的间接魔法结算，保留击杀/掉落归属，也避免无来源伤害。
+          : W.h_p.damageSources().fellOutOfWorld()
+        // fellOutOfWorld 没有攻击者归属；虚空补刀前补上玩家击杀记忆，
+        // 否则击杀会丢失玩家击杀加成、经验与 killed_by_player 掉落。
+        // 只补 lastHurtByPlayer，不改成带玩家的伤害源，避免再次触发 onHit 递归。
         if (W.h_weapon === WEAPON_LIAN) {
           try { W.h_target.setLastHurtByPlayer(W.h_p, 100) } catch (e0) {}
         }
