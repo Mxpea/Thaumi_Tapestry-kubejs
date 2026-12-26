@@ -25,7 +25,7 @@
 
   // 只有「死亡清冷却」设计的两件参与：双生挡灾、手册假死。
   // 卡住的表死亡**不**重置冷却（它只作废债务与借来的时间），所以不在这里清。
-  const OUR_ITEMS = ['naic:yunjuxian', 'naic:dead_tome']
+  const OUR_ITEMS = ['naic:yunjuxian', 'naic:yunjuxian_wanman', 'naic:dead_tome']
   const FCD_KEY = 'kubecurios:fatal_damage_cooldowns'
 
   // 1.3.7 起有官方接口；1.3.6 没有，退回直接清 PlayerPersisted 里的键

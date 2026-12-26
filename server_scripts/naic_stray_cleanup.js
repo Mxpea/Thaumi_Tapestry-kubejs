@@ -6,7 +6,7 @@
   var $CuriosApi = Java.loadClass('top.theillusivec4.curios.api.CuriosApi')
   var $Registries = Java.loadClass('net.minecraft.core.registries.BuiltInRegistries')
   var $Identifier = Java.loadClass('net.minecraft.resources.Identifier')
-  var WEAPONS = ['naic:jujian', 'naic:shouqi']
+  var WEAPONS = ['naic:jujian', 'naic:shouqi', 'naic:jujian_wanman', 'naic:shouqi_wanman']
 
   function emptyStack() {
     return Item.getEmpty()
@@ -17,7 +17,8 @@
       var inv = $CuriosApi.getCuriosInventory(p)
       if (inv.isEmpty()) return false
       var item = $Registries.ITEM.getValue($Identifier.parse('naic:yunjuxian'))
-      return item != null && inv.get().isEquipped(item)
+      var itemW = $Registries.ITEM.getValue($Identifier.parse('naic:yunjuxian_wanman'))
+      return (item != null && inv.get().isEquipped(item)) || (itemW != null && inv.get().isEquipped(itemW))
     } catch (e) {
       return true
     }

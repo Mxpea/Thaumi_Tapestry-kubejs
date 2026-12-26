@@ -6,6 +6,7 @@
 
 ServerEvents.tags('item', event => {
   event.add('curios:charm', 'naic:yunjuxian')
+  event.add('curios:charm', 'naic:yunjuxian_wanman')
   event.add('curios:back', 'naic:dead_tome')
   event.add('curios:hands', 'naic:tide_mark')
   event.add('curios:ring', 'naic:devils_pact')
@@ -16,6 +17,7 @@ ServerEvents.tags('item', event => {
   // 正是拿 #c:tools/shear 当输入并把 8 个输入的附魔合并进产物 —— 凝武是免费召的，
   // 不摘掉这个标签就成了一条「免费武器换永久工具 + 附魔」的路子。
   event.remove('c:tools/shear', 'naic:jujian')
+  event.remove('c:tools/shear', 'naic:jujian_wanman')
 })
 
 })()

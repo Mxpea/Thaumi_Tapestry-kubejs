@@ -15,7 +15,7 @@ const $NebItemStack = Java.loadClass('net.minecraft.world.item.ItemStack')
 const $NebInventory = Java.loadClass('net.minecraft.world.entity.player.Inventory')
 const $NebResultSlot = Java.loadClass('net.minecraft.world.inventory.ResultSlot')
 
-const NEB_BLOCKED = ['naic:jujian', 'naic:shouqi', 'naic:yunjuxian']
+const NEB_BLOCKED = ['naic:jujian', 'naic:shouqi', 'naic:yunjuxian', 'naic:jujian_wanman', 'naic:shouqi_wanman', 'naic:yunjuxian_wanman']
 // 只认审计过的菜单：关键词匹配会把凝武从任何带 anvil / enchant 字样的 GUI 里拽出来（铁砧工艺整个命名空间都带 anvil），
 // 和别的机器的交互容易打架，所以改成显式白名单 + 只认菜单路径本身。
 const NEB_MENUS = [

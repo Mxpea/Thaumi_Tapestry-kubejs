@@ -53,7 +53,7 @@ function st(player) {
 
 // KubeCurios 1.2.3 的单玩家描边：只写服务端观察者状态，客户端按 outlineColor 画，
 // 不碰实体的发光标记，也不影响别人。
-let glowIds = new Set()
+const glowByPlayer = new Map()
 let glowWarned = false
 
 function glowRefresh(player, form) {
@@ -65,6 +65,8 @@ function glowRefresh(player, form) {
   } catch (e) {
     return
   }
+  W.g_uid = String(player.uuid)
+  W.g_prev = glowByPlayer.get(W.g_uid) || new Set()
   W.g_next = new Set()
   for (W.g_i = 0; W.g_i < W.g_list.size(); W.g_i++) {
     W.g_e = W.g_list.get(W.g_i)
@@ -81,14 +83,14 @@ function glowRefresh(player, form) {
     }
   }
   W.g_drop = []
-  glowIds.forEach(id => { if (!W.g_next.has(id)) W.g_drop.push(id) })
+  W.g_prev.forEach(id => { if (!W.g_next.has(id)) W.g_drop.push(id) })
   for (W.g_i = 0; W.g_i < W.g_drop.length; W.g_i++) {
     W.g_e = player.level.getEntity(W.g_drop[W.g_i])
     if (W.g_e !== null && !W.g_e.isRemoved()) {
       try { CuriosUtils.clearEntityGlow(player, W.g_e, GLOW_SOURCE) } catch (e) {}
     }
   }
-  glowIds = W.g_next
+  glowByPlayer.set(W.g_uid, W.g_next)
 }
 
 function lightAt(player) {
@@ -317,9 +319,15 @@ function sweepAround(player, target, dealt) {
   } catch (e) {}
 }
 
+// 与〔运之具现 · 圆满〕同戴时，旧双生全面让位，只生效完整态。
+function hasWanmanEquipped(p) {
+  try { return !CuriosUtils.findEquipped(p, 'naic:yunjuxian_wanman').isEmpty() } catch (e) { return false }
+}
+
 CurioScripts.define('naic:yunjuxian', {
   equipmentModifiers(ctx) {
     W.p = ctx.entity()
+    if (hasWanmanEquipped(W.p)) return
     W.s = st(W.p)
 
     if (W.p.persistentData.naicDied) {
@@ -410,6 +418,7 @@ CurioScripts.define('naic:yunjuxian', {
 
   modifyIncomingDamage(ctx) {
     W.d_p = ctx.entity()
+    if (hasWanmanEquipped(W.d_p)) return
     W.d_s = st(W.d_p)
     // 假死期间别抢：读手册写在玩家身上的时间窗（Rhino 里回调内别用 const，走 W 暂存）
     try {
@@ -451,6 +460,7 @@ CurioScripts.define('naic:yunjuxian', {
   onFatalDamage(ctx) {
     var p = ctx.entity()
     if (!p) return null
+    if (hasWanmanEquipped(p)) return null
     W.d_p = p
     W.d_s = st(p)
     if (W.d_s.cd > 0) return null
@@ -477,11 +487,13 @@ CurioScripts.define('naic:yunjuxian', {
   },
   modifyOutgoingDamage(ctx) {
     W.o_s = st(ctx.entity())
+    if (hasWanmanEquipped(ctx.entity())) return
     if (currentForm(W.o_s) === 'naic') return CurioEffects.multiplyDamage(1.05)
   },
 
   onHit(ctx) {
     W.h_p = ctx.entity()
+    if (hasWanmanEquipped(W.h_p)) return
     W.h_target = ctx.target()
     if (!W.h_target) return
     W.h_s = st(W.h_p)
@@ -495,6 +507,12 @@ CurioScripts.define('naic:yunjuxian', {
         W.h_src = W.h_weapon === WEAPON_JIAN
           ? W.h_p.damageSources().indirectMagic(W.h_p, W.h_p)
           : W.h_p.damageSources().fellOutOfWorld()
+        // fellOutOfWorld 没有攻击者归属；虚空补刀前补上玩家击杀记忆，
+        // 否则击杀会丢失玩家击杀加成、经验与 killed_by_player 掉落。
+        // 只补 lastHurtByPlayer，不改成带玩家的伤害源，避免再次触发 onHit 递归。
+        if (W.h_weapon === WEAPON_LIAN) {
+          try { W.h_target.setLastHurtByPlayer(W.h_p, 100) } catch (e0) {}
+        }
         W.h_target.hurtServer(W.h_p.level, W.h_src, W.h_bonus)
       } catch (e) {}
     }
@@ -512,6 +530,7 @@ CurioScripts.define('naic:yunjuxian', {
 
   onActivate(ctx) {
     W.a_p = ctx.entity()
+    if (hasWanmanEquipped(W.a_p)) { try { ctx.resetActiveSkillCooldown() } catch (eOldCd) {}; return }
     W.a_s = st(W.a_p)
     if (W.a_s.wp) {
       dismissWeapon(W.a_p, W.a_s)
@@ -523,6 +542,11 @@ CurioScripts.define('naic:yunjuxian', {
 
   onTick(ctx) {
     W.t_p = ctx.entity()
+    if (hasWanmanEquipped(W.t_p)) {
+      W.t_old = st(W.t_p)
+      if (W.t_old.wp) dismissWeapon(W.t_p, W.t_old)
+      return
+    }
     W.t_s = st(W.t_p)
 
     if (W.t_s.wp) {
