@@ -175,7 +175,8 @@
   const MAW_WATCH = new Map()       // entity uuid -> clock (直到何时允许把印记钳到上限)
   const MAW_B_FIRST = new Map()     // player uuid -> clock：这一轮的第一枚独头弹
   const MAW_B_HIT = new Map()       // entity uuid -> { until, owner }：独头弹命中后等待原版 addEffect 的窗口
-  const MAW_B_CD = new Map()        // player uuid -> clock：把这一发的冷却定为 20 tick
+  const MAW_B_WINDOW = new Map()    // player uuid -> { until, player }：开火后 20t 的印记兜底窗口（beforeHurt 没抓到也能改 15 层）
+  const MAW_B_CD = new Map()        // player uuid -> clock：把这一发的冷却定为 30 tick
   const SPITE_LAST_PELLET = new Map()
   const SPITE_B_CLEAR = new Map()   // player uuid -> clock：本次开火后清空自身负面
   const MAW_LAST_PELLET = new Map()   // player uuid -> clock（每轮只补一次弹丸）
@@ -696,6 +697,8 @@
   // 巨口 B · 独头弹：原版每次射击会挂 25 tick（Marksman 45 tick）冷却。
   // B 的印记只有 30 tick，下一 tick 把冷却改成 20 tick，保证下一发总能赶在引爆前续层。
   function tickMawB(p, key) {
+    var bw = MAW_B_WINDOW.get(key)
+    if (bw !== undefined && clock > bw.until) MAW_B_WINDOW.delete(key)
     var due = MAW_B_CD.get(key)
     if (due === undefined || clock < due) return
     MAW_B_CD.delete(key)
@@ -1019,7 +1022,10 @@
       if (id === GUN_MAW && bagB(p, RING_MAW)) {
         var mawBTag = readTag(stack)
         var mawBShot = num(mawBTag.getDoubleOr('shot', 0.0), 0)
-        if (mawBShot > 0) MAW_B_CD.set(key, clock + 1)
+        if (mawBShot > 0) {
+          MAW_B_CD.set(key, clock + 1)
+          MAW_B_WINDOW.set(key, { until: clock + 20, player: p })
+        }
         bLog('maw click shot=' + mawBShot + ' clock=' + clock)
       }
 
@@ -1495,8 +1501,29 @@
       // 巨口 B · 独头弹（定稿）：一次命中直接叠 15 层深渊印记（amplifier 14），不沿用原版的 +1 累加；
       // 印记保持原版 12 tick，原版到期后延迟 8 tick 引爆；下一次射击要 30 tick 后 → 一发一爆。
       var bHit = MAW_B_HIT.get(key)
-      if (bHit != null && clock < bHit.until) {
+      var bOwner = null
+      var bVia = ''
+      if (bHit != null && bHit.owner != null && clock < bHit.until) {
         MAW_B_HIT.delete(key)
+        bOwner = bHit.owner
+        try { MAW_B_WINDOW.delete(String(bOwner.uuid)) } catch (eBwDel) {}
+        bVia = 'hit'
+      } else if (MAW_B_WINDOW.size > 0) {
+        // 兜底：有些命中路径 beforeHurt 没抓到 VoidPellet（或 afterHurt 也没进）；
+        // 原版 procedure 仍会在开火后 ≤15t 调 addEffect。这里用开火时写的 20t 窗口改层数。
+        var bestUntil = -1
+        var bestKey = null
+        MAW_B_WINDOW.forEach(function (w, wk) {
+          if (w != null && w.player != null && clock <= w.until && w.until > bestUntil) { bestUntil = w.until; bestKey = wk }
+        })
+        if (bestKey != null) {
+          var bwHit = MAW_B_WINDOW.get(bestKey)
+          MAW_B_WINDOW.delete(bestKey)
+          bOwner = bwHit.player
+          bVia = 'shot-window'
+        }
+      }
+      if (bOwner != null) {
         var nextAmp = MAW_B_MARK_AMP
         var nextDur = Math.max(inst.getDuration(), MAW_B_MARK_TICKS)
         event.setResult($ApplicableResult.DO_NOT_APPLY)
@@ -1504,8 +1531,8 @@
         try {
           ent.addEffect(new $MobEffectInstance(ABYSS_MARK, nextDur, nextAmp, inst.isAmbient(), inst.isVisible()))
         } finally { mawBusy = false }
-        bLog('maw B mark fifteen amp=' + inst.getAmplifier() + ' -> ' + nextAmp + ' dur=' + nextDur)
-        try { bHit.owner.sendOverlayMessage($Component.literal('独头弹命中：深渊印记 XV（约 1 秒后引爆）').withColor(0xffd37a)) } catch (eMawMsg) {}
+        bLog('maw B mark fifteen via ' + bVia + ' amp=' + inst.getAmplifier() + ' -> ' + nextAmp + ' dur=' + nextDur)
+        try { bOwner.sendOverlayMessage($Component.literal('独头弹命中：深渊印记 XV（约 1 秒后引爆）').withColor(0xffd37a)) } catch (eMawMsg) {}
         return
       }
 
@@ -1549,6 +1576,7 @@
       MAW_RELOAD_UNTIL.delete(key)
       MAW_B_FIRST.delete(key)
       MAW_B_HIT.delete(key)
+      MAW_B_WINDOW.delete(key)
       MAW_B_CD.delete(key)
       SPITE_B_CLEAR.delete(key)
       SPITE_LAST_PELLET.delete(key)
@@ -1578,6 +1606,7 @@
     MAW_WATCH.clear()
     MAW_B_FIRST.clear()
     MAW_B_HIT.clear()
+    MAW_B_WINDOW.clear()
     MAW_B_CD.clear()
     SPITE_B_CLEAR.clear()
     SPITE_LAST_PELLET.clear()
