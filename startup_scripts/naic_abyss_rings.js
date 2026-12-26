@@ -2,6 +2,7 @@
 // 5 件 IV 级 + 怨恨「同罪」III 级；全部占 ring 槽，一次一枚。
 (function () {
   const $Comp = Java.loadClass('net.minecraft.network.chat.Component')
+  const $Identifier = Java.loadClass('net.minecraft.resources.Identifier')
   const $DC = Java.loadClass('net.minecraft.core.component.DataComponents')
   const $Rarity = Java.loadClass('net.minecraft.world.item.Rarity')
   const $Player = Java.loadClass('net.minecraft.world.entity.player.Player')
@@ -106,6 +107,7 @@
       .slot('hands')
       .displayName('枪械零件袋')
       .texture('naic:item/gun_parts_bag')
+      .containerItem($Identifier.parse('naic:gun_parts_bag'))
       .component($DC.RARITY, $Rarity.EPIC)
       .hideAttribute()
       .activeSkillCooldown(20)
