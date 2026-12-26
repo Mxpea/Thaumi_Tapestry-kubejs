@@ -27,7 +27,7 @@ ServerEvents.recipes(event => {
     .instability(30)
     .id('naic:yunjuxian_infusion')
 
-  // 中后期进阶：圆满（奥术注魔）。中央放双生，4 台座（中后期材料）+ 333+333 源质，不稳定度 40。
+  // 中后期进阶：圆满（奥术注魔）。中央放双生，5 台座（中后期材料）+ 333+333 源质，不稳定度 40。
   event.recipes.thaumaturge.infusion(
     'naic:yunjuxian_wanman',
     'naic:yunjuxian',
@@ -35,7 +35,8 @@ ServerEvents.recipes(event => {
       'botania:terrasteel_ingot',
       'the_deep_void:voidrium_alloy',
       'upfall:nimbusite_ingot',
-      'astral_dimension:lucid_ingot'
+      'astral_dimension:lucid_ingot',
+      'anvilcraft:transcendium_ingot'
     ],
     {
       'thaumaturge:victus': 333,
