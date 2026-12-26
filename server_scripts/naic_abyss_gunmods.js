@@ -102,7 +102,7 @@
   const APOS_B_EXTRA_MAINS = 1      // 每次开火额外补1枚主弹体（连同原版主弹共2枚）
   const APOS_B_MAIN_SPEED = 3.0     // 主弹 8.0 → 3.0（不能打狙了；射程约降到37.5%）
   const APOS_B_FRAG_SPEED = 1.0     // 残片弹速恢复原版 1.0（约10格，不再0.5导致只有~5格）
-  const APOS_B_FRAG_INACC = 6.0
+  const APOS_B_FRAG_INACC = 2.0     // 原版散布6.0会让12片大量飞向旁边的怪/落空；收紧到2.0让弹片能吃到主目标
   const APOS_B_RELOAD_CD = 2        // 弹仓补满后再挂 2 tick 冷却：整段 25 tick → 约 12 tick
   const APOS_B_MAIN_DMG_MULT = 1.75 // 弹速降到3.0后补基础保住≈20：3.8×1.75=6.65，×3=19.95→ceil=20
   const APOS_B_FRAG_DMG_MULT = 1.0  // 弹速恢复1.0后不再×2补偿：基础3.8 × 速度1.0 → 仍约4/枚
