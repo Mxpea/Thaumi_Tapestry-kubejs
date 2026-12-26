@@ -97,7 +97,9 @@
   const MAW_EXTRA_PELLETS = 4  // 用户 2026-12-24：深渊巨口每发 6→10 颗，方便打满 10 层印记
 
   // B 面「实验化改件」只在 bagB(...) 为真时生效，A 面路径保持原样。
-  const APOS_B_FRAGMENTS = 12       // B面每发合计 12 枚残片（不含主弹）；满仓时原版自己会给 4 枚，只补差额
+  const APOS_B_FRAGMENTS = 12       // B面每发合计 12 枚残片（不含主弹）；弹仓上限2后原版满仓4碎片不再触发，全部由脚本补
+  const APOS_B_MAG = 2              // B面弹仓压到2发
+  const APOS_B_EXTRA_MAINS = 1      // 每次开火额外补1枚主弹体（连同原版主弹共2枚）
   const APOS_B_MAIN_SPEED = 4.0     // 主弹 8.0 → 4.0（射程减半）
   const APOS_B_FRAG_SPEED = 1.0     // 残片弹速恢复原版 1.0（约10格，不再0.5导致只有~5格）
   const APOS_B_FRAG_INACC = 6.0
@@ -340,6 +342,24 @@
     bLog('apos fragments made=' + made + '/' + count)
   }
 
+  // 终铸 B：每次开火在原版主弹之外再补 1 枚同规格主弹体。调用时 aposBBusy=true，避免被当成碎片二次改弹道。
+  function spawnAposBExtraMain(p) {
+    if (!ensureMod() || SOUL_FUSED_TYPE == null) return
+    try {
+      var e = p.level.createEntity(SOUL_FUSED_TYPE)
+      if (e == null) return
+      e.setOwner(p)
+      e.setBaseDamage(num($Config.APOSTASYSOULFUSEDSHOT.get(), 3.8) * APOS_B_MAIN_DMG_MULT)
+      e.setSilent(true)
+      try { e.setPierceLevel(0) } catch (eMainP) { bWarnOnce('aposExtraMainPierce', eMainP) }
+      var look = p.getLookAngle()
+      e.setPos(p.getX(), p.getEyeY() - 0.1, p.getZ())
+      e.shoot(look.x, look.y, look.z, APOS_B_MAIN_SPEED, 0.0)
+      p.level.addFreshEntity(e)
+      bLog('apos B extra main made id=' + e.id)
+    } catch (eMainS) { bWarnOnce('aposBExtraMain', eMainS) }
+  }
+
   // 终铸 B：原版补弹 lambda 在 +10 tick 把 rounds 写回 4 后，把余下冷却压到 2 tick。
   // A 面（worn 为真）不走这里；B 面也不享受 A 面的 25% 血量折扣，仍付原版 50%。
   function tickAposB(p, key) {
@@ -349,6 +369,12 @@
       if (heldId(stack) !== GUN_APOS) { APOS_B_RELOAD.delete(key); return }
       var rounds = num(readTag(stack).getDoubleOr('deep_void:rounds', 0.0), 0)
       if (rounds > 0) {
+        if (rounds > APOS_B_MAG) {
+          var rtag = readTag(stack)
+          rtag.putDouble('deep_void:rounds', APOS_B_MAG)
+          writeTag(stack, rtag)
+          bLog('apos B reload mag -> ' + APOS_B_MAG)
+        }
         try { p.getCooldowns()['addCooldown(net.minecraft.world.item.ItemStack,int)'](stack, APOS_B_RELOAD_CD); bLog('apos B reload cooldown trimmed') } catch (eCd) { bWarnOnce('aposReloadCd', eCd) }
         APOS_B_RELOAD.delete(key)
       } else if (clock - rd.tick > 200) {
@@ -958,6 +984,12 @@
       if (id === GUN_APOS && bagB(p, RING_APOS)) {
         var abTag = readTag(stack)
         var abRounds = num(abTag.getDoubleOr('deep_void:rounds', 0.0), 0)
+        if (abRounds > APOS_B_MAG) {
+          abTag.putDouble('deep_void:rounds', APOS_B_MAG)
+          writeTag(stack, abTag)
+          bLog('apos B mag clamped ' + abRounds + ' -> ' + APOS_B_MAG)
+          abRounds = APOS_B_MAG
+        }
         if (abRounds > 0) APOS_B_SHOT.set(key, { tick: clock, mainSeen: false })
         else APOS_B_RELOAD.set(key, { tick: clock })
         bLog('apos click rounds=' + abRounds + ' clock=' + clock)
@@ -1082,9 +1114,12 @@
           var abModFrags = Math.floor(abNowRounds) === 4 ? 4 : 0
           var abExtra = APOS_B_FRAGMENTS - abModFrags
           bLog('apos B main adjusted id=' + e.id + ' roundsNow=' + abNowRounds + ' extra=' + abExtra + ' plannedTotal=' + APOS_B_FRAGMENTS)
-          if (abExtra > 0) {
+          if (abExtra > 0 || APOS_B_EXTRA_MAINS > 0) {
             aposBBusy = true
-            try { spawnAposBFragments(owner, abExtra) } finally { aposBBusy = false }
+            try {
+              for (var abm = 0; abm < APOS_B_EXTRA_MAINS; abm++) spawnAposBExtraMain(owner)
+              if (abExtra > 0) spawnAposBFragments(owner, abExtra)
+            } finally { aposBBusy = false }
           }
         } else {
           // 原版在满仓（rounds==4）时自己生的 4 枚残片：同样取消穿透，弹速保持原版1.0。

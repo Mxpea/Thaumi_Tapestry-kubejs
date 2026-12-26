@@ -6,11 +6,11 @@
   "pages": [
     {
       "type": "text",
-      "text": "Last Cast becomes a point-blank scattergun. Every shot carries 12 fragments (the 4 fragments the base gun adds at a full magazine are included in the 12).$(br2)All projectiles have no pierce. Main shot speed is 8→4 (range halved); fragments keep the vanilla speed 1.0 (about 10 blocks).$(br2)On B the main shot is weakened and uncompensated (about 16). Fragments are uncompensated too: about 4 each, about 64 per shot in total."
+      "text": "Last Cast becomes a point-blank scattergun. The magazine holds only 2 rounds; every shot fires 2 main projectiles (the original main shot + 1 extra) and 12 fragments.$(br2)All projectiles have no pierce. Main shot speed is 8→4 (range halved); fragments keep the vanilla speed 1.0 (about 10 blocks).$(br2)On B the main shot is weakened and uncompensated (about 16 each). Fragments are uncompensated too: about 4 each, about 80 per shot in total."
     },
     {
       "type": "text",
-      "text": "Magazine stays at 4.$(br2)Reloading keeps the vanilla cost (50% current health), but the remaining cooldown after refill is cut sharply: about 25 tick → about 12 tick.$(br2)Cost: no pierce and half range. It is weak at distance and only wants to be in your face."
+      "text": "The magazine holds only 2 rounds: each shot is 2 main projectiles plus 12 fragments, so you reload after two shots.$(br2)Reloading keeps the vanilla cost (50% current health), but the remaining cooldown after refill is cut sharply: about 25 tick → about 12 tick.$(br2)Cost: no pierce and half main-shot range. It is weak at distance and only wants to be in your face."
     }
   ]
 }
