@@ -361,7 +361,7 @@
       if (heldId(stack) !== GUN_APOS) { APOS_B_RELOAD.delete(key); return }
       var rounds = num(readTag(stack).getDoubleOr('deep_void:rounds', 0.0), 0)
       if (rounds > 0) {
-        try { p.getCooldowns().addCooldown(stack, APOS_B_RELOAD_CD); bLog('apos B reload cooldown trimmed') } catch (eCd) { bWarnOnce('aposReloadCd', eCd) }
+        try { p.getCooldowns()['addCooldown(net.minecraft.world.item.ItemStack,int)'](stack, APOS_B_RELOAD_CD); bLog('apos B reload cooldown trimmed') } catch (eCd) { bWarnOnce('aposReloadCd', eCd) }
         APOS_B_RELOAD.delete(key)
       } else if (clock - rd.tick > 200) {
         APOS_B_RELOAD.delete(key)
@@ -451,7 +451,7 @@
     if (cd !== undefined && clock >= cd) {
       var stack = p.mainHandItem
       if (heldId(stack) === GUN_HERESY) {
-        try { p.getCooldowns().addCooldown(stack, HERESY_B_SHOT_CD); bLog('heresy B shot cooldown ' + HERESY_B_SHOT_CD) } catch (eHcd) { bWarnOnce('heresyBCd', eHcd) }
+        try { p.getCooldowns()['addCooldown(net.minecraft.world.item.ItemStack,int)'](stack, HERESY_B_SHOT_CD); bLog('heresy B shot cooldown ' + HERESY_B_SHOT_CD) } catch (eHcd) { bWarnOnce('heresyBCd', eHcd) }
       }
       HERESY_B_CD.delete(key)
     }
@@ -689,7 +689,7 @@
     MISA_B_CD.delete(key)
     var stack = p.mainHandItem
     if (heldId(stack) !== GUN_MISA) return
-    try { p.getCooldowns().addCooldown(stack, MISA_B_CD_TICKS); bLog('misa B cooldown ' + MISA_B_CD_TICKS) } catch (eMcd) { bWarnOnce('misaBCd', eMcd) }
+    try { p.getCooldowns()['addCooldown(net.minecraft.world.item.ItemStack,int)'](stack, MISA_B_CD_TICKS); bLog('misa B cooldown ' + MISA_B_CD_TICKS) } catch (eMcd) { bWarnOnce('misaBCd', eMcd) }
   }
 
   // 巨口 B · 独头弹：原版每次射击会挂 25 tick（Marksman 45 tick）冷却。
@@ -700,7 +700,7 @@
     MAW_B_CD.delete(key)
     var stack = p.mainHandItem
     if (heldId(stack) !== GUN_MAW) return
-    try { p.getCooldowns().addCooldown(stack, MAW_B_SHOT_CD); bLog('maw B cooldown ' + MAW_B_SHOT_CD) } catch (eMcd2) { bWarnOnce('mawBCd', eMcd2) }
+    try { p.getCooldowns()['addCooldown(net.minecraft.world.item.ItemStack,int)'](stack, MAW_B_SHOT_CD); bLog('maw B cooldown ' + MAW_B_SHOT_CD) } catch (eMcd2) { bWarnOnce('mawBCd', eMcd2) }
   }
 
   // 同罪 B · 负面回收弹：弹丸生成完（下一 tick）再把 HARMFUL 效果全部清掉。
@@ -793,10 +793,12 @@
         try {
           var r = MISA_B_FOG_RADIUS
           var box = new $AABB(f.x - r, f.y - r, f.z - r, f.x + r, f.y + r, f.z + r)
-          var list = f.level.getEntities(null, box, function (t) { return t instanceof $LivingEntity && t.isAlive() && t !== f.owner })
+          // 26.1.2 的 Level.getEntities 同时有 Entity 与 EntityTypeTest 两个三参重载，Rhino 无法从 null 推断；
+          // 改用无歧义的 getEntitiesOfClass（同 mawBurstAround 已验证的写法）。
+          var list = f.level.getEntitiesOfClass($LivingEntity, box)
           for (var li = 0; li < list.size(); li++) {
             var t = list.get(li)
-            if (t == null || t.isRemoved()) continue
+            if (t == null || t.isRemoved() || !t.isAlive() || t === f.owner) continue
             var dx = t.getX() - f.x, dy = t.getY() - f.y, dz = t.getZ() - f.z
             if (dx * dx + dy * dy + dz * dz > f.r2) continue
             fogTouch(f.level, t, f)
