@@ -88,7 +88,7 @@
         wDetail(wColors.flight, '明态', '移速 +15%，20% 免疫伤害；饱食≥16 时每 5 秒回 1 点生命。'),
         wDetail(wColors.revival, '挡灾', '每 120 秒抵挡一次致命伤或半血以上重击，20 tick 无敌，并强制定相为暗态。'),
         wDetail(wColors.attack, '暗态', '攻击 +6，攻速 +10%，增伤 +10%，触及 +2；最大生命 -10%。'),
-        wDetail(wColors.attack, '噬取', '吸血 20%+1；处决生命低于 10% 的非 Boss 敌人（Boss 不直接处决）。'),
+        wDetail(wColors.attack, '噬取', '吸血 20%+1；处决生命低于 12% 的目标（Boss 6%）。'),
         wDetail(wColors.synergy, '运视', '50 格内生物描边，明态白、暗态紫（保持原半径，保性能）。'),
         wDetail(wColors.flight, '定相凝武', '按 V：无凝武只召唤当前形态武器；有凝武则翻转明暗、换成另一把并恒久锁定新形态。冷却 30 秒。'),
         wDetail(wColors.attack, '凝武 · 巨剪', '35 普通 + 20 魔法，攻速 2.0；命中叠「裁痕」：每层 -8% 护甲 / +4% 受伤（最多 5 层，满层再 -1 护甲），满 5 层 -40% 护甲。'),

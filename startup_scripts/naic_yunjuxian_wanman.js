@@ -530,9 +530,8 @@ CurioScripts.define('naic:yunjuxian_wanman', {
       sweepAround(W.h_p, W.h_target, W.h_dealt)
     }
 
-    W.h_isBoss = isBoss(W.h_target)
-    W.h_threshold = 0.10
-    if (!W.h_isBoss && W.h_target.isAlive() && W.h_target.getHealth() <= W.h_target.getMaxHealth() * W.h_threshold) {
+    W.h_threshold = isBoss(W.h_target) ? 0.06 : 0.12
+    if (W.h_target.isAlive() && W.h_target.getHealth() <= W.h_target.getMaxHealth() * W.h_threshold) {
       W.h_target.kill(W.h_p.level)
     }
   },
