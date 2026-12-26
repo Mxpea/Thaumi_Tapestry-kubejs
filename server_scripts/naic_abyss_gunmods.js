@@ -99,11 +99,11 @@
   // B 面「实验化改件」只在 bagB(...) 为真时生效，A 面路径保持原样。
   const APOS_B_FRAGMENTS = 12       // B面每发合计 12 枚残片（不含主弹）；满仓时原版自己会给 4 枚，只补差额
   const APOS_B_MAIN_SPEED = 4.0     // 主弹 8.0 → 4.0（射程减半）
-  const APOS_B_FRAG_SPEED = 0.5     // 残片 1.0 → 0.5（射程减半）
+  const APOS_B_FRAG_SPEED = 1.0     // 残片弹速恢复原版 1.0（约10格，不再0.5导致只有~5格）
   const APOS_B_FRAG_INACC = 6.0
   const APOS_B_RELOAD_CD = 2        // 弹仓补满后再挂 2 tick 冷却：整段 25 tick → 约 12 tick
   const APOS_B_MAIN_DMG_MULT = 1.0  // B面主弹削弱：不再吃×2补偿（基础3.8，弹速4 → 约16）
-  const APOS_B_FRAG_DMG_MULT = 2.0  // B面残片补偿弹速减半：基础伤害×2（弹速0.5 → 约4/枚）
+  const APOS_B_FRAG_DMG_MULT = 1.0  // 弹速恢复1.0后不再×2补偿：基础3.8 × 速度1.0 → 仍约4/枚
   const APOS_A_SHOT_CD = 35         // A面终铸射击间隔：原版 25 tick → 35 tick
   // 异端 B · 脓血弹：多 DOT 混合，直伤压低，靠脓毒/圣露烧伤/中毒/凋零压血线。
   const HERESY_B_DMG_MULT = 0.75      // 普通/残片血弹直伤 ×0.75（“低一点”）
@@ -317,7 +317,7 @@
   // =========================================================================
   // 1) 叛教者-终铸
   // =========================================================================
-  // 终铸 B：12枚融魂残片，全部无穿透、弹速减半（射程约减半），基础伤害×2补偿弹速。
+  // 终铸 B：12枚融魂残片，全部无穿透、恢复原版弹速1.0（约10格）；基础伤害不补偿。
   function spawnAposBFragments(p, count) {
     if (!ensureMod() || SOUL_FUSED_TYPE == null) return
     var look = p.getLookAngle()
@@ -1087,7 +1087,7 @@
             try { spawnAposBFragments(owner, abExtra) } finally { aposBBusy = false }
           }
         } else {
-          // 原版在满仓（rounds==4）时自己生的 4 枚残片：同样取消穿透、弹速 1→0.5。
+          // 原版在满仓（rounds==4）时自己生的 4 枚残片：同样取消穿透，弹速保持原版1.0。
           try { e.setBaseDamage(num(e.getBaseDamage(), 0) * APOS_B_FRAG_DMG_MULT) } catch (eAbF) { bWarnOnce('aposBFragDmg', eAbF) }
           try { e.setPierceLevel(0) } catch (ePfr) { bWarnOnce('aposFragPierce', ePfr) }
           e.shoot(abLook.x, abLook.y, abLook.z, APOS_B_FRAG_SPEED, APOS_B_FRAG_INACC)

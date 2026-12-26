@@ -6,7 +6,7 @@
   "pages": [
     {
       "type": "text",
-      "text": "Last Cast becomes a point-blank scattergun. Every shot carries 12 fragments (the 4 fragments the base gun adds at a full magazine are included in the 12).$(br2)All projectiles have no pierce. Main shot speed 8→4 and fragments 1→0.5: range is halved.$(br2)On B the main shot is weakened: its base damage is not compensated (about 16). Fragment base damage is ×2 to offset the lower speed: about 4 each, about 64 per shot in total."
+      "text": "Last Cast becomes a point-blank scattergun. Every shot carries 12 fragments (the 4 fragments the base gun adds at a full magazine are included in the 12).$(br2)All projectiles have no pierce. Main shot speed is 8→4 (range halved); fragments keep the vanilla speed 1.0 (about 10 blocks).$(br2)On B the main shot is weakened and uncompensated (about 16). Fragments are uncompensated too: about 4 each, about 64 per shot in total."
     },
     {
       "type": "text",
