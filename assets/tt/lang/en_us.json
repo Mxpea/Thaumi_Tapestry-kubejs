@@ -43,5 +43,6 @@
   "tt.book.gun_experiments.entry.misanthropy": "Unwearied B · Miasma Field",
   "tt.book.gun_experiments.entry.peril": "Peril's Self-Reliance B · Inverted Roulette",
   "tt.book.gun_experiments.entry.maw": "The Gaping Maw B · Slug",
-  "tt.book.gun_experiments.entry.spite": "Shared Sin B · Debuff Recycler"
+  "tt.book.gun_experiments.entry.spite": "Shared Sin B · Debuff Recycler",
+  "death.attack.tt.pus_blood": "%1$s drowned in their own pus and blood"
 }

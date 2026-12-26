@@ -1,6 +1,6 @@
 {
   "name": "tt.book.gun_experiments.entry.overview",
-  "category": "patchouli:experimental_mods",
+  "category": "tt:experimental_mods",
   "icon": "tt:gun_parts_bag",
   "sortnum": 0,
   "pages": [

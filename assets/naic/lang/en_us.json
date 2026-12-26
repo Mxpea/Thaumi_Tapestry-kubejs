@@ -18,6 +18,5 @@
   "death.attack.naic.memory_leak": "%1$s ran out of memory",
   "death.attack.naic.stack_overflow": "%1$s's stack overflowed",
   "item.naic.pointer": "Pointer",
-  "death.attack.naic.null_dereference": "%1$s dereferenced a null pointer",
-  "death.attack.naic.pus_blood": "%1$s drowned in their own pus and blood"
+  "death.attack.naic.null_dereference": "%1$s dereferenced a null pointer"
 }

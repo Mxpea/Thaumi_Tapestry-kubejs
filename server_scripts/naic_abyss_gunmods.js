@@ -25,6 +25,10 @@
   const $Component = Java.loadClass('net.minecraft.network.chat.Component')
   const $AABB = Java.loadClass('net.minecraft.world.phys.AABB')
   const $ParticleTypes = Java.loadClass('net.minecraft.core.particles.ParticleTypes')
+  const $TamableAnimal = Java.loadClass('net.minecraft.world.entity.TamableAnimal')
+  const $OwnableEntity = Java.loadClass('net.minecraft.world.entity.OwnableEntity')
+  const $AbstractHorse = Java.loadClass('net.minecraft.world.entity.animal.equine.AbstractHorse')
+  const $AbstractVillager = Java.loadClass('net.minecraft.world.entity.npc.villager.AbstractVillager')
 
   // 这些 mod 类不能在 server_scripts 顶层 Java.loadClass：这时数据组件尚未绑定，
   // MCreator 实体类的静态初始化会抛 "Components not bound yet"。等到第一次运行时事件再加载。
@@ -163,6 +167,23 @@
     if (bLogged[tag]) return
     bLogged[tag] = true
     try { console.warn('[naic][abyss][B] ' + tag + ' failed: ' + err) } catch (eLg2) {}
+  }
+
+  // B 面范围/传染效果不得误伤队友、村民与已驯服宠物。
+  function isFriendlyFireTarget(target, owner) {
+    if (target == null) return true
+    if (target === owner) return true
+    if (target instanceof $Player) return true
+    try { if (target instanceof $TamableAnimal && target.isTame()) return true } catch (eFT) {}
+    try { if (target instanceof $AbstractHorse && target.isTamed()) return true } catch (eFH) {}
+    try {
+      if (target instanceof $OwnableEntity) {
+        if (typeof target.getOwnerReference === 'function' && target.getOwnerReference() != null) return true
+        if (typeof target.getOwnerUUID === 'function' && target.getOwnerUUID() != null) return true
+      }
+    } catch (eFO) {}
+    try { if (target instanceof $AbstractVillager) return true } catch (eFV) {}
+    return false
   }
 
   const APOS_STATE = new Map()      // uuid -> { kind:'reload'|'shot', due, before, extra }
@@ -820,6 +841,7 @@
           for (var li = 0; li < list.size(); li++) {
             var t = list.get(li)
             if (t == null || t.isRemoved() || !t.isAlive() || t === f.owner) continue
+            if (isFriendlyFireTarget(t, f.owner)) continue
             var dx = t.getX() - f.x, dy = t.getY() - f.y, dz = t.getZ() - f.z
             if (dx * dx + dy * dy + dz * dz > f.r2) continue
             fogTouch(f.level, t, f)
@@ -895,6 +917,7 @@
         var other = list.get(j)
         if (other == null || other === victim || other === wearer) continue
         if (!other.isAlive() || other.isRemoved()) continue
+        if (isFriendlyFireTarget(other, wearer)) continue
         try { other.hurtServer(level, source, dmg) } catch (eHurt) {}
       }
     } catch (e) {} finally { burstBusy = false }
@@ -929,6 +952,7 @@
         var e = list.get(i)
         if (e == null || e === victim || e === owner) continue
         if (!e.isAlive() || e.isRemoved()) continue
+        if (isFriendlyFireTarget(e, owner)) continue
         var d = e.distanceToSqr(victim)
         if (d < bestD) { bestD = d; best = e }
       }
