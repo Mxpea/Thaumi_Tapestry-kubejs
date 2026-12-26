@@ -6,6 +6,8 @@
     "tt:warding_bond_backlash",
     "prismwing:radiant_magic",
     "naic:stack_overflow",
-    "naic:null_dereference"
+    "naic:null_dereference",
+    "tt:blood_loss",
+    "tt:pus_blood"
   ]
 }

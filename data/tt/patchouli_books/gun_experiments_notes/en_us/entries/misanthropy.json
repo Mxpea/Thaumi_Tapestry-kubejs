@@ -1,0 +1,20 @@
+{
+  "name": "tt.book.gun_experiments.entry.misanthropy",
+  "category": "tt:experimental_mods",
+  "icon": "tt:abyss_ring_misanthropy",
+  "sortnum": 3,
+  "pages": [
+    {
+      "type": "text",
+      "text": "Semi-auto slow taps: 0.8 s (16 tick) cooldown after each shot; holding right click no longer sprays.$(br2)A spit that hits a living target, or vanishes at a landing point, leaves an 8 s miasma cloud with radius 3.5 blocks."
+    },
+    {
+      "type": "text",
+      "text": "Targets in the cloud gain 1 stack of Ichor Burn per second, up to 5 stacks, and also get Poison I, Wither I and Slowness I.$(br2)The three DOTs have independent timers: Ichor every 10 tick, Poison every 25 tick, Wither every 40 tick. Refreshing the cloud never swallows the next tick.$(br2)After leaving the cloud, stacks and windows stop extending; remaining DOT still burns out."
+    },
+    {
+      "type": "text",
+      "text": "Direct damage and the 32-round magazine stay vanilla.$(br2)The cloud does not hurt you."
+    }
+  ]
+}

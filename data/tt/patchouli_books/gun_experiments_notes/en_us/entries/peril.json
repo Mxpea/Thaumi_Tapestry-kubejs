@@ -1,0 +1,20 @@
+{
+  "name": "tt.book.gun_experiments.entry.peril",
+  "category": "tt:experimental_mods",
+  "icon": "tt:abyss_ring_peril",
+  "sortnum": 4,
+  "pages": [
+    {
+      "type": "text",
+      "text": "The self-shot chance is inverted: selfShot = min(6, 2 + adrenaline). With 0–5 layers before firing: 1/2 → 1/3 → 1/4 → 1/5 → 1/6 → 1/6.$(br2)In the base gun, it is the safe spin that did not shoot you that adds adrenaline; a self-shot resets adrenaline to zero first."
+    },
+    {
+      "type": "text",
+      "text": "0–2 layers before firing: lethal self-shot damage is locked to 1 health, and you gain a one-shot guard — damage taken ×0.70, movement speed +20%, knockback resistance +100%. The guard lasts until your next right-click with any of the six guns.$(br2)At 3 layers or more, a self-shot no longer locks health and grants no guard."
+    },
+    {
+      "type": "text",
+      "text": "B disables A's 6.66× self-damage and the ring's bullet bonuses; the gun's own adrenaline damage formula stays."
+    }
+  ]
+}

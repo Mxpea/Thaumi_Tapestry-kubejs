@@ -1,0 +1,16 @@
+{
+  "name": "tt.book.gun_experiments.entry.spite",
+  "category": "tt:experimental_mods",
+  "icon": "tt:abyss_ring_spite",
+  "sortnum": 6,
+  "pages": [
+    {
+      "type": "text",
+      "text": "Each distinct harmful effect on you adds 2 pellets to the shot (counts effect types, not amplifier).$(br2)Vanilla inaccuracy 60/35 is narrowed to 24.$(br2)Base pellet count stays 12."
+    },
+    {
+      "type": "text",
+      "text": "After firing, all harmful effects on you are cleared; beneficial effects remain.$(br2)A-side 12→18 pellets, harmful spreading, and +30% harmful duration are off on B."
+    }
+  ]
+}
