@@ -103,6 +103,7 @@
   const APOS_B_FRAG_INACC = 6.0
   const APOS_B_RELOAD_CD = 2        // 弹仓补满后再挂 2 tick 冷却：整段 25 tick → 约 12 tick
   const APOS_B_DMG_MULT = 2.0       // B面弹速减半会把实际伤害砍半：基础伤害×2补偿（主弹≈31，残片≈4/枚）
+  const APOS_A_SHOT_CD = 35         // A面终铸射击间隔：原版 25 tick → 35 tick
   // 异端 B · 脓血弹：多 DOT 混合，直伤压低，靠脓毒/圣露烧伤/中毒/凋零压血线。
   const HERESY_B_DMG_MULT = 0.75      // 普通/残片血弹直伤 ×0.75（“低一点”）
   const HERESY_B_SHOT_CD = 35         // B 面每次正常开火后 35 tick（原版 25t → 1.75s）
@@ -161,6 +162,7 @@
   }
 
   const APOS_STATE = new Map()      // uuid -> { kind:'reload'|'shot', due, before, extra }
+  const APOS_A_CD = new Map()       // uuid -> clock：A面下一 tick 把这一发冷却校准到35 tick
   const APOS_HEAL_UNTIL = new Map() // uuid -> clock
   const APOS_B_SHOT = new Map()     // uuid -> { tick, mainSeen }
   const APOS_B_RELOAD = new Map()   // uuid -> { tick }
@@ -376,6 +378,14 @@
   }
 
   function tickApos(p, key) {
+    var acd = APOS_A_CD.get(key)
+    if (acd !== undefined && clock >= acd) {
+      APOS_A_CD.delete(key)
+      var acdStack = p.mainHandItem
+      if (worn(p, RING_APOS) && heldId(acdStack) === GUN_APOS) {
+        try { p.getCooldowns()['addCooldown(net.minecraft.world.item.ItemStack,int)'](acdStack, APOS_A_SHOT_CD); bLog('apos A shot cooldown ' + APOS_A_SHOT_CD) } catch (eAcd) { bWarnOnce('aposACd', eAcd) }
+      }
+    }
     var st = APOS_STATE.get(key)
     if (!st) return
     if (!worn(p, RING_APOS)) { APOS_STATE.delete(key); return }
@@ -958,6 +968,7 @@
       if (id === GUN_APOS && worn(p, RING_APOS)) {
         var tag = readTag(stack)
         var rounds = num(tag.getDoubleOr('deep_void:rounds', 0.0), 0)
+        if (rounds > 0) APOS_A_CD.set(key, clock + 1)
         if (rounds <= 0) {
           APOS_STATE.set(key, { kind: 'reload', due: clock + 1, before: p.getHealth(), extra: false })
         } else if (rounds === 6) {
@@ -1556,6 +1567,7 @@
       if (!p) return
       var key = String(p.uuid)
       APOS_STATE.delete(key)
+      APOS_A_CD.delete(key)
       APOS_HEAL_UNTIL.delete(key)
       APOS_B_SHOT.delete(key)
       APOS_B_RELOAD.delete(key)
@@ -1588,6 +1600,7 @@
 
   ServerEvents.unloaded(event => {
     APOS_STATE.clear()
+    APOS_A_CD.clear()
     APOS_HEAL_UNTIL.clear()
     APOS_B_SHOT.clear()
     APOS_B_RELOAD.clear()
