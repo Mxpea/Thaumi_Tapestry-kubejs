@@ -6,15 +6,15 @@
   "pages": [
     {
       "type": "text",
-      "text": "Every shot fires a single Void slug. No scatter.$(br2)Base damage ×16 (0.7→11.2; about 34 at speed 3, more than all six original pellets hitting or all ten A-side pellets hitting)."
+      "text": "Every shot fires a single Void slug. No scatter.$(br2)Direct damage is weakened: 0.7→5.6 per base hit (×8; about 17 at speed 3).$(br2)Most damage comes from the Abyssal Mark explosion."
     },
     {
       "type": "text",
-      "text": "Each hit adds only 1 Abyssal Mark stack (vanilla rule).$(br2)Mark duration 12→30 tick (1.5 s); shot interval 20 tick (1 s), shorter than the mark, so repeated hits can stack it one layer at a time up to the cap of 10. Once you stop shooting it explodes on time."
+      "text": "Every hit directly applies 15 Abyssal Mark layers (amplifier 14); it is not built up one layer at a time.$(br2)The mark lasts only 12 tick; the vanilla expiry queues the explosion about 8 tick later, before your next shot.$(br2)Shot interval 30 tick (1.5 s): one shot, one explosion, no chaining layers."
     },
     {
       "type": "text",
-      "text": "Keeps the 12-round magazine and vanilla 8 health reload.$(br2)No scatter and no crowd clearing; a miss stacks nothing."
+      "text": "Keeps the 12-round magazine and vanilla 8 health reload.$(br2)Single projectile, no scatter, no crowd clearing; a miss means no mark and no explosion.$(br2)A-side 10-layer cap belongs to the A ring and does not apply on B."
     }
   ]
 }

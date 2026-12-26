@@ -6,11 +6,15 @@
   "pages": [
     {
       "type": "text",
-      "text": "Full-magazine sneak volleys still fire 7 shots, squeezed into a narrow stream.$(br2)Projectile speed 8 (twice the normal blood shot's 4); inaccuracy 0.5 (half the normal 1.0), almost a single line.$(br2)Damage ×1.3 per shot: blood 25→32.5, golden 20→26."
+      "text": "All bloodshots and golden bloodshots have direct damage ×0.5. Vanilla volley, fragments, piercing and reload are unchanged.$(br2)Every hit stacks Sepsis +1 (max 5) and Ichor Burn +1 (max 5), and briefly applies Poison I and Wither I.$(br2)Vanilla Blood Boil remains on each hit as the base layer."
     },
     {
       "type": "text",
-      "text": "Costs tempo.$(br2)Volley cooldown 25→50 tick; after reload completes there is another 40 tick of cooldown, so no chained volleys.$(br2)Reload cost stays vanilla; A-side effects such as Exposed and the cheaper health reload are off on B."
+      "text": "Sepsis is a script-managed DOT, not a potion effect: it ticks every 2 seconds for 1 + stacks × 1 damage (6 per tick at 5 stacks).$(br2)Hits only refresh its 10 s window and add stacks; refreshing never resets the independent next-tick clock."
+    },
+    {
+      "type": "text",
+      "text": "Ichor Burn ticks every 10 tick using the vanilla formula (1.25 + level), up to 5 stacks.$(br2)Poison I lasts briefly (5 s) to press health down without killing; Wither I lasts 4 s to suppress regeneration.$(br2)All DOTs use independent clocks and never swallow each other's ticks. Direct damage is low and burst is slow; the job is sustained pressure."
     }
   ]
 }

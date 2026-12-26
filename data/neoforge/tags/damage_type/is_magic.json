@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "prismwing:frost_magic"
+    "prismwing:frost_magic",
+    "naic:pus_blood"
   ]
 }
