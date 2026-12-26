@@ -356,8 +356,9 @@
       try { e.setPierceLevel(0) } catch (eMainP) { bWarnOnce('aposExtraMainPierce', eMainP) }
       e.setPos(snap.x, snap.y, snap.z)
       e.shoot(snap.lx, snap.ly, snap.lz, APOS_B_MAIN_SPEED, 0.0)
-      p.level.addFreshEntity(e)
-      bLog('apos B extra main made id=' + e.id + ' (shot snapshot)')
+      var addedOk = p.level.addFreshEntity(e)
+      var eDm = e.getDeltaMovement()
+      bLog('apos B extra main made id=' + e.id + ' ok=' + addedOk + ' removed=' + e.isRemoved() + ' pos=' + e.getX() + ',' + e.getY() + ',' + e.getZ() + ' vel=' + eDm.x + ',' + eDm.y + ',' + eDm.z)
     } catch (eMainS) { bWarnOnce('aposBExtraMain', eMainS) }
   }
 
