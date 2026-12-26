@@ -320,6 +320,7 @@
     if (!ensureMod() || SOUL_FUSED_TYPE == null) return
     var look = p.getLookAngle()
     var dmg = num($Config.APOSTASYSOULFUSEDSHOT.get(), 3.8)
+    var made = 0
     for (var i = 0; i < count; i++) {
       try {
         var e = p.level.createEntity(SOUL_FUSED_TYPE)
@@ -331,8 +332,10 @@
         e.setPos(p.getX(), p.getEyeY() - 0.1, p.getZ())
         e.shoot(look.x, look.y, look.z, 1.0, 6.0)
         p.level.addFreshEntity(e)
-      } catch (eSp) {}
+        made++
+      } catch (eSp) { bWarnOnce('aposAFragSpawn', eSp) }
     }
+    bLog('apos A extra fragments made=' + made + '/' + count)
   }
 
   // 终铸 B：同样的融魂残片，但无穿透、弹速减半（射程约减半）。
@@ -406,6 +409,7 @@
     } else if (st.kind === 'shot') {
       if (st.extra) {
         // 原版打满仓会先塞 4 片并落到 3；我们补到 8 片并把弹数修到 5。
+        bLog('apos A full-shot extra tick rounds=' + rounds)
         if (rounds === 3) {
           tag.putDouble('deep_void:rounds', 5.0)
           writeTag(stack, tag)
@@ -1095,6 +1099,9 @@
       if (e instanceof $SoulFusedShot) {
         owner = e.getOwner()
         if (!(owner instanceof $Player)) return
+        if (worn(owner, RING_APOS)) {
+          bLog('apos A SoulFusedShot joined id=' + e.id + ' pierce=' + e.getPierceLevel() + ' base=' + e.getBaseDamage())
+        }
         if (!bagB(owner, RING_APOS) || heldId(owner.mainHandItem) !== GUN_APOS) return
         var abKey = String(owner.uuid)
         var abSt = APOS_B_SHOT.get(abKey)
@@ -1110,7 +1117,7 @@
           var abNowRounds = num(readTag(owner.mainHandItem).getDoubleOr('deep_void:rounds', 0.0), 0)
           var abModFrags = Math.floor(abNowRounds) === 4 ? 4 : 0
           var abExtra = APOS_B_FRAGMENTS - abModFrags
-          bLog('apos B main adjusted roundsNow=' + abNowRounds + ' extra=' + abExtra)
+          bLog('apos B main adjusted id=' + e.id + ' roundsNow=' + abNowRounds + ' extra=' + abExtra + ' plannedTotal=' + APOS_B_FRAGMENTS)
           if (abExtra > 0) {
             aposBBusy = true
             try { spawnAposBFragments(owner, abExtra) } finally { aposBBusy = false }
@@ -1119,7 +1126,7 @@
           // 原版在满仓（rounds==4）时自己生的 4 枚残片：同样取消穿透、弹速 1→0.5。
           try { e.setPierceLevel(0) } catch (ePfr) { bWarnOnce('aposFragPierce', ePfr) }
           e.shoot(abLook.x, abLook.y, abLook.z, APOS_B_FRAG_SPEED, APOS_B_FRAG_INACC)
-          bLog('apos B mod-fragment adjusted')
+          bLog('apos B mod-fragment adjusted id=' + e.id)
         }
         return
       }
@@ -1325,6 +1332,8 @@
         var aposOwner = de.getOwner()
         if (aposOwner instanceof $Player && victim instanceof $LivingEntity) {
           var aposA = worn(aposOwner, RING_APOS)
+          var aposBLog = bagB(aposOwner, RING_APOS)
+          bLog('apos SoulFusedShot hit id=' + de.id + ' dmg=' + dmg + ' invuln=' + victim.invulnerableTime + ' aposA=' + aposA + ' aposB=' + aposBLog + ' victim=' + victim.uuid)
           if (aposA) {
             try { victim.invulnerableTime = 0 } catch (eAposInv) { bWarnOnce('aposInvulnReset', eAposInv) }
             if (victim.hasEffect(HEXED)) event.setDamage(dmg * 1.25)
