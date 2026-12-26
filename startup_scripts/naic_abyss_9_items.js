@@ -53,6 +53,7 @@
       .displayName('蚀骨骨铃')
       .texture('tt:item/abyss_boneprayer')
       .component($DC.RARITY, $Rarity.RARE)
+      .hostileDetectionRangePercent(20)
       .hideAttribute()
       .tooltip(t('它不超度亡魂。每响一声，它只替你数——自己还剩几分像人。', COL.lore))
       .holdTooltip('shift', t('蚀骨骨铃 · 效果', COL.light),
