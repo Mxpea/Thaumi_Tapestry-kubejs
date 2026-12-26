@@ -1,0 +1,16 @@
+{
+  "name": "naic.book.gun_experiments.entry.heresy",
+  "category": "naic:experimental_mods",
+  "icon": "naic:abyss_ring_heresy",
+  "sortnum": 2,
+  "pages": [
+    {
+      "type": "text",
+      "text": "Full-magazine sneak volleys still fire 7 shots, squeezed into a narrow stream.$(br2)Projectile speed 8 (twice the normal blood shot's 4); inaccuracy 0.5 (half the normal 1.0), almost a single line.$(br2)Damage ×1.3 per shot: blood 25→32.5, golden 20→26."
+    },
+    {
+      "type": "text",
+      "text": "Costs tempo.$(br2)Volley cooldown 25→50 tick; after reload completes there is another 40 tick of cooldown, so no chained volleys.$(br2)Reload cost stays vanilla; A-side effects such as Exposed and the cheaper health reload are off on B."
+    }
+  ]
+}

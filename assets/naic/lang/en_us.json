@@ -32,5 +32,16 @@
   "item.naic.apostate_sinblade": "Apostate's Sinblade",
   "item.naic.gun_parts_bag": "Gun Parts Bag",
   "death.attack.naic.blood_loss": "%1$s bled out",
-  "item.naic.wanhua_xintong": "Myriad-Blossom Flarecase"
+  "item.naic.wanhua_xintong": "Myriad-Blossom Flarecase",
+  "item.naic.gun_experiments_book": "Gun Parts Experimental Notes",
+  "naic.book.gun_experiments.landing": "Field notes on the B-side Experimental Mods of the Gun Parts Bag.$(br2)Press V to flip sides. Only the B side is recorded here; A-side effects remain on their rings.",
+  "naic.book.gun_experiments.category": "Experimental Mods",
+  "naic.book.gun_experiments.category.desc": "The six B-side gun modifications: effects and costs.",
+  "naic.book.gun_experiments.entry.overview": "Flipping & Lab Rules",
+  "naic.book.gun_experiments.entry.apostasy": "Last Cast B · Close-Quarters Execution",
+  "naic.book.gun_experiments.entry.heresy": "Sevenfold Sacrament B · Compressed Volley",
+  "naic.book.gun_experiments.entry.misanthropy": "Unwearied B · Miasma Field",
+  "naic.book.gun_experiments.entry.peril": "Peril's Self-Reliance B · Inverted Roulette",
+  "naic.book.gun_experiments.entry.maw": "The Gaping Maw B · Slug",
+  "naic.book.gun_experiments.entry.spite": "Shared Sin B · Debuff Recycler"
 }

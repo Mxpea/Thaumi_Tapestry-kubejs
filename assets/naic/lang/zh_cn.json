@@ -32,5 +32,16 @@
   "item.naic.apostate_sinblade": "叛教者罪刃",
   "item.naic.gun_parts_bag": "枪械零件袋",
   "death.attack.naic.blood_loss": "%1$s 血流尽而亡",
-  "item.naic.wanhua_xintong": "万花信筒"
+  "item.naic.wanhua_xintong": "万花信筒",
+  "item.naic.gun_experiments_book": "枪械改件实验录",
+  "naic.book.gun_experiments.landing": "枪械零件袋 B 面「实验化改件」的记录。$(br2)按 V 翻面；本册只记 B 面，A 面效果写在各自改件上。",
+  "naic.book.gun_experiments.category": "实验化改件",
+  "naic.book.gun_experiments.category.desc": "六件枪械改件 B 面的效果与代价。",
+  "naic.book.gun_experiments.entry.overview": "翻面与实验规则",
+  "naic.book.gun_experiments.entry.apostasy": "终铸 B · 近判处刑",
+  "naic.book.gun_experiments.entry.heresy": "七重圣礼 B · 压缩齐射",
+  "naic.book.gun_experiments.entry.misanthropy": "不厌 B · 毒雾阵地",
+  "naic.book.gun_experiments.entry.peril": "危难自持 B · 倒置轮盘",
+  "naic.book.gun_experiments.entry.maw": "张开的巨口 B · 独头弹",
+  "naic.book.gun_experiments.entry.spite": "同罪 B · 负面回收弹"
 }

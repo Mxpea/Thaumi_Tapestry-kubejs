@@ -1,0 +1,20 @@
+{
+  "name": "naic.book.gun_experiments.entry.maw",
+  "category": "naic:experimental_mods",
+  "icon": "naic:abyss_ring_maw",
+  "sortnum": 5,
+  "pages": [
+    {
+      "type": "text",
+      "text": "Every shot fires a single Void slug. No scatter.$(br2)Base damage ×16 (0.7→11.2; about 34 at speed 3, more than all six original pellets hitting or all ten A-side pellets hitting)."
+    },
+    {
+      "type": "text",
+      "text": "A hit applies 4 Abyssal Mark stacks directly: first hit 4, second 8, third reaches the cap of 10.$(br2)Mark duration 12→30 tick (1.5 s); shot interval 20 tick (1 s), shorter than the mark, so you can keep stacking. Once you stop shooting it explodes on time."
+    },
+    {
+      "type": "text",
+      "text": "Keeps the 12-round magazine and vanilla 8 health reload.$(br2)No scatter and no crowd clearing; a miss stacks nothing."
+    }
+  ]
+}

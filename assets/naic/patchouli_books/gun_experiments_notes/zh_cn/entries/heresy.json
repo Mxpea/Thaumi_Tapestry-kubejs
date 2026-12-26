@@ -1,0 +1,16 @@
+{
+  "name": "naic.book.gun_experiments.entry.heresy",
+  "category": "naic:experimental_mods",
+  "icon": "naic:abyss_ring_heresy",
+  "sortnum": 2,
+  "pages": [
+    {
+      "type": "text",
+      "text": "满仓潜行齐射仍是 7 发，压成一条窄弹幕。$(br2)弹速 8（普通血弹 4 的两倍）；散布 0.5（普通血弹 1.0 的一半），几乎是一条线。$(br2)单发伤害 ×1.3：血弹 25→32.5，金弹 20→26。"
+    },
+    {
+      "type": "text",
+      "text": "代价是节奏。$(br2)齐射后冷却 25→50 tick；装填完成后再等 40 tick，不能连射。$(br2)换弹代价保持原版；A 面的暴露与减血换弹等效果在 B 面关闭。"
+    }
+  ]
+}

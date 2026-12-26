@@ -1,0 +1,16 @@
+{
+  "name": "naic.book.gun_experiments.entry.apostasy",
+  "category": "naic:experimental_mods",
+  "icon": "naic:abyss_ring_apostasy",
+  "sortnum": 1,
+  "pages": [
+    {
+      "type": "text",
+      "text": "Last Cast becomes a point-blank scattergun. Every shot carries 9 fragments (the 4 fragments the base gun adds at a full magazine are included in the 9).$(br2)All projectiles have no pierce. Main shot speed 8→4 and fragments 1→0.5: range is halved."
+    },
+    {
+      "type": "text",
+      "text": "Magazine stays at 4.$(br2)Reloading keeps the vanilla cost (50% current health), but the remaining cooldown after refill is cut sharply: about 25 tick → about 12 tick.$(br2)Cost: no pierce and half range. It is weak at distance and only wants to be in your face."
+    }
+  ]
+}
