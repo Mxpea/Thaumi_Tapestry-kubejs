@@ -74,9 +74,9 @@
 
     event.create('naic:yunjuxian_wanman', 'kubecurios:curio')
       .slot('charm')
-      .armor(8)
-      .armorToughness(6)
-      .incomingDamagePercent(-20)
+      .armor(10)
+      .armorToughness(10)
+      .incomingDamagePercent(-30)
       .hostileDetectionRangePercent(-80)
       .hideAttribute()
       .texture('naic:item/yunjuxian_wanman_icon')
@@ -84,18 +84,18 @@
       .tooltip('被剪下来的日子，被运线重新缠成了一整条。')
       .tooltip(wLore('【运线圆满】白线与夜线同时缠住了她。'))
       .holdTooltip('shift', wTitle,
-        wDetail(wColors.defense, '护体', '受伤 -20%，护甲 +8，韧性 +6；敌对察觉 -80%。'),
-        wDetail(wColors.flight, '明态', '移速 +15%，20% 免疫伤害；饱食≥16 时每 5 秒回 1 点生命。'),
-        wDetail(wColors.revival, '挡灾', '每 120 秒抵挡一次致命伤或半血以上重击，20 tick 无敌，并强制定相为暗态。'),
-        wDetail(wColors.attack, '暗态', '攻击 +6，攻速 +10%，增伤 +10%，触及 +2；最大生命 -10%。'),
-        wDetail(wColors.attack, '噬取', '吸血 20%+1；处决生命低于 10% 的非 Boss 敌人（Boss 不直接处决）。'),
+        wDetail(wColors.defense, '护体', '受伤 -30%，护甲 +10，韧性 +10；敌对察觉 -80%。'),
+        wDetail(wColors.flight, '明态', '移速 +15%，30% 免疫伤害；饱食≥16 时每 3 秒回 1 点生命。'),
+        wDetail(wColors.revival, '挡灾', '每 90 秒抵挡一次致命伤或半血以上重击，40 tick 无敌，并强制定相为暗态。'),
+        wDetail(wColors.attack, '暗态', '攻击 +10，攻速 +15%，增伤 +10%，触及 +3；最大生命 -10%。'),
+        wDetail(wColors.attack, '噬取', '吸血 45%+2；处决生命低于 12% 的目标（Boss 6%）。'),
         wDetail(wColors.synergy, '运视', '50 格内生物描边，明态白、暗态紫（保持原半径，保性能）。'),
         wDetail(wColors.flight, '定相凝武', '按 V：无凝武只召唤当前形态武器；有凝武则翻转明暗、换成另一把并恒久锁定新形态。冷却 30 秒。'),
         wDetail(wColors.attack, '凝武 · 巨剪', '35 普通 + 20 魔法，攻速 2.0；命中叠「裁痕」：每层 -8% 护甲 / +4% 受伤（最多 5 层，满层再 -1 护甲），满 5 层 -40% 护甲。'),
-        wDetail(wColors.attack, '凝武 · 镰刀', '暗态下 35+6=41 普通 + 12 魔法，攻速 3.5；横扫 3.0 格 / 45% / 0.4 秒；招架 0.3 / 0.8 秒，CD 1.3 秒。'),
+        wDetail(wColors.attack, '凝武 · 镰刀', '暗态下 35+10=45 普通 + 20 虚空，攻速 4.0；横扫 3.5 格 / 70% / 0.3 秒；招架 0.3 / 0.8 秒，CD 1.3 秒。'),
         wDetail(wColors.synergy, '巨剪辅助', '举盾 ±120°（移速 0.4×）；完全格挡给攻击者挂 2 层裁痕；击杀带 ≥3 层裁痕目标为 8 格内友方回 2 血。'))
       .fatalDamagePriority(30)
-      .fatalDamageCooldown(2400)
+      .fatalDamageCooldown(1800)
       .script('naic:yunjuxian_wanman')
       .activeSkillCooldown(600)
       .onUnequip(ctx => {
@@ -125,20 +125,20 @@
     var wLianLore = new $WArrayList()
     wLoreLine(wLianLore, '— 镰刀「收讫」·圆满 —', 0xAA0000)
     wLoreLine(wLianLore, '暗态凝出的运线，只收不裁。', null)
-    wLoreLine(wLianLore, '35 普通（暗态 +6 = 41）+ 12 魔法，攻速 3.5', null)
-    wLoreLine(wLianLore, '命中横扫周围 3.0 格内的其他生物（45%，0.4 秒冷却）', null)
+    wLoreLine(wLianLore, '35 普通（暗态 +10 = 45）+ 20 虚空，攻速 4.0', null)
+    wLoreLine(wLianLore, '命中横扫周围 3.5 格内的其他生物（70%，0.3 秒冷却）', null)
     wLoreLine(wLianLore, '按 V 定相凝武 / 换形态并换武器', 0xAAAAAA)
 
     var wLian = event.create('naic:shouqi_wanman', 'sword')
       .tier(wTier)
       .attackDamageBaseline(34)
-      .speedBaseline(-0.5)
+      .speedBaseline(0.0)
       .parentModel('naic:item/shouqi_wanman_model')
       .maxStackSize(1)
       .rarity($WRarity.EPIC)
       .component($WDataComponents.LORE, new $WItemLore(wLianLore))
 
-    try { wLian.component($WDataComponents.ATTRIBUTE_MODIFIERS, wWeaponAttributes(34.0, -0.5)) } catch (e) { console.warn('[naic][wanman] 镰刀属性失败：' + e) }
+    try { wLian.component($WDataComponents.ATTRIBUTE_MODIFIERS, wWeaponAttributes(34.0, 0.0)) } catch (e) { console.warn('[naic][wanman] 镰刀属性失败：' + e) }
     try { wLian.component($WDataComponents.TOOL, wScytheTool()) } catch (e) { console.warn('[naic][wanman] 镰刀工具失败：' + e) }
 
     console.info('[naic][wanman] 运之具现 · 圆满 注册完成：naic:yunjuxian_wanman / naic:jujian_wanman / naic:shouqi_wanman')
