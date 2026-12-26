@@ -120,7 +120,7 @@
   const MISA_B_SLOW_DUR = 30       // 缓慢 I 每次刷新 1.5 秒，离开雾后自然到期
   const MAW_B_DAMAGE_MULT = 16     // 独头弹基础直伤 = 原版单颗配置 ×16（0.7→11.2，弹速 3 下约 34）
   const MAW_B_MARK_TICKS = 30      // 深渊印记时长 12→30 tick（1.5 秒，略延长）
-  const MAW_B_MARK_STACKS = 4      // 每次命中直接 +4 层
+  // 一颗弹丸命中只按原版涨 1 层（原版 procedure 已算好 amplifier+1）；B 面只延长这一层的印记时长。
   const MAW_B_SHOT_CD = 20         // 射击间隔 20 tick（1 秒）< 印记 30 tick，停火到点才炸
   const SPITE_B_INACC = 24.0       // 原版 60/35 的散弹扩散收窄到 24
   const SPITE_B_PER_DEBUFF = 2     // 自身每有 1 种负面效果，这次射击多 2 颗弹丸
@@ -1165,8 +1165,9 @@
           if (worn(mwOwner, RING_MAW)) {
             MAW_WATCH.set(String(victim.uuid), clock + 80)
           } else if (bagB(mwOwner, RING_MAW) && heldId(mwOwner.mainHandItem) === GUN_MAW) {
-            // 巨口 B：这一枚独头弹命中后，原版会紧接着 addEffect(深渊印记)；在 Applicable 里改写成 +4 层。
+            // 巨口 B：这一枚独头弹命中后，原版会紧接着 addEffect(深渊印记)；在 Applicable 里把那一次印记的时长延长。
             MAW_B_HIT.set(String(victim.uuid), clock + 5)
+            bLog('maw B hit armed victim=' + String(victim.uuid) + ' clock=' + clock)
           }
         }
       }
@@ -1363,19 +1364,19 @@
       var ent = event.getEntity()
       var key = String(ent.uuid)
 
-      // 巨口 B · 独头弹：原版这次 addEffect 只打算 +1 层，命中窗口内改成当前层数 +4，并把时长延长到 30 tick。
+      // 巨口 B · 独头弹：一颗弹丸命中只涨 1 层（沿用原版这次算好的 amplifier，不改层数），
+      // 只把这一层印记的时长从 12 tick 延长到 30 tick。
       var bUntil = MAW_B_HIT.get(key)
       if (bUntil !== undefined && clock < bUntil) {
         MAW_B_HIT.delete(key)
-        var cur = ent.getEffect(ABYSS_MARK)
-        var curAmp = cur != null ? cur.getAmplifier() : -1
-        var nextAmp = Math.min(MAW_MARK_MAX, curAmp + MAW_B_MARK_STACKS)
+        var nextAmp = Math.min(MAW_MARK_MAX, inst.getAmplifier())
         var nextDur = Math.max(inst.getDuration(), MAW_B_MARK_TICKS)
         event.setResult($ApplicableResult.DO_NOT_APPLY)
         mawBusy = true
         try {
           ent.addEffect(new $MobEffectInstance(ABYSS_MARK, nextDur, nextAmp, inst.isAmbient(), inst.isVisible()))
         } finally { mawBusy = false }
+        bLog('maw B mark one-layer amp=' + inst.getAmplifier() + ' -> ' + nextAmp + ' dur=' + nextDur)
         return
       }
 

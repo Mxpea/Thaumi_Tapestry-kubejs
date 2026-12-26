@@ -10,7 +10,7 @@
     },
     {
       "type": "text",
-      "text": "A hit applies 4 Abyssal Mark stacks directly: first hit 4, second 8, third reaches the cap of 10.$(br2)Mark duration 12→30 tick (1.5 s); shot interval 20 tick (1 s), shorter than the mark, so you can keep stacking. Once you stop shooting it explodes on time."
+      "text": "Each hit adds only 1 Abyssal Mark stack (vanilla rule).$(br2)Mark duration 12→30 tick (1.5 s); shot interval 20 tick (1 s), shorter than the mark, so repeated hits can stack it one layer at a time up to the cap of 10. Once you stop shooting it explodes on time."
     },
     {
       "type": "text",
