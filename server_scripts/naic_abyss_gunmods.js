@@ -157,7 +157,8 @@
   let mawAdding = false
   let aposBBusy = false
   let bLogged = {}
-  function bLog(msg) { try { console.info('[naic][abyss][B] ' + msg) } catch (eLg) {} }
+  const B_DEBUG_LOG = false
+  function bLog(msg) { if (!B_DEBUG_LOG) return; try { console.info('[tt][abyss][B] ' + msg) } catch (eLg) {} }
   function bWarnOnce(tag, err) {
     if (bLogged[tag]) return
     bLogged[tag] = true
@@ -482,14 +483,14 @@
     return level.damageSources().source(PUS_DAMAGE_KEY)
   }
 
-  function addPusBlood(victim) {
+  function addPusBlood(victim, owner) {
     try {
       if (!(victim instanceof $LivingEntity) || !victim.isAlive() || victim.isRemoved()) return
       var key = String(victim.uuid)
       var st = PUS_B_VICTIMS.get(key)
       if (st == null || st.target !== victim || clock >= st.expireAt) {
         st = {
-          target: victim, stacks: 0, burnStacks: 0,
+          target: victim, owner: (owner instanceof $Player ? owner : null), stacks: 0, burnStacks: 0,
           nextTick: clock + HERESY_B_PUS_EVERY,
           nextIchor: clock + HERESY_B_ICHOR_EVERY,
           nextPoison: clock + HERESY_B_POISON_EVERY,
@@ -500,6 +501,7 @@
         PUS_B_VICTIMS.set(key, st)
       }
       st.target = victim
+      if (owner instanceof $Player) st.owner = owner
       if (st.stacks < HERESY_B_PUS_MAX) st.stacks++
       if (st.burnStacks < HERESY_B_BURN_MAX) st.burnStacks++
       st.ichorUntil = clock + HERESY_B_BURN_TICKS
@@ -522,7 +524,10 @@
         if (clock >= st.nextTick) {
           var dmg = HERESY_B_PUS_BASE + st.stacks * HERESY_B_PUS_PER_STACK
           if (level != null && !level.isClientSide()) {
-            try { target.hurtServer(level, pusDamageSource(level), dmg) } catch (ePd) { bWarnOnce('heresyBPusDamage', ePd) }
+            try {
+              if (st.owner != null) target.setLastHurtByPlayer(st.owner, 100)
+              target.hurtServer(level, pusDamageSource(level), dmg)
+            } catch (ePd) { bWarnOnce('heresyBPusDamage', ePd) }
           }
           st.nextTick += HERESY_B_PUS_EVERY
           if (st.nextTick <= clock) st.nextTick = clock + HERESY_B_PUS_EVERY
@@ -1202,7 +1207,6 @@
             try {
               for (var mi = 0; mi < MAW_EXTRA_PELLETS; mi++) spawnMawPellet(owner)
             } finally { mawAdding = false }
-            try { console.info('[naic][abyss] maw extra pellets +' + MAW_EXTRA_PELLETS) } catch (eLm) {}
           }
         }
         return
@@ -1347,7 +1351,7 @@
         var hpOwner = de.getOwner()
         if (hpOwner instanceof $Player && victim !== hpOwner && bagB(hpOwner, RING_HERESY)
             && heldId(hpOwner.mainHandItem) === GUN_HERESY) {
-          addPusBlood(victim)
+          addPusBlood(victim, hpOwner)
         }
       }
 

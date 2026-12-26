@@ -129,14 +129,28 @@
     } catch (e) {}
   }
 
+  function equippedCharmTier(p) {
+    try {
+      if (!CuriosUtils.findEquipped(p, 'tt:apostate_sinblade').isEmpty()) return 5
+      if (!CuriosUtils.findEquipped(p, 'tt:abyss_stigmata').isEmpty()) return 4
+      if (!CuriosUtils.findEquipped(p, 'tt:abyss_martyrrobe').isEmpty()) return 3
+      if (!CuriosUtils.findEquipped(p, 'tt:abyss_boneprayer').isEmpty()) return 2
+      if (!CuriosUtils.findEquipped(p, 'tt:abyss_gaze').isEmpty()) return 1
+    } catch (eCharmScan) {}
+    return 0
+  }
   function onEquip(p, tier) {
     if (p == null) return
+    var active = equippedCharmTier(p); if (active <= 0) active = tier
     clearStates(p)
-    try { p.persistentData.putInt(KEY_TIER, tier) } catch (e) {}
+    try { p.persistentData.putInt(KEY_TIER, active) } catch (e) {}
   }
 
   function onUnequip(p) {
+    if (p == null) return
+    var active = equippedCharmTier(p)
     clearStates(p)
+    if (active > 0) { try { p.persistentData.putInt(KEY_TIER, active) } catch (e2) {} }
   }
 
   NativeEvents.onEvent($Priority.LOW, $LivingHealEvent, function (event) {
@@ -166,6 +180,7 @@
       onTick(ctx) {
         var p = ctx.entity()
         if (p == null || !(p instanceof $Player)) return
+        if (getInt(p, KEY_TIER) !== tier) return
         var now = nowTicks(p)
         var f = zoneFactor(p)
         var light = lightAt(p)
@@ -203,6 +218,7 @@
       equipmentModifiers(ctx) {
         var p = ctx.entity()
         if (p == null) return
+        if (getInt(p, KEY_TIER) !== tier) return
         var f = zoneFactor(p)
         var light = lightAt(p)
         var g = gazeOf(p)
@@ -227,6 +243,7 @@
       modifyOutgoingDamage(ctx) {
         var p = ctx.entity()
         if (p == null) return
+        if (getInt(p, KEY_TIER) !== tier) return
         var f = zoneFactor(p)
         var light = lightAt(p)
         var now = nowTicks(p)
@@ -243,6 +260,7 @@
       modifyIncomingDamage(ctx) {
         var p = ctx.entity()
         if (p == null) return
+        if (getInt(p, KEY_TIER) !== tier) return
         var f = zoneFactor(p)
         var light = lightAt(p)
         var mult = 1
@@ -266,6 +284,7 @@
         var p = ctx.entity()
         if (p == null) return
         var dmg = ctx.damage()
+        if (getInt(p, KEY_TIER) !== tier) return
         if (!(dmg > 0)) return
         // 用户改：蚀骨骨铃从“击杀叠层”改为“攻击命中叠层”。
         if (tier >= 2) {
@@ -286,6 +305,7 @@
         var p = ctx.entity()
         if (p == null) return
         var now = nowTicks(p)
+        if (getInt(p, KEY_TIER) !== tier) return
 
         if (tier >= 4) {
           try { p.heal(p.getMaxHealth() * STIG_KILL_HEAL * zoneFactor(p)) } catch (eKillHeal) {}
@@ -296,6 +316,7 @@
         var p = ctx.entity()
         if (p == null) return
         var now = nowTicks(p)
+        if (getInt(p, KEY_TIER) !== tier) return
 
         if (tier >= 2) {
           var b = boneOf(p, now)

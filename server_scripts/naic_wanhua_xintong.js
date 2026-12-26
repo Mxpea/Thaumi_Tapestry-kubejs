@@ -59,10 +59,6 @@
   }
   function worn(p) {
     try { if (!CuriosUtils.findEquipped(p, RING).isEmpty()) return true } catch (e) {}
-    // Ⅴ 叛教者罪刃：主手为腐烂信号枪时自动适配万花信筒。
-    try {
-      if (!CuriosUtils.findEquipped(p, 'tt:apostate_sinblade').isEmpty() && idOf(p.mainHandItem) === GUN) return true
-    } catch (eV) {}
     return false
   }
   function slowMod(p, amount) {
@@ -245,7 +241,8 @@
       try { direct = src.getDirectEntity() } catch (e1) {}
       var ownProjectile = direct != null && direct !== victim && direct.getOwner && direct.getOwner() === victim
       var sk = sourceKeyOf(src)
-      var ownBlast = causedBy === victim || sk.indexOf('explosion') >= 0 || sk === 'minecraft:on_fire' || sk === 'minecraft:in_fire'
+      // 只免疫自己的弹体，或伤害源直接归属射手的爆炸/火焰；不白嫖其他来源。
+      var ownBlast = causedBy === victim && (sk.indexOf('explosion') >= 0 || sk === 'minecraft:on_fire' || sk === 'minecraft:in_fire')
       if (ownProjectile || ownBlast) event.setDamage(0)
     } catch (e) {}
   })
@@ -393,7 +390,13 @@
 
   PlayerEvents.loggedOut(event => { try { var k = String(event.player.uuid); PENDING.delete(k); SLOW_UNTIL.delete(k); LOCK_UNTIL.delete(k); } catch (e) {} })
   ServerEvents.unloaded(event => {
-    for (var li = 0; li < LIGHTS.length; li++) { try { var lit = LIGHTS[li]; if (lit.level.getBlockState(lit.pos).is($Blocks.LIGHT)) lit.level.setBlock(lit.pos, $Blocks.AIR.defaultBlockState(), 3) } catch (e) {} }
+    for (var li = 0; li < LIGHTS.length; li++) {
+      try {
+        var lit = LIGHTS[li]
+        if (!lit.level.hasChunkAt(lit.pos)) continue
+        if (lit.level.getBlockState(lit.pos).is($Blocks.LIGHT)) lit.level.setBlock(lit.pos, $Blocks.AIR.defaultBlockState(), 2)
+      } catch (e) {}
+    }
     LIGHTS.length = 0; PENDING.clear(); SLOW_UNTIL.clear(); LOCK_UNTIL.clear(); LAST_MARK.clear(); VOLLEY_UNTIL.clear(); TRACKED.clear()
   })
 })()

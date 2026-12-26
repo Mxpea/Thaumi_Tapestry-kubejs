@@ -134,14 +134,14 @@
         t('三钉全部钉入 45 秒后，血流尽而亡。', COL.bad))
       .activeSkillCooldown(1)
       .script('tt:apostate_sinblade')
-    b5.onEquip(ctx => { try { global.naicAbyssCore.equip(ctx.entity(), 4) } catch (eEq) {} })
+    b5.onEquip(ctx => { try { global.naicAbyssCore.equip(ctx.entity(), 5) } catch (eEq) {} })
     b5.onUnequip(ctx => { try { global.naicAbyssCore.unequip(ctx.entity()) } catch (eUq) {} })
   })
 
   // Ⅴ 的 CurioScripts：继承Ⅳ级通用 charm 的全部回调，再加主动「三钉自钉」。
   // 状态写进 persistentData，由 server_scripts/naic_abyss_sinblade.js 每 tick 处理失血、失明、灵视、锁血与死亡。
   var coreDef4 = null
-  try { coreDef4 = global.naicAbyssCore.definition(4) } catch (eCoreDef) {}
+  try { coreDef4 = global.naicAbyssCore.definition(5) } catch (eCoreDef) {}
   if (coreDef4 != null) {
     var sinDef = {}
     for (var key in coreDef4) { if (Object.prototype.hasOwnProperty.call(coreDef4, key)) sinDef[key] = coreDef4[key] }
