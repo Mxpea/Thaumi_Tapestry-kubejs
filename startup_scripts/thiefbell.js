@@ -13,17 +13,11 @@
   const C_CYAN = 0x45E3FF
   const C_WARN = 0xFBBF24
   const C_BAD = 0xF87171
-  const C_LORE = 0x9AA5B1
 
   // 单行文字 + 颜色（italic 为 true 时斜体，用作风味文案）
   function styled(text, color, italic) {
     var comp = $Component.literal(text).withColor(color)
     return comp.setStyle(comp.getStyle().withItalic(italic === true))
-  }
-
-  // 风味文案：斜体灰
-  function lore(text) {
-    return styled(text, C_LORE, true)
   }
 
   // 一行「[标签] 内容」：标签用主色，内容用浅色
@@ -113,8 +107,8 @@
       }, 0xFBBF24)
       // 默认折叠：精简摘要 + 实时冷却状态 + KubeCurios 自动生成的「按住 Shift 查看 详细说明」
       .dynamicTooltip(ctx => {
-        ctx.line(styled('佩戴：移速 +15% · 敌对察觉 -50%', C_GOOD, false))
-        ctx.line(styled('偷取：潜行命中 30% 抽取战利品', C_GOLD, false))
+        ctx.line(styled('佩戴：移速 +15% · 抢夺 +1 · 敌对察觉 -50%', C_GOOD, false))
+        ctx.line(styled('交易：潜行 5 格内每 10 秒尝试 · 受警惕值影响', C_GOLD, false))
         var player = ctx.player()
         var st = clientState()
         var veilRem = (ctx.equipped() && st) ? clientRemTicks(st, 'veilRem', player) : 0
@@ -130,20 +124,20 @@
           ctx.line(styled('主动 [V]：已就绪', C_GOOD, false))
         }
       })
-      // 按住 Shift 展开：每类信息只占一行，标签不重复，长句自动换行
+      // 按住 Shift 展开：压缩分组说明，保留关键数值和限制。
       .holdDynamicTooltip('shift', SHIFT_TITLE, ctx => {
-        ctx.line(lore('铃声把你的脚步藏进别人耳朵里。'))
-        ctx.blank()
-        ctx.line(detail(C_GOOD, '常驻', '移速 +15%，敌对生物察觉距离 -50%'))
-        ctx.line(detail(C_GOOD, '潜行', '自身隐身 + 失明 III，受到伤害 -10%'))
-        ctx.line(detail(C_GOOD, '描边', '周围 20 格生物白色高亮（仅自己可见）'))
-        ctx.line(detail(C_GOLD, '偷取', '30% 战利品 · 10% 特殊物品（村民/猪灵/女巫/容器）'))
-        ctx.line(detail(C_WARN, '上限', '战利品每只生物最多 2 次，对最大生命 ≥200 无效'))
-        ctx.line(detail(C_BAD, '背刺', '背后潜行伤害 ×2，击杀非 Boss 掉落翻倍'))
-        ctx.line(detail(C_CYAN, '主动', '默认 V：隐身 + 迅捷 II 15 秒，清 32 格仇恨并压低追击范围'))
-        ctx.line(detail(C_BAD, '代价', '结束后 10 秒：造成伤害 -50%，受到伤害 +20%'))
-        ctx.line(detail(C_INFO, '冷却', '效果结束后 60 秒；期间潜行与偷取照常'))
-        ctx.line(detail(C_WARN, '限制', '隐身时手持物与盔甲仍可见'))
+        ctx.line(detail(C_GOOD, '常驻', '移速 +15%，抢夺 +1，敌对生物察觉距离 -50%'))
+        ctx.line(detail(C_GOOD, '潜行', '隐身 + 失明 III、减伤 10%；20 格生物描边仅自己可见'))
+        ctx.line(detail(C_BAD, '战斗', '潜行 +25%、额外隐身 +25%、背刺 +30% 加算；V 全中最高 +80%'))
+        ctx.line(detail(C_INFO, '增伤口径', '戒指潜行自带隐身不重复计入'))
+        ctx.line(detail(C_GOLD, '额外战利品', '潜行命中 40%，每只最多 3 次；玩家和 Boss 不生效'))
+        ctx.line(detail(C_CYAN, '交易', '5 格内潜行每 10 秒尝试；概率 100% - 警惕，成功复制一份'))
+        ctx.line(detail(C_GOLD, '交易上限', '每只生物最多成功 5 次'))
+        ctx.line(detail(C_WARN, '警惕', '成功 +10、失败 +50（上限 150）；每 5 秒 -1，标准交易 -10；100 起拒绝'))
+        ctx.line(detail(C_BAD, '敌对', '警惕 100 起猪灵敌对；猪灵 barter 不降低警惕'))
+        ctx.line(detail(C_WARN, '阶段', '注魔配方需第三幕苍穹核心催化剂'))
+        ctx.line(detail(C_CYAN, '主动', 'V：隐身 + 迅捷 II 15 秒；结束后 10 秒伤害 -50%、受伤 +20%'))
+        ctx.line(detail(C_INFO, '冷却/限制', '效果后冷却 60 秒；隐身时手持物与盔甲仍可见'))
       })
       // 敌对怪物察觉距离 -50%（常驻，KubeCurios 没有“随潜行开关”的接口）
       .hostileDetectionRangePercent(-50)

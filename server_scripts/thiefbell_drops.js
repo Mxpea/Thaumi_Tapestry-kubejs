@@ -1,4 +1,4 @@
-// 盗铃者之戒 — 背刺击杀掉落翻倍。
+// 盗铃者之戒 — 击杀时 20% 翻倍掉落；背刺击杀必定翻倍（二者互斥）。
 // 死亡掉落事件早于伤害后回调，所以这里不依赖 onHit 打标记，
 // 而是直接读取本次击杀的伤害来源，检查攻击者的实际 Curios 装备。
 (function () {
@@ -70,7 +70,7 @@
       (lookX * dx + lookZ * dz) / (length * lookLength) < -0.5
   }
 
-  // 死亡掉落生成时触发：潜行 + 戴着戒指 + 从背后击杀 → 复制全部原始掉落
+  // 死亡掉落生成时触发：普通击杀 20% 翻倍；背刺击杀 100% 翻倍。
   EntityEvents.drops(event => {
     const victim = event.getEntity()
     // 攻击玩家、Boss 或拟态（会复制玩家装备）不产生额外掉落
@@ -78,9 +78,12 @@
     const source = event.getSource()
     if (!source) return
     const attacker = source.getActual()
-    // 排除自杀、非生物来源、未潜行、没戴戒指、不是背刺的情况
+    // 排除自杀、非生物来源和未佩戴戒指。
     if (!(attacker instanceof $LivingEntity) || attacker.getUuid().equals(victim.getUuid()) ||
-        !attacker.isShiftKeyDown() || !hasThiefBell(attacker) || !isBehind(attacker, victim)) return
+        !hasThiefBell(attacker)) return
+
+    // 背刺必定翻倍，取代普通击杀的 20% 概率，不会叠成四倍。
+    if (!isBehind(attacker, victim) && Math.random() >= 0.2) return
 
     // 先读取原始掉落数量，逐份复制并追加，避免边遍历边修改列表
     const drops = event.getDrops()

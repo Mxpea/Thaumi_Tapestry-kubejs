@@ -4,8 +4,6 @@
   // 需要用到的 Java 类：药水、装备槽、物品堆、坐标向量
   const $MobEffects = Java.loadClass('net.minecraft.world.effect.MobEffects')
   const $MobEffectInstance = Java.loadClass('net.minecraft.world.effect.MobEffectInstance')
-  const $ItemStack = Java.loadClass('net.minecraft.world.item.ItemStack')
-  const $Vec3 = Java.loadClass('net.minecraft.world.phys.Vec3')
   const $Player = Java.loadClass('net.minecraft.world.entity.player.Player')
   const $ServerPlayer = Java.loadClass('net.minecraft.server.level.ServerPlayer')
   const $LivingEntity = Java.loadClass('net.minecraft.world.entity.LivingEntity')
@@ -18,8 +16,6 @@
   const $Registries = Java.loadClass('net.minecraft.core.registries.Registries')
   const $TagKey = Java.loadClass('net.minecraft.tags.TagKey')
   const BOSS_TAG = $TagKey.create($Registries.ENTITY_TYPE, $Identifier.parse('c:bosses'))
-  const $Container = Java.loadClass('net.minecraft.world.Container')
-  const $BuiltInRegistries = Java.loadClass('net.minecraft.core.registries.BuiltInRegistries')
   const $ItemEntity = Java.loadClass('net.minecraft.world.entity.item.ItemEntity')
   const $CompoundTag = Java.loadClass('net.minecraft.nbt.CompoundTag')
   const $LootParamsBuilder = Java.loadClass('net.minecraft.world.level.storage.loot.LootParams$Builder')
@@ -132,86 +128,12 @@
     } catch (error) { }
   }
 
-  // 取实体注册 ID，例如 minecraft:villager；取不到时返回空串。
-  function entityTypeId(entity) {
-    // 首选 KubeJS 重映射后的 getEntityType()
-    try {
-      var key = $BuiltInRegistries.ENTITY_TYPE.getKey(entity.getEntityType())
-      if (key != null) return key.toString()
-    } catch (error) { }
-    // 退回原版方法名
-    try {
-      var key = $BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType())
-      if (key != null) return key.toString()
-    } catch (error) { }
-    // 最后尝试 KubeJS 的 type 属性
-    try {
-      var type = entity.type
-      if (type != null) return type.toString()
-    } catch (error) { }
-    return ''
-  }
-
-  // 生成物品；ID 无效时返回空栈。
-  function itemOf(id) {
-    try {
-      var stack = Item.of(id)
-      return stack == null ? $ItemStack.EMPTY : stack
-    } catch (error) {
-      return $ItemStack.EMPTY
-    }
-  }
-
-  // 生成带药水效果的药水；组件写法不被接受时退回普通药水。
-  function potionOf(effectId) {
-    var stack = $ItemStack.EMPTY
-    try {
-      stack = Item.of('minecraft:potion[potion_contents={potion:"minecraft:' + effectId + '"}]')
-    } catch (error) {
-      stack = $ItemStack.EMPTY
-    }
-    if (stack == null || stack.isEmpty()) {
-      stack = itemOf('minecraft:potion')
-    }
-    return stack
-  }
-
-  // 从村民/流浪商人的交易栏里取出所有“商品”（交易结果）。
-  function tradeResults(target) {
-    var list = []
-    try {
-      var offers = target.getOffers()
-      if (offers != null) {
-        // Rhino 2101.2.8：循环体内 const 在第二次迭代会出问题，声明放到循环外
-        var result
-        for (var i = 0; i < offers.size(); i++) {
-          result = offers.get(i).getResult()
-          if (result != null && !result.isEmpty()) {
-            list.push(result.copy())
-          }
-        }
-      }
-    } catch (error) {
-      // 不是村民时忽略
-    }
-    return list
-  }
-
-  // 从候选池里随机掉一件；池子为空时返回 false。
-  function dropRandom(pool, target) {
-    var valid = pool.filter(stack => stack != null && !stack.isEmpty())
-    if (valid.length === 0) return false
-    var stack = valid[Math.floor(Math.random() * valid.length)]
-    target.spawnAtLocation(stack.copy(), $Vec3.ZERO)
-    return true
-  }
-
   function tryDropMobLoot(wearer, target) {
-    if (!target || (target instanceof $Player) || target.getMaxHealth() >= 200) return
+    if (!target || (target instanceof $Player) || isBoss(target)) return
     var data = target.getPersistentData()
     var used = data.getIntOr(lootCountKey, 0)
-    // 30% 掷取目标战利品表；每只生物最多成功 2 次，最大生命 ≥200 无效
-    if (used >= 2 || Math.random() >= 0.3) return
+    // 潜行命中时 40% 掷目标战利品表；每只非玩家、非 Boss 生物最多成功 3 次。
+    if (used >= 3 || Math.random() >= 0.4) return
     var lootKey = target.getLootTable()
     if (lootKey.isEmpty()) return
 
@@ -237,130 +159,6 @@
         counted = true
       }
     }
-  }
-
-  // 找出目标的“存储空间”：箱子矿车/船、带箱子的骡/驴/羊驼等。
-  // 玩家被排除：攻击玩家不会掉物品。
-  function containerOf(target) {
-    try {
-      if (target instanceof $Container) return target
-      // 带箱子的马类：只有 hasChest() 为 true 时才返回背包
-      if (target.hasChest()) return target.getInventory()
-    } catch (error) {
-      // 没有该方法或没有箱子
-    }
-    return null
-  }
-
-  // 从容器里随机抽走一件非空物品并掉在原地；成功时返回 true。
-  function snatchFromContainer(container, target) {
-    var size = container.getContainerSize()
-    var slots = []
-    for (var i = 0; i < size; i++) {
-      if (!container.getItem(i).isEmpty()) slots.push(i)
-    }
-    if (slots.length === 0) return false
-
-    var index = slots[Math.floor(Math.random() * slots.length)]
-    var stack = container.getItem(index).copy()
-    container.setItem(index, $ItemStack.EMPTY)
-    target.spawnAtLocation(stack, $Vec3.ZERO)
-    return true
-  }
-
-  // 判断目标是否是“别人的”载具或宠物：被驯服且主人不是佩戴者，或正被骑乘。
-  // 用于容器偷取的归属保护，避免顺走他人宠物背包或公共载具里的东西。
-  // 26.1.2 的主人接口是 getOwnerReference()（EntityReference，用 matches 比较），
-  // 旧的 getOwnerUUID() 已移除；getOwner() 作为兜底。
-  function ownedByOther(entity, wearer) {
-    try {
-      if (entity.isTame()) {
-        var ownedByWearer = false
-        var resolved = false
-        try {
-          var ref = entity.getOwnerReference()
-          if (ref != null) {
-            resolved = true
-            ownedByWearer = ref.matches(wearer)
-          }
-        } catch (error) { }
-        if (!resolved) {
-          try {
-            var owner = entity.getOwner()
-            if (owner != null) ownedByWearer = owner.equals(wearer)
-          } catch (error2) { }
-        }
-        if (!ownedByWearer) return true
-      }
-    } catch (error) {
-      // 不是可驯服生物
-    }
-    try {
-      if (entity.isVehicle()) return true
-    } catch (error) { }
-    return false
-  }
-
-  // 潜行攻击的特殊偷取：按目标类型决定掉落池。成功掉落时返回 true。
-  // 对玩家不生效；每只生物最多成功一次（同一只村民无法反复刷交易商品）。
-  function dropSpecialLoot(target, wearer) {
-    if (target instanceof $Player) return false
-
-    var data = target.getPersistentData()
-    if (data.getIntOr('thiefbell:special_steal_used', 0) >= 1) return false
-
-    var id = entityTypeId(target)
-    var dropped = false
-
-    // 村民：交易商品 + 绿宝石 + 面包
-    if (id === 'minecraft:villager') {
-      var pool = tradeResults(target)
-      pool.push(itemOf('minecraft:emerald'))
-      pool.push(itemOf('minecraft:bread'))
-      dropped = dropRandom(pool, target)
-    } else if (id === 'minecraft:wandering_trader') {
-      // 流浪商人：交易商品 + 绿宝石 + 奶桶 + 隐身药水
-      var pool = tradeResults(target)
-      pool.push(itemOf('minecraft:emerald'))
-      pool.push(itemOf('minecraft:milk_bucket'))
-      pool.push(potionOf('invisibility'))
-      dropped = dropRandom(pool, target)
-    } else if (id === 'minecraft:piglin') {
-      // 猪灵：可交易商品 + 金锭（金锭权重更高）
-      var pool = [
-        itemOf('minecraft:gold_ingot'),
-        itemOf('minecraft:gold_ingot'),
-        itemOf('minecraft:ender_pearl'),
-        itemOf('minecraft:string'),
-        itemOf('minecraft:quartz'),
-        itemOf('minecraft:obsidian'),
-        itemOf('minecraft:crying_obsidian'),
-        itemOf('minecraft:fire_charge'),
-        itemOf('minecraft:leather'),
-        itemOf('minecraft:soul_sand'),
-        itemOf('minecraft:nether_brick'),
-        itemOf('minecraft:spectral_arrow'),
-        itemOf('minecraft:gravel'),
-        itemOf('minecraft:blackstone')
-      ]
-      dropped = dropRandom(pool, target)
-    } else if (id === 'minecraft:witch') {
-      // 女巫：随机药水
-      var effects = [
-        'healing', 'regeneration', 'swiftness', 'strength', 'poison',
-        'slowness', 'weakness', 'harming', 'invisibility', 'fire_resistance',
-        'water_breathing', 'night_vision', 'leaping', 'slow_falling'
-      ]
-      dropped = dropRandom([potionOf(effects[Math.floor(Math.random() * effects.length)])], target)
-    } else {
-      // 有存储的生物：带箱子的骡/驴/羊驼、箱子矿车/船等
-      if (ownedByOther(target, wearer)) return false
-      var container = containerOf(target)
-      if (container != null) dropped = snatchFromContainer(container, target)
-    }
-
-    if (dropped) data.putInt('thiefbell:special_steal_used', 1)
-    return dropped
   }
 
   // 施加无限时长效果（时长 -1 = 无限）。
@@ -568,12 +366,17 @@
 
   // 定义命名效果：物品通过 .script('thiefbell:thief_bell_ring') 绑定到这里
   CurioScripts.define('thiefbell:thief_bell_ring', {
-    // 伤害结算前调用：潜行背刺 ×2；主动技结束后的代价窗口内攻击伤害 ×0.5。
+    // 潜行 +25%、额外隐身 +25%、背刺 +30% 加算；戒指潜行自带的隐身不重复计入。
+    // 主动技期间仍可计入额外隐身；主动技结束惩罚再将最终伤害乘 0.5。
     modifyOutgoingDamage(ctx) {
       var wearer = ctx.entity()
       var victim = ctx.target()
-      var factor = 1
-      if (victim != null && wearer.isShiftKeyDown() && isBehind(wearer, victim)) factor *= 2
+      var bonus = 0
+      if (wearer.isShiftKeyDown()) bonus += 0.25
+      var hasRingSneakInvisibility = wearer.entityTags().contains('thiefbell_sneak_fx')
+      if (wearer.getEffect($MobEffects.INVISIBILITY) != null && !hasRingSneakInvisibility) bonus += 0.25
+      if (victim != null && isBehind(wearer, victim)) bonus += 0.3
+      var factor = 1 + bonus
       if (veilPenaltyActive(wearer, getNowTick(wearer))) factor *= 0.5
       if (factor !== 1) return CurioEffects.multiplyDamage(factor)
     },
@@ -706,17 +509,10 @@
     onHit(ctx) {
       var wearer = ctx.entity()
       var target = ctx.target()
-      // 只有潜行、且目标还活着时才掷概率效果；已死亡的目标不再额外掉落，避免双倍收益
+      // 40% 额外掷战利品仅在潜行命中存活目标时判定；致命击杀翻倍由 drops 事件处理。
       if (!target || !wearer.isShiftKeyDown() || !target.isAlive()) return
 
       tryDropMobLoot(wearer, target)
-
-      // 10%：按目标类型偷取特殊物品（每只生物最多成功一次）
-      // 村民/流浪商人 → 交易商品 + 绿宝石等；猪灵 → 可交易商品/金锭；
-      // 女巫 → 随机药水；有存储的生物 → 容器里一件随机物品（别人的载具/宠物不偷）
-      if (Math.random() < 0.1) {
-        dropSpecialLoot(target, wearer)
-      }
     }
   })
 
