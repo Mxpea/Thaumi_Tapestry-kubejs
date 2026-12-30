@@ -380,13 +380,15 @@ CurioScripts.define('naic:yunjuxian_wanman', {
       }
     }
 
-    // 形态推进（迟滞）
-    if (W.s.lock > 0) {
-      W.s.form = 'naic'
-    } else if (W.s.form === 'milk') {
-      if (W.s.dark >= DARK_TICKS_TO_SWITCH) W.s.form = 'naic'
-    } else {
-      if (W.s.light >= LIGHT_HOLD_TICKS) W.s.form = 'milk'
+    // 形态推进（迟滞）。凝武在身时冻结光照切态，只允许按 V 或强制定相改变形态。
+    if (!W.s.wp) {
+      if (W.s.lock > 0) {
+        W.s.form = 'naic'
+      } else if (W.s.form === 'milk') {
+        if (W.s.dark >= DARK_TICKS_TO_SWITCH) W.s.form = 'naic'
+      } else {
+        if (W.s.light >= LIGHT_HOLD_TICKS) W.s.form = 'milk'
+      }
     }
 
     // 暴露挡灾状态给别的手册脚本：cd<=0 表示挡灾可用
@@ -399,8 +401,15 @@ CurioScripts.define('naic:yunjuxian_wanman', {
     if (W.s.last !== W.f_form) {
       if (W.s.last !== null) {
         if (W.s.wp) {
-          dismissWeapon(W.p, W.s)
-          say(W.p, '运线散了', 0xAAAAAA)
+          if (countOurWeapons(W.p) > 0) {
+            if (!summonWeapon(W.p, W.s)) {
+              W.s.wp = null
+              try { W.p.persistentData.naicWeapon = false } catch (eSwapFail) {}
+            }
+          } else {
+            W.s.wp = null
+            try { W.p.persistentData.naicWeapon = false } catch (eSwapGone) {}
+          }
         }
         if (W.f_form === 'milk') {
           W.s.warned = false
