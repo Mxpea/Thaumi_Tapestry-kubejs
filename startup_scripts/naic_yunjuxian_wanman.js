@@ -42,6 +42,7 @@ global.naicWanmanCutApi = { add: null, reset: null }
 
 const STATE = new Map()
 const W = {}                        // 草稿对象：所有函数共用，按前缀区分
+const EXTRA_BUSY = {}               // 防重入：附加伤害再次触发 onHit 时直接跳过
 let lightWarned = false
 
 function st(player) {
@@ -500,6 +501,7 @@ CurioScripts.define('naic:yunjuxian_wanman', {
   },
 
   onHit(ctx) {
+    if (EXTRA_BUSY[String(ctx.entity().uuid)]) return
     W.h_p = ctx.entity()
     W.h_target = ctx.target()
     if (!W.h_target) return
@@ -519,7 +521,17 @@ CurioScripts.define('naic:yunjuxian_wanman', {
         if (W.h_weapon === WEAPON_LIAN) {
           try { W.h_target.setLastHurtByPlayer(W.h_p, 100) } catch (e0) {}
         }
-        W.h_target.hurtServer(W.h_p.level, W.h_src, W.h_bonus)
+        // onHit 在伤害后置事件中执行，主命中此时已经写入 20 tick 无敌帧。
+        // 附加段临时清掉它，结算完毕后恢复主命中留下的无敌帧。
+        W.h_inv = W.h_target.invulnerableTime
+        EXTRA_BUSY[String(W.h_p.uuid)] = true
+        try {
+          W.h_target.invulnerableTime = 0
+          W.h_target.hurtServer(W.h_p.level, W.h_src, W.h_bonus)
+        } finally {
+          EXTRA_BUSY[String(W.h_p.uuid)] = false
+          W.h_target.invulnerableTime = W.h_inv
+        }
       } catch (e) {}
       if (W.h_weapon === WEAPON_JIAN) {
         try { if (global.naicWanmanCutApi && global.naicWanmanCutApi.add) global.naicWanmanCutApi.add(W.h_target, 1) } catch (eCut) {}
