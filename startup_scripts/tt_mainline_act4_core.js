@@ -17,6 +17,8 @@
   var SoundSource = Java.loadClass('net.minecraft.sounds.SoundSource')
   var Component = Java.loadClass('net.minecraft.network.chat.Component')
   var BuiltInRegistries = Java.loadClass('net.minecraft.core.registries.BuiltInRegistries')
+  var Registries = Java.loadClass('net.minecraft.core.registries.Registries')
+  var TagKey = Java.loadClass('net.minecraft.tags.TagKey')
   var Identifier = Java.loadClass('net.minecraft.resources.Identifier')
   var Items = Java.loadClass('net.minecraft.world.item.Items')
   var ItemStack = Java.loadClass('net.minecraft.world.item.ItemStack')
@@ -39,8 +41,14 @@
   var ServerStoppingEvent = Java.loadClass('net.neoforged.neoforge.event.server.ServerStoppingEvent')
   var CuriosCapability = Java.loadClass('top.theillusivec4.curios.api.CuriosCapability')
 
+  var LootrAPI = null
   var ILootrBlockEntity = null
-  try { ILootrBlockEntity = Java.loadClass('noobanidus.mods.lootr.common.api.data.blockentity.ILootrBlockEntity') } catch (eL) {}
+  try {
+    LootrAPI = Java.loadClass('noobanidus.mods.lootr.common.api.LootrAPI')
+    ILootrBlockEntity = Java.loadClass('noobanidus.mods.lootr.common.api.data.blockentity.ILootrBlockEntity')
+  } catch (eL) {
+    console.warn('[tt_mainline_act4] 未检测到 Lootr API，宝箱幸运掉落将仅支持原版战利品箱: ' + eL)
+  }
 
   var TIER_IDS = [
     '',
@@ -57,9 +65,10 @@
   var DMG_TAKEN_MULT = [1, 1, 1, 0.92, 0.88, 0.85]
   var LOOT_CHANCE = [0, 0, 0.20, 0.35, 0.50, 0.50]
 
-  var BOSS_TAG_C_ID = Identifier.parse('c:bosses')
-  var BOSS_TAG_MC_ID = Identifier.parse('minecraft:bosses')
-  var BOSS_TAG_DV_ID = Identifier.parse('the_deep_void:boss')
+  var IS_TAG_SIG = 'is(net.minecraft.tags.TagKey)'
+  var BOSS_TAG_C = TagKey.create(Registries.ENTITY_TYPE, Identifier.parse('c:bosses'))
+  var BOSS_TAG_MC = TagKey.create(Registries.ENTITY_TYPE, Identifier.parse('minecraft:bosses'))
+  var BOSS_TAG_DV = TagKey.create(Registries.ENTITY_TYPE, Identifier.parse('the_deep_void:boss'))
   var ASTRAL_DIMS = {
     'astral_dimension:astral_dimension': true,
     'astral_dimension:setback': true
@@ -175,6 +184,13 @@
     return null
   }
 
+  function directEntityOf(src) {
+    if (src == null) return null
+    try { if (typeof src.getImmediate === 'function') return src.getImmediate() } catch (e) {}
+    try { if (typeof src.getDirectEntity === 'function') return src.getDirectEntity() } catch (e2) {}
+    return null
+  }
+
   function resolvePlayerOwner(entity) {
     if (entity == null) return null
     if (entity instanceof Player) return entity
@@ -224,19 +240,20 @@
     var et = entityTypeObj(entity)
     if (et != null) {
       try {
-        if (typeof et.hasTag === 'function' && (
-          Boolean(et.hasTag(BOSS_TAG_C_ID)) ||
-          Boolean(et.hasTag(BOSS_TAG_MC_ID)) ||
-          Boolean(et.hasTag(BOSS_TAG_DV_ID))
+        var holder = et.builtInRegistryHolder()
+        if (holder != null && (
+          Boolean(holder[IS_TAG_SIG](BOSS_TAG_C)) ||
+          Boolean(holder[IS_TAG_SIG](BOSS_TAG_MC)) ||
+          Boolean(holder[IS_TAG_SIG](BOSS_TAG_DV))
         )) return true
       } catch (e) {}
     }
     try {
       var h = entity.typeHolder()
-      if (h != null && typeof h.isTag === 'function' && (
-        Boolean(h.isTag(BOSS_TAG_C_ID)) ||
-        Boolean(h.isTag(BOSS_TAG_MC_ID)) ||
-        Boolean(h.isTag(BOSS_TAG_DV_ID))
+      if (h != null && (
+        Boolean(h[IS_TAG_SIG](BOSS_TAG_C)) ||
+        Boolean(h[IS_TAG_SIG](BOSS_TAG_MC)) ||
+        Boolean(h[IS_TAG_SIG](BOSS_TAG_DV))
       )) return true
     } catch (e2) {}
     return false
@@ -320,7 +337,7 @@
               .withParameter(LootContextParams.THIS_ENTITY, dead)
               .withParameter(LootContextParams.DAMAGE_SOURCE, source)
               .withOptionalParameter(LootContextParams.ATTACKING_ENTITY, sourceEntityOf(source))
-              .withOptionalParameter(LootContextParams.DIRECT_ATTACKING_ENTITY, source.getDirectEntity())
+              .withOptionalParameter(LootContextParams.DIRECT_ATTACKING_ENTITY, directEntityOf(source))
               .withOptionalParameter(LootContextParams.LAST_DAMAGE_PLAYER, player)
               .withLuck(Number(player.getLuck()))
             var params = builder.create(LootContextParamSets.ENTITY)
@@ -553,6 +570,28 @@
     }
   })
 
+  function wrapLootrBlockEntity(be) {
+    if (be == null || LootrAPI == null) return null
+    try {
+      var wrapped = LootrAPI.wrapBlockEntity(be)
+      if (wrapped != null) return wrapped
+    } catch (e) {}
+    return (ILootrBlockEntity != null && be instanceof ILootrBlockEntity) ? be : null
+  }
+
+  function isLootrUnopenedBy(inst, player) {
+    if (inst == null || LootrAPI == null || player == null) return false
+    try {
+      var store = LootrAPI.getData(inst)
+      if (store == null) return true
+      if (typeof store.isDecayed === 'function' && Boolean(store.isDecayed())) return false
+      return !Boolean(store['hasServerOpened(net.minecraft.world.entity.player.Player)'](player))
+    } catch (e) {
+      logErr('lootrOpened', '读取 Lootr 开启状态失败: ' + e)
+      return false
+    }
+  }
+
   // T3+ 开启战利品宝箱额外幸运掉落（每箱每玩家限一次）
   NativeEvents.onEvent(RightClickBlockEvent, function (event) {
     if (event.getHand() !== InteractionHand.MAIN_HAND) return
@@ -567,8 +606,9 @@
 
     var unopened = false
     try {
-      if (ILootrBlockEntity != null && be instanceof ILootrBlockEntity) {
-        if (!Boolean(be.hasOpened(player))) unopened = true
+      var lootrInst = wrapLootrBlockEntity(be)
+      if (lootrInst != null) {
+        unopened = isLootrUnopenedBy(lootrInst, player)
       } else if (be instanceof RandomizableContainer) {
         if (be.getLootTable() != null) unopened = true
       }
@@ -649,12 +689,14 @@
         }
         if (now >= st.rechargeAt) {
           if (!st.active || Number(p.getAbsorptionAmount()) < maxSh) {
-            st.active = true
-            st.max = maxSh
-            st.rechargeAt = now + SHIELD_REGEN[tier]
             try {
-              if (Number(p.getAbsorptionAmount()) < maxSh) {
-                p.setAbsorptionAmount(maxSh)
+              if (Number(p.getMaxAbsorption()) >= maxSh) {
+                st.active = true
+                st.max = maxSh
+                st.rechargeAt = now + SHIELD_REGEN[tier]
+                if (Number(p.getAbsorptionAmount()) < maxSh) {
+                  p.setAbsorptionAmount(maxSh)
+                }
               }
             } catch (eAbs) {}
           }
@@ -675,7 +717,12 @@
             if (inst != null) {
               dur = Number(inst.getDuration())
               if (dur > 40) {
-                p.addEffect(new MobEffectInstance(effHolder, Math.max(20, dur - 20), Number(inst.getAmplifier()), Boolean(inst.isAmbient()), Boolean(inst.isVisible()), Boolean(inst.showIcon())))
+                var amp = Number(inst.getAmplifier())
+                var ambient = Boolean(inst.isAmbient())
+                var visible = Boolean(inst.isVisible())
+                var showIcon = Boolean(inst.showIcon())
+                p.removeEffect(effHolder)
+                p.addEffect(new MobEffectInstance(effHolder, Math.max(20, dur - 20), amp, ambient, visible, showIcon))
               }
             }
           } catch (eDf) {}
@@ -701,16 +748,22 @@
       var tier = activeTier(e)
       if (tier >= 2) {
         var maxSh = SHIELD_MAX[tier]
-        shieldState[uuid] = { active: true, max: maxSh, rechargeAt: playerNow(e) + SHIELD_REGEN[tier] }
-        try { if (Number(e.getAbsorptionAmount()) < maxSh) e.setAbsorptionAmount(maxSh) } catch (eA) {}
+        var ready = false
+        try { ready = Number(e.getMaxAbsorption()) >= maxSh } catch (eM) {}
+        if (ready) {
+          shieldState[uuid] = { active: true, max: maxSh, rechargeAt: playerNow(e) + SHIELD_REGEN[tier] }
+          try { if (Number(e.getAbsorptionAmount()) < maxSh) e.setAbsorptionAmount(maxSh) } catch (eA) {}
+        } else {
+          shieldState[uuid] = { active: false, max: maxSh, rechargeAt: 0 }
+        }
       }
     }),
     onUnequip: safeHook('onUnequip', function (e) {
       if (!isServerPlayer(e)) return
       var uuid = entityUuid(e)
       var tier = activeTier(e)
+      var prev = shieldState[uuid]
       if (tier < 2) {
-        var prev = shieldState[uuid]
         delete shieldState[uuid]
         if (prev != null && prev.max > 0) {
           try {
@@ -718,6 +771,14 @@
             if (cur > 0) e.setAbsorptionAmount(Math.max(0, cur - prev.max))
           } catch (eA) {}
         }
+      } else if (prev != null && prev.max > SHIELD_MAX[tier]) {
+        var newMax = SHIELD_MAX[tier]
+        var diff = prev.max - newMax
+        prev.max = newMax
+        try {
+          var curLow = Number(e.getAbsorptionAmount())
+          if (curLow > 0) e.setAbsorptionAmount(Math.max(0, curLow - diff))
+        } catch (eA2) {}
       }
       if (tier <= 0) delete activeWearers[uuid]
     }),

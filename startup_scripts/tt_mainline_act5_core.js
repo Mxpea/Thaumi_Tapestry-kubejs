@@ -17,6 +17,7 @@
   var Vec3 = Java.loadClass('net.minecraft.world.phys.Vec3')
   var UUID = Java.loadClass('java.util.UUID')
   var HashSet = Java.loadClass('java.util.HashSet')
+  var JavaString = Java.loadClass('java.lang.String')
 
   var EventPriority = Java.loadClass('net.neoforged.bus.api.EventPriority')
   var LivingChangeTargetEvent = Java.loadClass('net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent')
@@ -521,15 +522,35 @@
     if (amt > 0) event.setAmount(amt * 0.01)
   })
 
+  function entityTypeIdOf(entity) {
+    if (entity == null) return ''
+    try {
+      if (typeof entity.getType === 'function') {
+        var t = entity.getType()
+        if (t != null) {
+          if (typeof t === 'string' || t instanceof JavaString) return String(t)
+          var k1 = BuiltInRegistries.ENTITY_TYPE.getKey(t)
+          if (k1 != null) return String(k1)
+        }
+      }
+    } catch (e1) {}
+    try {
+      if (typeof entity.getEntityType === 'function') {
+        var et = entity.getEntityType()
+        if (et != null) {
+          var k2 = BuiltInRegistries.ENTITY_TYPE.getKey(et)
+          if (k2 != null) return String(k2)
+        }
+      }
+    } catch (e2) {}
+    return ''
+  }
+
   // 兜底 Boss 死亡监听（与 tt_boss_damage_quota.js 钩子按 bossUuid 去重）
   NativeEvents.onEvent(EventPriority.LOW, LivingDeathEvent, function (event) {
     var dead = event.getEntity()
     if (dead == null || dead instanceof Player) return
-    var id = ''
-    try {
-      var et = typeof dead.getEntityType === 'function' ? dead.getEntityType() : null
-      if (et != null) id = String(BuiltInRegistries.ENTITY_TYPE.getKey(et))
-    } catch (e) {}
+    var id = entityTypeIdOf(dead)
     if (!id) return
     if (id === 'macabre:dead_god' || BOSS_THREAD_MAP[id] !== undefined) {
       handleBossKilled(dead, id, null)

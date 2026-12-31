@@ -659,7 +659,7 @@
     if (msgId !== 'out_of_world' && typeId.indexOf('out_of_world') < 0) return
 
     var st = getCurioStatus(target)
-    if (st.ender < 1) return
+    if (st.ender < 1 || st.finale) return
     var uuid = entityUuid(target)
     var now = playerNow(target)
     if (now >= (voidRescueReadyAt.get(uuid) || 0)) {
@@ -876,7 +876,7 @@
               lastSafePos.set(wUuid, { dim: dimId(wp.level), x: Number(wp.getX()), y: Number(wp.getY()), z: Number(wp.getZ()) })
             }
           }
-          if (Number(wp.getY()) < Number(wp.level.getMinY()) - 4.0) {
+          if (!st.finale && Number(wp.getY()) < Number(wp.level.getMinY()) - 4.0) {
             if (now >= (voidRescueReadyAt.get(wUuid) || 0)) {
               triggerVoidRescue(wp, now)
             }
@@ -944,6 +944,7 @@
             var apLvl = ap.level
             ap.resetFallDistance()
             ap.setDeltaMovement(new Vec3(0, 0, 0))
+            ap.hurtMarked = true
             try { ap.teleportTo(apLvl, bestExit.x(), bestExit.y(), bestExit.z(), new Set(), ap.getYRot(), ap.getXRot(), false) } catch (eTp) {
               try { ap.teleportTo(bestExit.x(), bestExit.y(), bestExit.z()) } catch (eTp2) {}
             }

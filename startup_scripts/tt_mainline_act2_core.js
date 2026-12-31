@@ -263,10 +263,31 @@
     return false
   }
 
+  function getUuidObj(entity) {
+    if (entity == null) return null
+    try { if (typeof entity.getUuid === 'function') return entity.getUuid() } catch (e1) {}
+    try { if (typeof entity.getUUID === 'function') return entity.getUUID() } catch (e2) {}
+    return null
+  }
+
   function isOwnedBy(entity, player) {
     if (entity == null || player == null) return false
-    try { if (entity instanceof TamableAnimal && entity.isTame() && entity.getOwner() === player) return true } catch (e) {}
-    try { if (entity instanceof OwnableEntity && entity.getOwner() === player) return true } catch (e2) {}
+    try { if (typeof entity.isOwner === 'function' && Boolean(entity.isOwner(player))) return true } catch (e0) {}
+    try {
+      if (typeof entity.getOwnerUuid === 'function') {
+        var ou = entity.getOwnerUuid()
+        var pu = getUuidObj(player)
+        if (ou != null && pu != null && Boolean(ou.equals(pu))) return true
+      }
+    } catch (e1) {}
+    try { if (entity instanceof TamableAnimal && entity.isTame() && entity.getOwner() === player) return true } catch (e2) {}
+    try { if (entity instanceof OwnableEntity && entity.getOwner() === player) return true } catch (e3) {}
+    try {
+      if (typeof entity.getOwner === 'function') {
+        var ow = entity.getOwner()
+        if (ow != null && (ow === player || (typeof ow.equals === 'function' && Boolean(ow.equals(player))))) return true
+      }
+    } catch (e4) {}
     return false
   }
 
@@ -461,12 +482,7 @@
       ally = allies.get(i)
       if (ally == null || ally === player || !ally.isAlive()) continue
       if (ally.distanceToSqr(px, py, pz) > aR2) continue
-      var allyId = ''
-      try {
-        var et = entityTypeObj(ally)
-        if (et != null) allyId = String(BuiltInRegistries.ENTITY_TYPE.getKey(et))
-      } catch (eId) {}
-      if (isOwnedBy(ally, player) || (allyId === 'graveyard:ghouling' && isOwnedBy(ally, player))) {
+      if (isOwnedBy(ally, player)) {
         try {
           ally.addEffect(new MobEffectInstance(MobEffects.STRENGTH, 200, 1, false, true, true))
           ally.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 200, 1, false, true, true))
@@ -680,7 +696,7 @@
   NativeEvents.onEvent(PlayerLoggedOutEvent, function (event) {
     var uuid = entityUuid(event.getEntity())
     if (!uuid) return
-    activeWearers.delete(uuid)
+    activeWearers.remove(uuid)
     soulsMap.delete(uuid)
     shardsMap.delete(uuid)
   })
@@ -738,7 +754,7 @@
     }
     var i
     for (i = 0; i < removeList.length; i++) {
-      activeWearers.delete(removeList[i])
+      activeWearers.remove(removeList[i])
     }
   })
 
@@ -780,7 +796,7 @@
     }),
     onUnequip: safeHook('onUnequip', function (e) {
       if (!isServerPlayer(e)) return
-      if (!isWearing(e)) activeWearers.delete(entityUuid(e))
+      if (!isWearing(e)) activeWearers.remove(entityUuid(e))
       syncClient(e)
     }),
     onTick: safeHook('onTick', function (ctx) {
