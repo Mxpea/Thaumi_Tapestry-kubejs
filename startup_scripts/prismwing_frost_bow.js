@@ -87,8 +87,8 @@
   const CURVE_SEARCH_RADIUS = 24.0   // 附近敌对生物索敌半径
   const CURVE_REHIT_CD = 16          // 同一生物重复穿刺最小间隔（0.8s，确保穿出后画弧）
   const CURVE_SPEED = 1.50           // 每 tick 飞行距离（2 子步 × 0.75 格）
-  const CURVE_COLD = 28.0            // 每次曲线穿刺寒冷基础伤害
-  const CURVE_RADIANT = 20.0         // 每次曲线穿刺光耀基础伤害
+  const CURVE_COLD = 280.0            // 每次曲线穿刺寒冷基础伤害
+  const CURVE_RADIANT = 200.0         // 每次曲线穿刺光耀基础伤害
   const CURVE_MAX_ACTIVE = 6         // 全局同时活跃曲线光带上限
   const OVERLOAD_CONE_BASE_RADIUS = 0.35 // 过载射线近距离基础判定半径（格）
   const OVERLOAD_CONE_MAX_RADIUS = 3.0   // 过载射线最大锥形判定半径（格）
@@ -159,11 +159,11 @@
       pierce: 55,
       cold: 70,
       radiant: 35,
-      overloadPierce: 66,
-      overloadCold: 85,
-      overloadRadiant: 65,
+      overloadPierce: 660,
+      overloadCold: 850,
+      overloadRadiant: 650,
       manaCost: 350,
-      overloadMana: 800,
+      overloadMana: 80000,
       overloadExtraTicks: 60,
       overloadCd: 120,
       velocity: 4.6,
@@ -2173,7 +2173,7 @@
           playSound(level, node.pos, $Sounds.AMETHYST_BLOCK_CHIME, 0.45, 1.1 + node.index * 0.08)
         }
         if (targetAlive && !(target instanceof $Player) && barrage.shooter.isAlive()) {
-          dealBonusSegments(level, barrage.shooter, target, 6.0, 6.0, barrage.halfExtMult)
+          dealBonusSegments(level, barrage.shooter, target, 60.0, 60.0, barrage.halfExtMult)
           if (target.isAlive()) applyBarrageDebuff(target)
         }
       }

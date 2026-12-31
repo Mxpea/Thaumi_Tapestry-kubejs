@@ -44,5 +44,8 @@
   "tt.book.gun_experiments.entry.peril": "Peril's Self-Reliance B · Inverted Roulette",
   "tt.book.gun_experiments.entry.maw": "The Gaping Maw B · Slug",
   "tt.book.gun_experiments.entry.spite": "Shared Sin B · Debuff Recycler",
-  "death.attack.tt.pus_blood": "%1$s drowned in their own pus and blood"
+  "death.attack.tt.pus_blood": "%1$s drowned in their own pus and blood",
+  "item.tt.twilight_firefly_charm": "Firefly Canopy Charm",
+  "item.tt.twilight_wayfarer_compass": "Twilight Wayfarer Compass",
+  "item.tt.twilight_starlight_lantern": "Twilight Starlight Lantern"
 }

@@ -30,7 +30,7 @@ const prismwing = (() => {
   const cooldownKey = 'prismwing:radiant_rewrite_ready'
   const cooldownChannel = 'prismwing:radiant_rewrite_tooltip'
   const projectileShield = [0, 0, 0.40, 0.75]
-  const projectileMultiplier = [1, 1, 2, 3]
+  const projectileMultiplier = [1, 1, 1.6, 3]
   const experienceBonus = 0.30
   const ringHighlight = { radius: 10, interval: 40, duration: 60 }
   const aura = { radius: 5, interval: 40, damage: 4 }

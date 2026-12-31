@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "tt:item/twilight_wayfarer_compass"
+  }
+}

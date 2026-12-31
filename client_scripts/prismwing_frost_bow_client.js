@@ -180,8 +180,8 @@
     } else if (tier === 3) {
       lines.push(styled('蓄力 1.5s（加速下限 18t）· 96 格穿透实体射线（方块阻挡）· 优先耗 350 Mana', C_INFO, false))
       lines.push(styled('无魔力时仅触发穿刺段 · Boss 附加发光与霜蚀易伤（+12%，5s）', C_INFO, false))
-      lines.push(styled('【虹耀过载】满蓄后再蓄 3.0s（总计 4.5s）· 耗 800 Mana · CD 6s', C_EPIC, false))
-      lines.push(styled('射线 ×1.35（穿透方块，停于首击目标/末地水晶）并唤出十阵齐射（击杀后自动索敌 10 格，附加可叠时随机负面）', C_COLD, false))
+      lines.push(styled('【虹耀过载】满蓄后再蓄 3.0s（总计 4.5s）· 耗 80000 Mana · CD 6s', C_EPIC, false))
+      lines.push(styled('射线 ×13.5（穿透方块，停于首击目标/末地水晶）并唤出十阵齐射（击杀后自动索敌 10 格，附加可叠时随机负面）', C_COLD, false))
       lines.push(styled('若附近存在敌对生物，命中后将续发最长 10s 虹光曲线穿刺（优先未命中目标；十阵仅对首个目标生效）', C_COLD, false))
     }
 

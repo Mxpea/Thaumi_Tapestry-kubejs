@@ -649,12 +649,13 @@
     var maxHP = 20
     try { maxHP = Number(target.getMaxHealth()) } catch (e3) { }
 
+    // 默认额度按原公式（0.08 / [25,160]、0.055 / [18,110]）统一收紧至 75%
     var singleHitCap = (override && typeof override.singleHitCap === 'number')
       ? override.singleHitCap
-      : clamp(maxHP * 0.08, 25, 160)
+      : clamp(maxHP * 0.06, 18.75, 120)
     var dpsCap = (override && typeof override.dpsCap === 'number')
       ? override.dpsCap
-      : clamp(maxHP * 0.055, 18, 110)
+      : clamp(maxHP * 0.04125, 13.5, 82.5)
 
     var bossUUID = uuidOf(target)
     if (!bossUUID) return
@@ -898,12 +899,12 @@
 
     if (healedCount === 1) {
       try {
-        var pctText = firstMaxHp > 0 ? ((firstHealed / firstMaxHp) * 100).toFixed(1) + '%' : ''
-        player.tell($Component.literal('你的死亡让附近的 Boss 恢复了 ' + firstHealed.toFixed(1) + ' 点生命值（' + pctText + '，上限 10%）').withColor(0xF87171))
+        var pctText = firstMaxHp > 0 ? ((firstHealed / firstMaxHp) * 100).toFixed(1) + '%' : '0%'
+        player.tell($Component.literal('你的死亡为boss回复了' + pctText + '的血量').withColor(0xF87171))
       } catch (eMsg) { }
     } else if (healedCount > 1) {
       try {
-        player.tell($Component.literal('你的死亡让附近 ' + healedCount + ' 个 Boss 恢复了本命造成的生命值（上限 10%）').withColor(0xF87171))
+        player.tell($Component.literal('你的死亡为 ' + healedCount + ' 个boss回复了血量').withColor(0xF87171))
       } catch (eMsg2) { }
     }
   })
