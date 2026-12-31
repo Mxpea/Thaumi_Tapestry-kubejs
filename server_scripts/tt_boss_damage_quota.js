@@ -392,6 +392,15 @@
 
   function getWeaponTier(attacker) {
     if (attacker == null) return 0
+    // 秘术织锦 · 终章吊坠：全维度无视 Boss 伤害额度限制
+    try {
+      var owner = resolvePlayerOwner(attacker)
+      var act5 = (typeof global !== 'undefined' && global && (global.ttMainlineAct5 || (typeof global.get === 'function' ? global.get('ttMainlineAct5') : null))) || null
+      if (owner != null && act5 && typeof act5.isWearingFinale === 'function' && act5.isWearingFinale(owner)) {
+        return 2
+      }
+    } catch (eFin) {}
+
     var mainStack = null
     try { mainStack = attacker.getMainHandItem() } catch (e) { }
 
@@ -807,6 +816,16 @@
   NativeEvents.onEvent($LivingDeathEvent, function (event) {
     var entity = event.getEntity()
     creditKilledParticipants(entity)
+    try {
+      var act5 = (typeof global !== 'undefined' && global && (global.ttMainlineAct5 || (typeof global.get === 'function' ? global.get('ttMainlineAct5') : null))) || null
+      if (act5 && typeof act5.onBossKilled === 'function') {
+        var bId = entityTypeIdOf(entity)
+        var bUid = uuidOf(entity)
+        act5.onBossKilled(entity, bId, bUid ? (bossDamageContrib[bUid] || null) : null)
+      }
+    } catch (eAct5) {
+      warnOnce('act5BossKill', '通知 ttMainlineAct5.onBossKilled 失败: ' + eAct5)
+    }
     clearBossState(entity)
   })
 

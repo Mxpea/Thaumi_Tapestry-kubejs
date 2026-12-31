@@ -1474,7 +1474,26 @@ var ttTwilight = (function () {
       if (!isServerPlayer(e)) return
       activeWearers.add(entityUuid(e))
     }),
-    onActivate: safeHook('onActivate', handleActivate)
+    onActivate: safeHook('onActivate', handleActivate),
+    clampCooldowns: safeHook('clampCooldowns', function (player, maxTicks) {
+      if (!isServerPlayer(player)) return
+      var uuid = entityUuid(player)
+      var now = playerNow(player)
+      var changed = false
+      var maps = [beaconReadyAt, radarReadyAt, surfaceReadyAt]
+      var i
+      var m
+      var ready
+      for (i = 0; i < maps.length; i++) {
+        m = maps[i]
+        ready = m.get(uuid) || 0
+        if (ready - now > maxTicks) {
+          m.set(uuid, now + maxTicks)
+          changed = true
+        }
+      }
+      if (changed) syncClient(player)
+    })
   }
 
   global.ttTwilight = apiObj

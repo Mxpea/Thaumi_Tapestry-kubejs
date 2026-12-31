@@ -47,5 +47,22 @@
   "death.attack.tt.pus_blood": "%1$s drowned in their own pus and blood",
   "item.tt.twilight_firefly_charm": "Firefly Canopy Charm",
   "item.tt.twilight_wayfarer_compass": "Twilight Wayfarer Compass",
-  "item.tt.twilight_starlight_lantern": "Twilight Starlight Lantern"
+  "item.tt.twilight_starlight_lantern": "Twilight Starlight Lantern",
+  "item.tt.twilight_soul_lantern": "Twilight Frostfire Lantern - Dusk Pact",
+  "item.tt.upfall_zephyr_anklet": "Zephyr Feather Anklet",
+  "item.tt.upfall_skyfold_treads": "Skyfold Treads",
+  "item.tt.enderscape_shadoline_bangle": "Shadoline Phase Bangle",
+  "item.tt.enderscape_nebulite_rift_bangle": "Nebulite Twin-Rift Bangle",
+  "item.tt.act3_skyfold_nebulite_wings": "Skyfold Nebulite Wings",
+  "item.tt.astral_stardust_circlet": "Astral Stardust Circlet",
+  "item.tt.astral_lucid_crown": "Lucid Star Crown",
+  "item.tt.astral_velka_diadem": "Velka Star Diadem",
+  "item.tt.astral_setback_halo": "Setback Celestial Halo",
+  "item.tt.act4_abyss_astral_crown": "Abyss-Astral Final Crown",
+  "item.tt.finale_unwoven_pendant": "Unwoven Shuttle",
+  "item.tt.finale_thaumic_tapestry_pendant": "Thaumic Tapestry - Finale Pendant",
+  "item.tt.thread_origin": "Thread of Origin",
+  "item.tt.thread_twilight": "Thread of Twilight",
+  "item.tt.thread_sky": "Thread of Sky",
+  "item.tt.thread_abyss_astral": "Thread of Abyss & Stars"
 }

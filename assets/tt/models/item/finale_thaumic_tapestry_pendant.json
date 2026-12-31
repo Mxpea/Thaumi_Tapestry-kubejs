@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "tt:item/finale_thaumic_tapestry_pendant"
+  }
+}

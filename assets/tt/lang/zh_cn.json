@@ -57,5 +57,22 @@
   "item.tt.identify_monocle": "辨识单片镜",
   "item.tt.twilight_firefly_charm": "林荫萤灯挂饰",
   "item.tt.twilight_wayfarer_compass": "秘境行者罗盘",
-  "item.tt.twilight_starlight_lantern": "暮色星辉圣灯"
+  "item.tt.twilight_starlight_lantern": "暮色星辉圣灯",
+  "item.tt.twilight_soul_lantern": "黄昏冰焰提灯 · 暮夜之契",
+  "item.tt.upfall_zephyr_anklet": "悬风轻羽履",
+  "item.tt.upfall_skyfold_treads": "苍穹折空履",
+  "item.tt.enderscape_shadoline_bangle": "影玉相位镯",
+  "item.tt.enderscape_nebulite_rift_bangle": "星云双门镯",
+  "item.tt.act3_skyfold_nebulite_wings": "星穹折跃翼",
+  "item.tt.astral_stardust_circlet": "星尘额环",
+  "item.tt.astral_lucid_crown": "澄明星冠",
+  "item.tt.astral_velka_diadem": "维尔卡星冕",
+  "item.tt.astral_setback_halo": "逆境星穹冕",
+  "item.tt.act4_abyss_astral_crown": "渊星终冕",
+  "item.tt.finale_unwoven_pendant": "未织之梭",
+  "item.tt.finale_thaumic_tapestry_pendant": "秘术织锦 · 终章吊坠",
+  "item.tt.thread_origin": "初源之线",
+  "item.tt.thread_twilight": "黄昏之线",
+  "item.tt.thread_sky": "苍穹之线",
+  "item.tt.thread_abyss_astral": "渊星之线"
 }

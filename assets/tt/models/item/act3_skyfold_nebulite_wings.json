@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "tt:item/act3_skyfold_nebulite_wings"
+  }
+}
