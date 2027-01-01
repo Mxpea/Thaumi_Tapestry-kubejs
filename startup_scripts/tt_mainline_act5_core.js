@@ -11,6 +11,7 @@
   var SoundEvents = Java.loadClass('net.minecraft.sounds.SoundEvents')
   var SoundSource = Java.loadClass('net.minecraft.sounds.SoundSource')
   var Component = Java.loadClass('net.minecraft.network.chat.Component')
+  var MobEffectCategory = Java.loadClass('net.minecraft.world.effect.MobEffectCategory')
   var DamageTypeTags = Java.loadClass('net.minecraft.tags.DamageTypeTags')
   var BuiltInRegistries = Java.loadClass('net.minecraft.core.registries.BuiltInRegistries')
   var Identifier = Java.loadClass('net.minecraft.resources.Identifier')
@@ -22,6 +23,8 @@
   var EventPriority = Java.loadClass('net.neoforged.bus.api.EventPriority')
   var LivingChangeTargetEvent = Java.loadClass('net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent')
   var LivingIncomingDamageEvent = Java.loadClass('net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent')
+  var MobEffectApplicableEvent = Java.loadClass('net.neoforged.neoforge.event.entity.living.MobEffectEvent$Applicable')
+  var EffectResult = Java.loadClass('net.neoforged.neoforge.event.entity.living.MobEffectEvent$Applicable$Result')
   var LivingDeathEvent = Java.loadClass('net.neoforged.neoforge.event.entity.living.LivingDeathEvent')
   var PlayerLoggedInEvent = Java.loadClass('net.neoforged.neoforge.event.entity.player.PlayerEvent$PlayerLoggedInEvent')
   var PlayerLoggedOutEvent = Java.loadClass('net.neoforged.neoforge.event.entity.player.PlayerEvent$PlayerLoggedOutEvent')
@@ -33,6 +36,7 @@
   var ID_UNWOVEN = 'tt:finale_unwoven_pendant'
   var ID_FINALE = 'tt:finale_thaumic_tapestry_pendant'
   var CD_CAP_TICKS = 60 // 3 seconds
+  var PROVOKE_TICKS = 600 // 30 seconds of retaliation after player hits a mob
   var REWARD_RADIUS_SQ = 64 * 64
   var IS_TAG_SIG = 'is(net.minecraft.tags.TagKey)'
   var PLAY_SOUND_SIG = 'playSound(net.minecraft.world.entity.Entity,double,double,double,net.minecraft.sounds.SoundEvent,net.minecraft.sounds.SoundSource,float,float)'
@@ -84,12 +88,23 @@
   var rewardedBossUuids = {} // bossUuid -> true (dedup between quota hook & fallback death event)
   var rewardedCount = 0
   var vanillaCdStart = {}    // playerUuid|itemId -> firstSeenTick
+  var provokedBy = {}        // mobUuid|playerUuid -> expireTick
+  var provokedCount = 0
   var errCount = {}
 
   function logErr(key, msg) {
     var n = (errCount[key] || 0) + 1
     errCount[key] = n
     if (n <= 5) console.error('[tt_mainline_act5] ' + msg + ' (#' + n + ')')
+  }
+
+  function getPitchYaw(entity) {
+    if (entity == null) return { pitch: 0.0, yaw: 0.0 }
+    try {
+      var rot = entity.getRotationVector()
+      if (rot != null) return { pitch: Number(rot.x), yaw: Number(rot.y) }
+    } catch (e) {}
+    return { pitch: 0.0, yaw: 0.0 }
   }
 
   function isServerPlayer(e) {
@@ -234,14 +249,92 @@
     try { level[PLAY_SOUND_SIG](null, x, y, z, ev, SoundSource.PLAYERS, vol, pitch) } catch (e) {}
   }
 
+  function isHarmfulEffectHolder(holder) {
+    if (holder == null) return false
+    try {
+      var eff = typeof holder.value === 'function' ? holder.value() : holder
+      return eff != null && eff.getCategory() === MobEffectCategory.HARMFUL
+    } catch (e) {
+      return false
+    }
+  }
+
+  function clearHarmfulEffects(player) {
+    if (player == null) return
+    try {
+      var active = player.getActiveEffects()
+      if (active == null || active.isEmpty()) return
+      var toRemove = []
+      var it = active.iterator()
+      var inst
+      var holder
+      while (it.hasNext()) {
+        inst = it.next()
+        if (inst == null) continue
+        holder = inst.getEffect()
+        if (isHarmfulEffectHolder(holder)) toRemove.push(holder)
+      }
+      var i
+      for (i = 0; i < toRemove.length; i++) {
+        player.removeEffect(toRemove[i])
+      }
+    } catch (e) {}
+  }
+
+  function markProvoked(mob, player, now) {
+    if (mob == null || player == null) return
+    var mUuid = entityUuid(mob)
+    var pUuid = entityUuid(player)
+    if (!mUuid || !pUuid) return
+    var key = mUuid + '|' + pUuid
+    if (provokedBy[key] === undefined) {
+      if (provokedCount > 2048) {
+        var allKeys = Object.keys(provokedBy)
+        var i
+        for (i = 0; i < allKeys.length; i++) {
+          if (provokedBy[allKeys[i]] <= now) {
+            delete provokedBy[allKeys[i]]
+            provokedCount = provokedCount - 1
+          }
+        }
+        if (provokedCount > 2048) {
+          provokedBy = {}
+          provokedCount = 0
+        }
+      }
+      provokedCount = provokedCount + 1
+    }
+    provokedBy[key] = now + PROVOKE_TICKS
+  }
+
+  function isProvoked(mob, player, now) {
+    if (mob == null || player == null) return false
+    try {
+      if (mob.getLastHurtByMob() === player) return true
+    } catch (e) {}
+    var mUuid = entityUuid(mob)
+    var pUuid = entityUuid(player)
+    if (!mUuid || !pUuid) return false
+    var key = mUuid + '|' + pUuid
+    var exp = provokedBy[key]
+    if (exp === undefined) return false
+    if (now < exp) return true
+    delete provokedBy[key]
+    if (provokedCount > 0) provokedCount = provokedCount - 1
+    return false
+  }
+
   function clearNearbyAggro(player, radius) {
     var level = player.level
+    var srv = level != null ? level.getServer() : null
+    var now = srv != null ? overworldNow(srv) : 0
     var mobs = level.getEntitiesOfClass(Mob, player.getBoundingBox().inflate(radius))
     var i
     var m
     for (i = 0; i < mobs.size(); i++) {
       m = mobs.get(i)
       if (m == null) continue
+      if (isProvoked(m, player, now)) continue
       try {
         if (m.getTarget() === player) m.setTarget(null)
         CuriosUtils.clearAggro(m, player)
@@ -255,11 +348,19 @@
     player.resetFallDistance()
     player.setDeltaMovement(new Vec3(0, 0.25, 0))
     player.hurtMarked = true
+    var pyVoid = getPitchYaw(player)
     try {
-      player.teleportTo(level, Number(player.getX()), safeY, Number(player.getZ()), new HashSet(), player.getYRot(), player.getXRot(), false)
+      player.teleportTo(level, Number(player.getX()), safeY, Number(player.getZ()), new HashSet(), pyVoid.yaw, pyVoid.pitch, false)
     } catch (e) {
       try { player.teleportTo(Number(player.getX()), safeY, Number(player.getZ())) } catch (e2) {}
     }
+    try {
+      var ab = player.getAbilities()
+      if (ab != null && Boolean(ab.mayfly) && !Boolean(ab.flying)) {
+        ab.flying = true
+        player.onUpdateAbilities()
+      }
+    } catch (eFl) {}
   }
 
   function isEnvDamage(src, msgId, typeId) {
@@ -455,13 +556,29 @@
 
   // ===== 7 条半神级词条事件 =====
 
-  // 词条 1：所有生物对你中立
+  // 词条 1：所有敌对生物对你中立（不主动攻击，但被你攻击后会还手）
   NativeEvents.onEvent(EventPriority.HIGHEST, LivingChangeTargetEvent, function (event) {
     var newTarget = event.getNewAboutToBeSetTarget()
     if (!(newTarget instanceof ServerPlayer) || newTarget.isRemoved()) return
     if (!isWearingFinale(newTarget)) return
+    var mob = event.getEntity()
+    var srv = (newTarget.level != null) ? newTarget.level.getServer() : null
+    var now = srv != null ? overworldNow(srv) : 0
+    if (isProvoked(mob, newTarget, now)) return
     event.setNewAboutToBeSetTarget(null)
-    event.setCanceled(true)
+    try { event.setCanceled(true) } catch (eCancel) {}
+  })
+
+  // 词条 8：免疫所有负面效果（拦截施加 + 定时清理已有负面状态）
+  NativeEvents.onEvent(EventPriority.HIGHEST, MobEffectApplicableEvent, function (event) {
+    var target = event.getEntity()
+    if (!(target instanceof ServerPlayer) || target.isRemoved()) return
+    if (!isWearingFinale(target)) return
+    var inst = event.getEffectInstance()
+    if (inst == null) return
+    if (isHarmfulEffectHolder(inst.getEffect())) {
+      event.setResult(EffectResult.DO_NOT_APPLY)
+    }
   })
 
   // 词条 5 & 6：免疫所有环境伤害 + 无视所有无来源伤害（仅豁免 /kill）
@@ -503,7 +620,13 @@
     if (!(owner instanceof ServerPlayer) || owner === target) return
     if (!isWearingFinale(owner)) return
     var amt = Number(event.getAmount())
-    if (amt > 0) event.setAmount(amt * 9.0)
+    if (amt > 0) {
+      event.setAmount(amt * 9.0)
+      if (target instanceof Mob) {
+        var srvAtk = (owner.level != null) ? owner.level.getServer() : null
+        markProvoked(target, owner, srvAtk != null ? overworldNow(srvAtk) : 0)
+      }
+    }
   })
 
   // 词条 3：受到的所有伤害 -99%（×0.01）
@@ -574,6 +697,14 @@
     for (i = 0; i < keys.length; i++) {
       if (keys[i].indexOf(prefix) === 0) delete vanillaCdStart[keys[i]]
     }
+    var suffix = '|' + uuid
+    var pKeys = Object.keys(provokedBy)
+    for (i = 0; i < pKeys.length; i++) {
+      if (pKeys[i].indexOf(suffix) === pKeys[i].length - suffix.length) {
+        delete provokedBy[pKeys[i]]
+        if (provokedCount > 0) provokedCount = provokedCount - 1
+      }
+    }
   })
 
   NativeEvents.onEvent(ServerStoppingEvent, function () {
@@ -581,6 +712,8 @@
     rewardedBossUuids = {}
     rewardedCount = 0
     vanillaCdStart = {}
+    provokedBy = {}
+    provokedCount = 0
   })
 
   NativeEvents.onEvent(ServerTickPostEvent, function (event) {
@@ -601,6 +734,8 @@
         delete activeWearers[uuid]
         continue
       }
+      // 词条 8：清理任何绕过事件写入的负面效果
+      clearHarmfulEffects(p)
       // 词条 6：防卡虚空自动托起
       if (Number(p.getY()) < Number(p.level.getMinY()) - 8) {
         liftOutOfVoid(p)
@@ -627,6 +762,7 @@
     onEquip: safeHook('onEquip', function (e) {
       if (!isServerPlayer(e)) return
       activeWearers[entityUuid(e)] = true
+      clearHarmfulEffects(e)
       clearNearbyAggro(e, 24.0)
     }),
     onUnequip: safeHook('onUnequip', function (e) {

@@ -331,9 +331,9 @@
           layers: [
             {
               type: 'ring',
-              offset: [0, 0.40, -0.22],
-              rot: [12, 0, 0],
-              radius: 0.62,
+              offset: [0, -0.36, -0.30],
+              rot: [86, 0, 0],
+              radius: 0.56,
               samples: 28,
               width: 0.022,
               color: 0x06B6D4,
@@ -344,9 +344,9 @@
             },
             {
               type: 'ring',
-              offset: [0, 0.40, -0.22],
-              rot: [-12, 0, 0],
-              radius: 0.48,
+              offset: [0, -0.36, -0.36],
+              rot: [96, 0, 0],
+              radius: 0.42,
               samples: 28,
               width: 0.020,
               color: 0xC026D3,
@@ -658,7 +658,6 @@
         ctx.line(styled('黄昏之线：九头蛇 / 暮色恶魂 / 冰雪女王 / 墓园巫妖', C_INFO, false))
         ctx.line(styled('苍穹之线：上界折叠守卫者', C_INFO, false))
         ctx.line(styled('渊星之线：深暗虚空或星界终局 Boss', C_INFO, false))
-        ctx.line(styled('不消耗亡神之蛋，与四线无序合成「秘术织锦 · 终章吊坠」', C_LORE, false))
       })
 
     // --- 第五/六幕 II 阶：秘术织锦 · 终章吊坠（necklace · epic · 7 条半神级词条） ---
@@ -717,12 +716,13 @@
         })
       })
       .dynamicTooltip(function (ctx) {
-        ctx.line(styled('✦ 你的威严无人不知，所有生物对你中立', C_GOLD, false))
+        ctx.line(styled('✦ 你的威严无人不知，所有敌对生物对你中立', C_GOLD, false))
         ctx.line(styled('✦ 你造成的所有伤害 +800%（无视 Boss 限伤）', C_FIRE, false))
         ctx.line(styled('✦ 你受到的所有伤害 -99%', C_ICE, false))
         ctx.line(styled('✦ 你可以无限制飞行', C_CYAN, false))
         ctx.line(styled('✦ 你免疫所有环境伤害', C_GOOD, false))
-        ctx.line(styled('✦ 你无视所有无来源伤害（/kill 除外）', C_MAG, false))
+        ctx.line(styled('✦ 你免疫所有负面效果', C_GOOD, false))
+        ctx.line(styled('✦ 你无视所有无来源伤害', C_MAG, false))
         ctx.line(styled('✦ 你的所有饰品技能冷却最高只有 3 秒', C_VIOLET, false))
       })
       .onEquip(function (ctx) { var a = getGlobalApi('ttMainlineAct5'); if (a) a.onEquip(ctx.entity()) })

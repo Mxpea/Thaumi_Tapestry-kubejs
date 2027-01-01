@@ -20,6 +20,8 @@
   var Direction = Java.loadClass('net.minecraft.core.Direction')
   var Vec3 = Java.loadClass('net.minecraft.world.phys.Vec3')
   var ClipContext = Java.loadClass('net.minecraft.world.level.ClipContext')
+  var ClipBlock = Java.loadClass('net.minecraft.world.level.ClipContext$Block')
+  var ClipFluid = Java.loadClass('net.minecraft.world.level.ClipContext$Fluid')
   var HitResultType = Java.loadClass('net.minecraft.world.phys.HitResult$Type')
   var ThrownEnderpearl = Java.loadClass('net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownEnderpearl')
   var UUID = Java.loadClass('java.util.UUID')
@@ -70,7 +72,6 @@
   var veilGasNextAt = new Map()      // uuid -> tick
   var voidGlideStart = new Map()     // uuid -> tick
   var capWarnAt = new Map()          // uuid -> tick
-  var pearlRecentAt = new Map()      // uuid -> tick
   var lastSafePos = new Map()        // uuid -> { dim, x, y, z }
   var voidRescueReadyAt = new Map()  // uuid -> tick
   var portalCdReadyAt = new Map()    // uuid -> tick
@@ -93,6 +94,25 @@
     var n = (errCount.get(key) || 0) + 1
     errCount.set(key, n)
     if (n <= 5) console.error('[tt_mainline_act3] ' + msg + ' (#' + n + ')')
+  }
+
+  function getPitchYaw(entity) {
+    if (entity == null) return { pitch: 0.0, yaw: 0.0 }
+    try {
+      var rot = entity.getRotationVector()
+      if (rot != null) return { pitch: Number(rot.x), yaw: Number(rot.y) }
+    } catch (e) {}
+    try {
+      var look = entity.getLookAngle()
+      if (look != null) {
+        var horiz = Math.sqrt(look.x() * look.x() + look.z() * look.z())
+        return {
+          pitch: Math.atan2(-look.y(), Math.max(1e-6, horiz)) * 180.0 / Math.PI,
+          yaw: Math.atan2(-look.x(), look.z()) * 180.0 / Math.PI
+        }
+      }
+    } catch (e2) {}
+    return { pitch: 0.0, yaw: 0.0 }
   }
 
   function isServerPlayer(e) {
@@ -141,9 +161,24 @@
 
   function findLevelByDim(server, dimKey) {
     if (server == null || !dimKey) return null
+    var keyStr = String(dimKey)
     try {
-      return server.getLevel(ResourceKey.create(Registries.DIMENSION, Identifier.parse(dimKey)))
-    } catch (e) { return null }
+      var lvl = server.getLevel(ResourceKey.create(Registries.DIMENSION, Identifier.parse(keyStr)))
+      if (lvl != null) return lvl
+    } catch (e) {
+      logErr('findLevelByDim', '按 ResourceKey 查找维度失败 (' + keyStr + '): ' + e)
+    }
+    try {
+      var it = server.getAllLevels().iterator()
+      var cand
+      while (it.hasNext()) {
+        cand = it.next()
+        if (dimId(cand) === keyStr) return cand
+      }
+    } catch (e2) {
+      logErr('findLevelByDimAll', '遍历服务端维度列表失败 (' + keyStr + '): ' + e2)
+    }
+    return null
   }
 
   function sendActionBar(player, text, color) {
@@ -162,9 +197,28 @@
     try { level[PLAY_SOUND_SIG](null, x, y, z, ev, SoundSource.PLAYERS, vol, pitch) } catch (e) {}
   }
 
-  function removeVfxQuiet(level, id) {
-    if (level == null || !id) return
-    try { CuriosVfx.remove(level, id) } catch (e) {}
+  function removeVfxQuiet(level, id, vfxHandle) {
+    if (!id) return -1
+    var sid = String(id)
+    var sent = 0
+    if (level != null) {
+      try {
+        sent = Number(CuriosVfx.remove(level, sid))
+      } catch (e) {
+        logErr('removeVfx', 'CuriosVfx.remove 失败 (id=' + sid + '): ' + e)
+      }
+    }
+    if (sent <= 0 && vfxHandle != null && typeof vfxHandle.remove === 'function') {
+      try {
+        sent = Number(vfxHandle.remove(sid))
+      } catch (e2) {
+        logErr('removeVfxHandle', 'ctx.vfx().remove 失败 (id=' + sid + '): ' + e2)
+      }
+    }
+    if (sent <= 0) {
+      logErr('removeVfxZero', '移除传送门 VFX 未发送包 (id=' + sid + ', dim=' + dimId(level) + ', sent=' + sent + ')')
+    }
+    return sent
   }
 
   function getCurioStatus(player) {
@@ -311,7 +365,7 @@
     var end = eye.add(look.scale(128.0))
     var hit = null
     try {
-      hit = level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player))
+      hit = level.clip(new ClipContext(eye, end, ClipBlock.COLLIDER, ClipFluid.NONE, player))
     } catch (eClip) {}
 
     if (hit == null || hit.getType() !== HitResultType.BLOCK) {
@@ -349,54 +403,81 @@
     return new Vec3(fallback.x(), Math.max(level.getMinY() + 1, fallback.y()), fallback.z())
   }
 
-  function spawnPortalVfx(level, pos, color, coreColor) {
+  function spawnPortalVfx(level, pos, color, coreColor, vfxId, yaw, texId) {
+    var rotY = Number(yaw) || 0
+    var sid = String(vfxId)
     try {
-      return CuriosVfx.geometry(level, pos.add(0, 1.0, 0), {
+      CuriosVfx.geometry(level, pos.add(0, 1.0, 0), {
+        id: sid,
         follow: false,
         duration: PORTAL_LIFE + 20,
         fadeIn: 6,
         fadeOut: 16,
         layers: [
+          // 1. 竖向长方形末地折跃门星空主体（双面渲染，非发光混合保留深邃星空暗色）
           {
-            type: 'ring',
-            rot: [0, 0, 0],
-            radius: 0.72,
-            samples: 32,
-            width: 0.055,
-            color: color,
-            coreColor: coreColor,
-            spin: 't * 1.4',
-            alpha: 0.88,
-            emissive: true
+            type: 'quad',
+            texture: texId,
+            billboard: 'none',
+            rot: [0, rotY, 0],
+            size: 2.2,
+            color: 0xFFFFFF,
+            alpha: 0.96,
+            emissive: false
           },
+          // 2. 外圈发光矩形描边（精确贴合 1.24×2.00 竖向长方形，4 顶点直线边框）
           {
             type: 'curve',
-            rot: [0, 0, 0],
+            rot: [0, rotY, 0],
             closed: true,
-            r: '0.52 + 0.08 * sin(6 * theta + t * 2.5)',
-            samples: 32,
+            x: '0.87681 * cos(theta + 0.785398)',
+            y: '1.41421 * sin(theta + 0.785398)',
+            z: '0',
+            samples: 4,
+            width: 0.085,
+            color: color,
+            coreColor: coreColor,
+            alpha: '0.80 + 0.16 * sin(t * 2.8)',
+            emissive: true
+          },
+          // 3. 内圈锐利高光矩形描边
+          {
+            type: 'curve',
+            rot: [0, rotY, 0],
+            closed: true,
+            x: '0.84853 * cos(theta + 0.785398)',
+            y: '1.38593 * sin(theta + 0.785398)',
+            z: '0',
+            samples: 4,
             width: 0.032,
             color: coreColor,
             coreColor: 0xFFFFFF,
-            spin: '-t * 1.9',
-            alpha: 0.72,
+            alpha: 0.96,
             emissive: true
           }
         ]
       })
+      return sid
     } catch (e) {
       logErr('portalVfx', '生成传送门 VFX 失败: ' + e)
       return null
     }
   }
 
-  function closePair(ownerUuid, server) {
+  function closePair(ownerUuid, server, fallbackLevel, vfxHandle) {
     var pair = PORTAL_PAIRS.get(ownerUuid)
     if (pair == null) return
     PORTAL_PAIRS.delete(ownerUuid)
-    var lvl = findLevelByDim(server, pair.dim)
-    removeVfxQuiet(lvl, pair.vfxA)
-    removeVfxQuiet(lvl, pair.vfxB)
+    var lvl = (fallbackLevel != null && dimId(fallbackLevel) === pair.dim)
+      ? fallbackLevel
+      : findLevelByDim(server, pair.dim)
+    if (lvl == null) {
+      logErr('closePair', '无法解析传送门所在维度 (dim=' + pair.dim + ', vfxA=' + pair.vfxA + ', vfxB=' + pair.vfxB + ')')
+    }
+    var useHandle = (fallbackLevel != null && dimId(fallbackLevel) === pair.dim) ? vfxHandle : null
+    var sentA = removeVfxQuiet(lvl, pair.vfxA, useHandle)
+    var sentB = removeVfxQuiet(lvl, pair.vfxB, useHandle)
+    console.info('[tt_mainline_act3] 关闭星云双门: dim=' + pair.dim + ' vfxA=' + pair.vfxA + ' (sent=' + sentA + ') vfxB=' + pair.vfxB + ' (sent=' + sentB + ')')
   }
 
   function triggerVoidRescue(player, now) {
@@ -412,17 +493,28 @@
       destY = saved.y
       destZ = saved.z
     } else {
-      var sp = level.getSharedSpawnPos()
-      destX = sp.getX() + 0.5
-      destY = Math.max(Number(level.getMinY()) + 64, Number(sp.getY()) + 1)
-      destZ = sp.getZ() + 0.5
+      var sp = null
+      try {
+        var rd = level.getRespawnData()
+        if (rd != null) sp = rd.pos()
+      } catch (eSp) {}
+      if (sp != null) {
+        destX = Number(sp.getX()) + 0.5
+        destY = Math.max(Number(level.getMinY()) + 64, Number(sp.getY()) + 1)
+        destZ = Number(sp.getZ()) + 0.5
+      } else {
+        destX = Number(player.getX())
+        destY = Math.max(Number(level.getMinY()) + 64, 80)
+        destZ = Number(player.getZ())
+      }
     }
 
     voidRescueReadyAt.set(uuid, now + VOID_RESCUE_CD)
     player.resetFallDistance()
     player.setDeltaMovement(new Vec3(0, 0.1, 0))
     player.hurtMarked = true
-    try { player.teleportTo(level, destX, destY, destZ, new Set(), player.getYRot(), player.getXRot(), false) } catch (eTp) {
+    var pyRescue = getPitchYaw(player)
+    try { player.teleportTo(level, destX, destY, destZ, new Set(), pyRescue.yaw, pyRescue.pitch, false) } catch (eTp) {
       try { player.teleportTo(destX, destY, destZ) } catch (eTp2) {}
     }
     try { player.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 80, 0, false, true, true)) } catch (eEf) {}
@@ -490,10 +582,13 @@
     var server = level.getServer()
     var curDim = dimId(level)
 
+    var vfxHandle = null
+    try { vfxHandle = ctx.vfx() } catch (eVh) {}
+
     // 潜行 + [V]：关闭当前门，不重置 10 秒冷却
     if (player.isShiftKeyDown()) {
       if (PORTAL_PAIRS.has(uuid)) {
-        closePair(uuid, server)
+        closePair(uuid, server, level, vfxHandle)
         playSound(level, player.getX(), player.getY() + 1.0, player.getZ(), safeSound('AMETHYST_BLOCK_CHIME'), 0.55, 0.75)
         sendActionBar(player, '已关闭星云双门', 0x94A3B8)
         syncClient(player)
@@ -504,7 +599,7 @@
     var pair = PORTAL_PAIRS.get(uuid)
     // 若 A 门在不同维度，自动作废重新放 A 门
     if (pair != null && !pair.active && pair.dim !== curDim) {
-      closePair(uuid, server)
+      closePair(uuid, server, level, vfxHandle)
       pair = null
     }
 
@@ -514,11 +609,11 @@
         sendActionBar(player, '星云双门冷却中：' + ((ready - now) / 20.0).toFixed(1) + ' 秒', 0xFBBF24)
         return
       }
-      closePair(uuid, server)
+      closePair(uuid, server, level, vfxHandle)
       var posA = findSafePortalPos(player)
-      var vfxA = spawnPortalVfx(level, posA, 0xC026D3, 0xF5D0FE)
       var pairId = nextPairSeq
       nextPairSeq = nextPairSeq + 1
+      var vfxA = spawnPortalVfx(level, posA, 0xC026D3, 0xF5D0FE, 'tt_portal_' + pairId + '_a', -getPitchYaw(player).yaw, 'tt:textures/vfx/nebula_portal_a.png')
       PORTAL_PAIRS.set(uuid, {
         pairId: pairId,
         ownerUuid: uuid,
@@ -544,7 +639,7 @@
       sendActionBar(player, 'B 门距离 A 门过近（至少 2.5 格）', 0xFBBF24)
       return
     }
-    var vfxB = spawnPortalVfx(level, posB, 0x06B6D4, 0xCFFAFE)
+    var vfxB = spawnPortalVfx(level, posB, 0x06B6D4, 0xCFFAFE, 'tt_portal_' + pair.pairId + '_b', -getPitchYaw(player).yaw, 'tt:textures/vfx/nebula_portal_b.png')
     pair.posB = posB
     pair.vfxB = vfxB
     pair.active = true
@@ -580,19 +675,19 @@
     }
 
     var vel = player.getDeltaMovement()
+    var isAscending = vel.y() > 0.01
     var startRay = new Vec3(pos.x(), pos.y() + 0.05, pos.z())
     var end14 = new Vec3(pos.x(), Math.max(minY, pos.y() - 14.0), pos.z())
     var hit = null
     try {
-      hit = level.clip(new ClipContext(startRay, end14, ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, player))
+      hit = level.clip(new ClipContext(startRay, end14, ClipBlock.COLLIDER, ClipFluid.ANY, player))
     } catch (eC) {}
 
+    // 速度限制由客户端 tt_mainline_client.js 以实时水平速度执行（避免服务端旧 vel.x/z 发包造成全向减速）
     if (hit != null && hit.getType() === HitResultType.BLOCK) {
       voidGlideStart.delete(uuid)
       var dist = pos.y() - hit.getLocation().y()
-      if (dist > 10.0 && vel.y() > -0.04) {
-        player.setDeltaMovement(new Vec3(vel.x(), -0.04, vel.z()))
-        player.hurtMarked = true
+      if (dist > 10.0 && isAscending) {
         if (now % 6 === 0) {
           try { level.sendParticles(ParticleTypes.SNOWFLAKE, pos.x(), pos.y() + 0.1, pos.z(), 4, 0.35, 0.05, 0.35, 0.01) } catch (eS) {}
         }
@@ -608,23 +703,19 @@
     var endBottom = new Vec3(pos.x(), minY, pos.z())
     var deepHit = null
     try {
-      deepHit = level.clip(new ClipContext(startRay, endBottom, ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, player))
+      deepHit = level.clip(new ClipContext(startRay, endBottom, ClipBlock.COLLIDER, ClipFluid.ANY, player))
     } catch (eD) {}
 
     if (deepHit != null && deepHit.getType() === HitResultType.BLOCK) {
       voidGlideStart.delete(uuid)
-      if (vel.y() > -0.04) {
-        player.setDeltaMovement(new Vec3(vel.x(), -0.04, vel.z()))
-        player.hurtMarked = true
-      }
-      if (now >= (capWarnAt.get(uuid) || 0)) {
+      if (isAscending && now >= (capWarnAt.get(uuid) || 0)) {
         capWarnAt.set(uuid, now + 40)
         sendActionBar(player, '风托上限：离地 10 格', 0x67E8F9)
       }
       return
     }
 
-    // 真虚空上方：水平滑翔缓冲（折空履 2s / 融合翼 4s）
+    // 真虚空上方：水平滑翔缓冲提示（折空履 2s / 融合翼 4s）
     var gStart = voidGlideStart.get(uuid)
     if (gStart === undefined) {
       gStart = now
@@ -632,17 +723,10 @@
     }
     var bufTicks = status.upfall >= 3 ? 80 : 40
     if (now - gStart <= bufTicks) {
-      if (vel.y() > 0.0) {
-        player.setDeltaMovement(new Vec3(vel.x(), 0.0, vel.z()))
-        player.hurtMarked = true
-      }
       if (now >= (capWarnAt.get(uuid) || 0)) {
         capWarnAt.set(uuid, now + 20)
         sendActionBar(player, '虚空风托缓冲：' + Math.max(0, (bufTicks - (now - gStart)) / 20.0).toFixed(1) + ' 秒', 0x67E8F9)
       }
-    } else if (vel.y() > -0.10) {
-      player.setDeltaMovement(new Vec3(vel.x(), -0.10, vel.z()))
-      player.hurtMarked = true
     }
   }
 
@@ -692,14 +776,6 @@
         event.setCanceled(true)
         return
       }
-      if (isFall) {
-        var nowP = playerNow(target)
-        var lastP = pearlRecentAt.get(entityUuid(target))
-        if (lastP !== undefined && nowP - lastP <= 8) {
-          event.setCanceled(true)
-          return
-        }
-      }
     }
   })
 
@@ -736,7 +812,6 @@
     if (st.ender < 1) return
     var uuid = entityUuid(owner)
     var now = playerNow(owner)
-    pearlRecentAt.set(uuid, now)
     pendingPearlCd.push({ uuid: uuid, tick: now + 1 })
   })
 
@@ -745,7 +820,7 @@
     if (!isServerPlayer(p)) return
     var uuid = entityUuid(p)
     voidGlideStart.delete(uuid)
-    closePair(uuid, p.level.getServer())
+    closePair(uuid, p.level.getServer(), p.level, null)
     syncClient(p)
   })
 
@@ -768,26 +843,25 @@
     veilGasNextAt.delete(uuid)
     voidGlideStart.delete(uuid)
     capWarnAt.delete(uuid)
-    pearlRecentAt.delete(uuid)
     lastSafePos.delete(uuid)
-    voidRescueReadyAt.delete(uuid)
-    portalCdReadyAt.delete(uuid)
+    var nowOut = (p != null && p.level != null) ? playerNow(p) : 0
+    if ((voidRescueReadyAt.get(uuid) || 0) <= nowOut) voidRescueReadyAt.delete(uuid)
+    if ((portalCdReadyAt.get(uuid) || 0) <= nowOut) portalCdReadyAt.delete(uuid)
     travelCdUntil.delete(uuid)
     lastActivateTick.delete(uuid)
-    if (p != null && p.level != null) closePair(uuid, p.level.getServer())
+    if (p != null && p.level != null) closePair(uuid, p.level.getServer(), p.level, null)
   })
 
   NativeEvents.onEvent(ServerStoppingEvent, function (event) {
     var srv = event.getServer()
     var keys = mapKeys(PORTAL_PAIRS)
     var i
-    for (i = 0; i < keys.length; i++) closePair(keys[i], srv)
+    for (i = 0; i < keys.length; i++) closePair(keys[i], srv, null, null)
     activeWearers.clear()
     airJumpedSet.clear()
     veilGasNextAt.clear()
     voidGlideStart.clear()
     capWarnAt.clear()
-    pearlRecentAt.clear()
     lastSafePos.clear()
     voidRescueReadyAt.clear()
     portalCdReadyAt.clear()
@@ -895,7 +969,7 @@
         pair = PORTAL_PAIRS.get(pKeys[ki])
         if (pair == null) continue
         if (now >= pair.expireAt) {
-          closePair(pKeys[ki], server)
+          closePair(pKeys[ki], server, null, null)
         } else if (pair.active && pair.posA != null && pair.posB != null) {
           activeList.push(pair)
         }
@@ -945,7 +1019,8 @@
             ap.resetFallDistance()
             ap.setDeltaMovement(new Vec3(0, 0, 0))
             ap.hurtMarked = true
-            try { ap.teleportTo(apLvl, bestExit.x(), bestExit.y(), bestExit.z(), new Set(), ap.getYRot(), ap.getXRot(), false) } catch (eTp) {
+            var pyExit = getPitchYaw(ap)
+            try { ap.teleportTo(apLvl, bestExit.x(), bestExit.y(), bestExit.z(), new Set(), pyExit.yaw, pyExit.pitch, false) } catch (eTp) {
               try { ap.teleportTo(bestExit.x(), bestExit.y(), bestExit.z()) } catch (eTp2) {}
             }
             // 空中门无免摔时给予 3 秒缓降
@@ -1003,7 +1078,7 @@
     onUnequip: safeHook('onUnequip', function (e) {
       if (!isServerPlayer(e)) return
       var st = getCurioStatus(e)
-      if (st.ender < 2) closePair(entityUuid(e), e.level.getServer())
+      if (st.ender < 2) closePair(entityUuid(e), e.level.getServer(), e.level, null)
       if (st.upfall === 0 && st.ender === 0) activeWearers.delete(entityUuid(e))
       syncClient(e)
     }),

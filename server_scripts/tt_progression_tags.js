@@ -27,7 +27,6 @@
     // 深暗虚空核心 ↔ 星界维度四大 Boss/虚空吞噬者终局核心
     event.add('tt:act4_abyss_catalyst', [
       'the_deep_void:soul_shard',
-      'the_deep_void:sacred_cinnabar',
       'the_deep_void:misted_heart',
       'the_deep_void:voidrium_alloy',
       'astral_dimension:void_crystal',

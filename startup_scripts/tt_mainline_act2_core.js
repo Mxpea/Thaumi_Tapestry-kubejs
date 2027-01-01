@@ -23,6 +23,7 @@
   var Vec3 = Java.loadClass('net.minecraft.world.phys.Vec3')
   var UUID = Java.loadClass('java.util.UUID')
   var HashSet = Java.loadClass('java.util.HashSet')
+  var JavaString = Java.loadClass('java.lang.String')
 
   var EventPriority = Java.loadClass('net.neoforged.bus.api.EventPriority')
   var LivingIncomingDamageEvent = Java.loadClass('net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent')
@@ -30,6 +31,7 @@
   var LivingDeathEvent = Java.loadClass('net.neoforged.neoforge.event.entity.living.LivingDeathEvent')
   var PlayerLoggedOutEvent = Java.loadClass('net.neoforged.neoforge.event.entity.player.PlayerEvent$PlayerLoggedOutEvent')
   var PlayerLoggedInEvent = Java.loadClass('net.neoforged.neoforge.event.entity.player.PlayerEvent$PlayerLoggedInEvent')
+  var PlayerRespawnEvent = Java.loadClass('net.neoforged.neoforge.event.entity.player.PlayerEvent$PlayerRespawnEvent')
   var PlayerCloneEvent = Java.loadClass('net.neoforged.neoforge.event.entity.player.PlayerEvent$Clone')
   var ServerTickPostEvent = Java.loadClass('net.neoforged.neoforge.event.tick.ServerTickEvent$Post')
   var ServerStoppingEvent = Java.loadClass('net.neoforged.neoforge.event.server.ServerStoppingEvent')
@@ -240,7 +242,7 @@
     try {
       if (typeof entity.getType === 'function') {
         var t = entity.getType()
-        if (t != null && typeof t !== 'string') return t
+        if (t != null && typeof t !== 'string' && !(t instanceof JavaString)) return t
       }
     } catch (e2) {}
     return null
@@ -402,7 +404,7 @@
     }
 
     var shieldVal = Math.min(18, 8 + used * 2)
-    var amp = Math.min(4, Math.max(0, Math.floor(shieldVal / 4) - 1))
+    var amp = Math.min(4, Math.max(0, Math.ceil(shieldVal / 4) - 1))
     try {
       player.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 120, amp, false, true, true))
       if (Number(player.getAbsorptionAmount()) < shieldVal) player.setAbsorptionAmount(shieldVal)
@@ -685,6 +687,15 @@
   })
 
   NativeEvents.onEvent(PlayerLoggedInEvent, function (event) {
+    var p = event.getEntity()
+    if (!isServerPlayer(p)) return
+    if (isWearing(p)) {
+      activeWearers.add(entityUuid(p))
+      syncClient(p)
+    }
+  })
+
+  NativeEvents.onEvent(PlayerRespawnEvent, function (event) {
     var p = event.getEntity()
     if (!isServerPlayer(p)) return
     if (isWearing(p)) {

@@ -29,6 +29,7 @@
   var LootContextParamSets = Java.loadClass('net.minecraft.world.level.storage.loot.parameters.LootContextParamSets')
   var InteractionHand = Java.loadClass('net.minecraft.world.InteractionHand')
   var UUID = Java.loadClass('java.util.UUID')
+  var JavaString = Java.loadClass('java.lang.String')
 
   var EventPriority = Java.loadClass('net.neoforged.bus.api.EventPriority')
   var LivingIncomingDamageEvent = Java.loadClass('net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent')
@@ -84,7 +85,6 @@
   var burstCount = 0
   var luckyChestOpened = {}    // dim|x,y,z|playerUuid -> true
   var luckyChestCount = 0
-  var debuffHalfTracker = {}   // uuid|effectName -> lastSeenTick
   var errCount = {}
 
   function logErr(key, msg) {
@@ -229,7 +229,7 @@
     try {
       if (typeof entity.getType === 'function') {
         var t = entity.getType()
-        if (t != null && typeof t !== 'string') return t
+        if (t != null && typeof t !== 'string' && !(t instanceof JavaString)) return t
       }
     } catch (e2) {}
     return null
@@ -579,6 +579,17 @@
     return (ILootrBlockEntity != null && be instanceof ILootrBlockEntity) ? be : null
   }
 
+  function hasLootrContent(inst) {
+    if (inst == null) return false
+    try {
+      if (typeof inst.hasLootTable === 'function' && Boolean(inst.hasLootTable())) return true
+    } catch (e1) {}
+    try {
+      if (typeof inst.isDataReferenceInventory === 'function' && Boolean(inst.isDataReferenceInventory())) return true
+    } catch (e2) {}
+    return false
+  }
+
   function isLootrUnopenedBy(inst, player) {
     if (inst == null || LootrAPI == null || player == null) return false
     try {
@@ -593,7 +604,8 @@
   }
 
   // T3+ 开启战利品宝箱额外幸运掉落（每箱每玩家限一次）
-  NativeEvents.onEvent(RightClickBlockEvent, function (event) {
+  NativeEvents.onEvent(EventPriority.LOWEST, RightClickBlockEvent, function (event) {
+    if (event.isCanceled && event.isCanceled()) return
     if (event.getHand() !== InteractionHand.MAIN_HAND) return
     var player = event.getEntity()
     if (!(player instanceof ServerPlayer) || player.isRemoved()) return
@@ -608,7 +620,7 @@
     try {
       var lootrInst = wrapLootrBlockEntity(be)
       if (lootrInst != null) {
-        unopened = isLootrUnopenedBy(lootrInst, player)
+        unopened = hasLootrContent(lootrInst) && isLootrUnopenedBy(lootrInst, player)
       } else if (be instanceof RandomizableContainer) {
         if (be.getLootTable() != null) unopened = true
       }
@@ -644,7 +656,6 @@
     burstCount = 0
     luckyChestOpened = {}
     luckyChestCount = 0
-    debuffHalfTracker = {}
   })
 
   NativeEvents.onEvent(ServerTickPostEvent, function (event) {

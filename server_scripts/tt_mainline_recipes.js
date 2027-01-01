@@ -118,18 +118,18 @@
       .instability(8)
       .id('tt:mainline/act3_skyfold_nebulite_wings_infusion')
 
-    // 7. 第四幕星界 I 阶：星尘额环（工作台）
+    // 7. 第四幕星界 I 阶：星尘额环（工作台，使用初入星界常见的玫瑰石英与虚空碎片）
     event.shaped('tt:astral_stardust_circlet', [
       'AEA',
       'M M',
       'AEA'
     ], {
       A: 'astral_dimension:astranite_ingot',
-      E: 'astral_dimension:astral_ectoplasm',
-      M: 'minecraft:amethyst_shard'
+      E: 'astral_dimension:rose_quartz',
+      M: 'astral_dimension:void_shards'
     }).id('tt:mainline/astral_stardust_circlet')
 
-    // 8. 第四幕星界 II 阶：澄明星冠（注魔祭坛，不稳定度 5）
+    // 8. 第四幕星界 II 阶：澄明星冠（注魔祭坛，不稳定度 5，虚空宝石替代金锭、星界之眼替代星界灵质）
     thaum.infusion(
       'tt:astral_lucid_crown',
       'tt:astral_stardust_circlet',
@@ -138,10 +138,10 @@
         'astral_dimension:lucid_ingot',
         'astral_dimension:lucid_ingot',
         'astral_dimension:lucid_ingot',
-        'astral_dimension:astral_ectoplasm',
-        'astral_dimension:astral_ectoplasm',
-        'minecraft:gold_ingot',
-        'minecraft:gold_ingot'
+        'astral_dimension:astral_eye',
+        'astral_dimension:astral_eye',
+        'astral_dimension:void_gem',
+        'astral_dimension:void_gem'
       ],
       {
         'thaumaturge:lux': 64,
@@ -152,13 +152,13 @@
       .instability(5)
       .id('tt:mainline/astral_lucid_crown_infusion')
 
-    // 9. 第四幕星界 III 阶：维尔卡星冕（注魔祭坛，不稳定度 7）
+    // 9. 第四幕星界 III 阶：维尔卡星冕（注魔祭坛，不稳定度 7，整条线仅此处消耗 1 个纯净维尔卡）
     thaum.infusion(
       'tt:astral_velka_diadem',
       'tt:astral_lucid_crown',
       [
         'astral_dimension:pure_velka',
-        'astral_dimension:pure_velka',
+        'astral_dimension:astral_ectoplasm',
         'astral_dimension:lucid_ingot',
         'astral_dimension:lucid_ingot',
         'astral_dimension:astral_eye',
@@ -174,7 +174,7 @@
       .instability(7)
       .id('tt:mainline/astral_velka_diadem_infusion')
 
-    // 10. 第四幕星界 IV 阶：逆境星穹冕（注魔祭坛，不稳定度 9）
+    // 10. 第四幕星界 IV 阶：逆境星穹冕（注魔祭坛，不稳定度 9，不再额外消耗纯净维尔卡）
     thaum.infusion(
       'tt:astral_setback_halo',
       'tt:astral_velka_diadem',
@@ -183,8 +183,8 @@
         'astral_dimension:void_crystal',
         'astral_dimension:postrum_orb',
         'astral_dimension:setback',
-        'astral_dimension:pure_velka',
-        'astral_dimension:pure_velka'
+        'astral_dimension:astral_ectoplasm',
+        'astral_dimension:astral_ectoplasm'
       ],
       {
         'thaumaturge:alienis': 96,
@@ -219,13 +219,30 @@
       .instability(10)
       .id('tt:mainline/act4_abyss_astral_crown_infusion')
 
-    // 12. 第五/六幕终章：秘术织锦 · 终章吊坠（无序合成，不消耗亡神之蛋）
-    event.shapeless('tt:finale_thaumic_tapestry_pendant', [
+    // 12. 第五/六幕终章：秘术织锦 · 终章吊坠（注魔祭坛，不稳定度 12；不消耗亡神之蛋）
+    thaum.infusion(
+      'tt:finale_thaumic_tapestry_pendant',
       'tt:finale_unwoven_pendant',
-      'tt:thread_origin',
-      'tt:thread_twilight',
-      'tt:thread_sky',
-      'tt:thread_abyss_astral'
-    ]).id('tt:mainline/finale_thaumic_tapestry_pendant')
+      [
+        'tt:thread_origin',
+        'tt:thread_twilight',
+        'tt:thread_sky',
+        'tt:thread_abyss_astral',
+        'tt:twilight_soul_lantern',
+        'tt:act3_skyfold_nebulite_wings',
+        'tt:act4_abyss_astral_crown',
+        'thaumaturgetinker:ichorium'
+      ],
+      {
+        'thaumaturge:praecantatio': 128,
+        'thaumaturge:alienis': 128,
+        'thaumaturge:auram': 128,
+        'thaumaturge:lux': 128,
+        'thaumaturge:tenebrae': 96,
+        'thaumaturge:volatus': 96
+      }
+    )
+      .instability(12)
+      .id('tt:mainline/finale_thaumic_tapestry_pendant_infusion')
   })
 })()

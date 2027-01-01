@@ -208,6 +208,16 @@
     var attacker = sourceEntityOf(source)
     if (!isIchorWeaponHit(source, attacker)) return
 
+    // 若 PvP 目标佩戴终章吊坠（-99% 减伤），不记录真伤以免覆盖其减伤
+    if (target instanceof $Player) {
+      try {
+        var act5 = (typeof global !== 'undefined' && global && (global.ttMainlineAct5 || (typeof global.get === 'function' ? global.get('ttMainlineAct5') : null))) || null
+        if (act5 && typeof act5.isWearingFinale === 'function' && act5.isWearingFinale(target)) {
+          return
+        }
+      } catch (eFin) {}
+    }
+
     var nowTick = getGameTime(level)
     if (pendingTrueDmg.size > 16) pruneStale(pendingTrueDmg, nowTick)
     pendingTrueDmg.set(target.getId(), {
